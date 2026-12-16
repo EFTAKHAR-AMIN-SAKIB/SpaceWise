@@ -5,7 +5,7 @@
 
 | Phase | Name | Status | Git commit |
 |---|---|---|---|
-| 0 | Environment check & project setup | ⬜ | |
+| 0 | Environment check & project setup | 🟨 | |
 | 1 | App skeleton + UI shell (matches mockup) | ⬜ | |
 | 2 | Drives + scanner engine (read-only) | ⬜ | |
 | 3 | Rules engine + hard guard + sandbox | ⬜ | |
@@ -19,10 +19,13 @@
 | 11 | Final QA checklist | ⬜ | |
 
 ## Current phase notes
-_(agent writes here: what was done, decisions made, how to test)_
+- **Phase 0 (Environment check & setup — in progress):**
+  - Installed and verified: Git `2.51.0.windows.1`, Node.js `v22.19.0`, npm `10.9.3`, WebView2 Runtime `159.0.4402.55`, winget `v1.30.320`.
+  - Missing: Microsoft Visual Studio C++ Build Tools (Desktop development with C++) and Rust toolchain (`rustup`, `rustc`, `cargo`, `stable-x86_64-pc-windows-msvc`).
+  - Git repository initialized on `main` with `.gitignore` and initial commit `docs: project kit`.
 
 ## Known issues / TODO
-_(agent writes here)_
+- Phase 1 (`app/` Tauri 2 scaffold) is blocked until Visual Studio C++ Build Tools (MSVC) and Rust (`stable-x86_64-pc-windows-msvc`) are installed and verified.
 
 ## Decisions log
 - Stack: Tauri 2 + React + TypeScript + Rust (see CLAUDE.md).
