@@ -10,6 +10,8 @@ export interface DrawerContent {
   path: string;
   sizeOnDisk: number;
   command?: string;
+  scanId?: string;
+  itemId?: number;
 }
 
 export interface OverrideTarget {

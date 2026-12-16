@@ -6,6 +6,7 @@ import {
   scanSandbox as scanSandboxCmd,
   startScan as startScanCmd,
 } from '@/lib/api';
+import { useSelectionStore } from '@/stores/selectionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { DriveInfo, ScanMode, ScanProgress, ScanSummary } from '@/types/generated';
 
@@ -110,6 +111,7 @@ export const useScanStore = create<ScanState>((set, get) => ({
   },
 
   handleDone: (summary) => {
+    useSelectionStore.getState().clearSelection();
     set({
       scanning: false,
       activeScanId: null,

@@ -22,6 +22,7 @@
     "elapsed": "Elapsed",
     "noScanTitle": "Scan a drive to see real files",
     "noScanDesc": "Run a Quick Scan or Full Scan from the Dashboard to inspect real folders and files on your PC.",
+    "loadMore": "Load more",
     "mockPreviewNotice": "Phase 1 preview with sample data — real drive scanning starts in Phase 2."
   },
   "nav": {

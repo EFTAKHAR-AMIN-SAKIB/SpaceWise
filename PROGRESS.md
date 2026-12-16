@@ -9,7 +9,7 @@
 | 1 | App skeleton + UI shell (matches mockup) | ✅ | |
 | 2 | Drives + scanner engine (read-only) | ✅ | |
 | 3 | Rules engine + hard guard + sandbox | ✅ | |
-| 4 | Smart Clean screen (safety groups, explanations, selection cart) | ⬜ | |
+| 4 | Smart Clean screen (safety groups, explanations, selection cart) | ✅ | |
 | 5 | Categories, Large & Old files, Big folders, Treemap explorer | ⬜ | |
 | 6 | Dev Projects + AI Tools views (git status, running-app checks) | ⬜ | |
 | 7 | Cleaning pipeline (preflight, Recycle Bin, history, results) | ⬜ | |
@@ -44,8 +44,13 @@
   - Added orange SANDBOX MODE UI banner + live classified Hero totals and Smart Clean groups (nothing pre-selected).
   - Verified: `cargo test` (29/29 passed), `cargo clippy -- -D warnings` (0 warnings), `npm run typecheck`, `npm run lint`, `npm run build`, and `npm run tauri dev` smoke launch.
 
+- **Phase 4 (Smart Clean screen — done):**
+  - Virtualized `GroupCard` item rows with `@tanstack/react-virtual` + pagination (`Load more`), keyboard navigation (`Space` toggles checkbox, `Enter` opens InfoDrawer), and per-tab helpers (`Select all Safe`, `Select build files of inactive projects`).
+  - Wired `InfoDrawer` real `openInExplorer` + copy official command, and cleared `selectionStore` automatically on new scan completion.
+  - Added Vitest (`format.test.ts`, `selectionStore.test.ts` — 6/6 passed) alongside `typecheck`, `lint`, `build`.
+
 ## Known issues / TODO
-- Phase 4 next: virtualized Smart Clean rows, real InfoDrawer Explorer link, Vitest tests.
+- Phase 5 next: `d3-hierarchy` Treemap explorer, Downloads sub-groups, virtualized Categories & Large/Old lists.
 
 ## Decisions log
 - Stack: Tauri 2 + React + TypeScript + Rust (see CLAUDE.md).
