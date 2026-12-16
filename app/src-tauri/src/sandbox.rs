@@ -232,3 +232,16 @@ pub fn build_sandbox_fixture(root: &Path) -> Result<(), AppError> {
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_sandbox_mode_matches_build_profile_by_default() {
+        // Without SPACEWISE_SANDBOX=1, debug builds run in sandbox mode and release builds do not.
+        if std::env::var("SPACEWISE_SANDBOX").is_err() {
+            assert_eq!(is_sandbox_mode(), cfg!(debug_assertions));
+        }
+    }
+}

@@ -60,7 +60,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   oldFileDays: 365,
   excludedFolders: [],
   sandboxMode: true,
-  appVersion: '0.1.0',
+  appVersion: '1.0.0',
   isAdmin: false,
 
   setTheme: (theme) => {

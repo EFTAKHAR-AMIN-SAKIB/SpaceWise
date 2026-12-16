@@ -38,7 +38,7 @@ export function isTauriRuntime(): boolean {
 
 export async function getAppInfo(): Promise<AppInfo> {
   if (!isTauriRuntime()) {
-    return { version: '0.1.0', sandbox_mode: true };
+    return { version: '1.0.0', sandbox_mode: true };
   }
   return invoke<AppInfo>('get_app_info');
 }

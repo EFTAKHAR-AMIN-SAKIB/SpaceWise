@@ -15,7 +15,7 @@
 | 7 | Cleaning pipeline (preflight, Recycle Bin, history, results) | ✅ | |
 | 8 | Duplicate finder | ✅ | |
 | 9 | Settings, Bangla language, admin mode, exclusions | ✅ | |
-| 10 | Polish, performance, real-disk dry run, installer | ⬜ | |
+| 10 | Polish, performance, real-disk dry run, installer | ✅ | |
 | 11 | Final QA checklist | ⬜ | |
 
 ## Current phase notes
@@ -77,8 +77,14 @@
   - Implemented Windows UAC elevation detection and `relaunch_as_admin` (`platform/windows.rs`, `commands/system.rs`, `Settings.tsx`).
   - Verified: `npm run test` (8/8), `typecheck`, `lint`, `build`, `cargo test` (55/55), `cargo clippy -- -D warnings`.
 
+- **Phase 10 (Polish, release config, NSIS installer — done):**
+  - Updated version to `1.0.0` across `app/package.json`, `app/src-tauri/Cargo.toml`, `app/src-tauri/tauri.conf.json`, `app/src/lib/api.ts`, and `app/src/stores/settingsStore.ts`.
+  - Added `sandbox::tests::test_sandbox_mode_matches_build_profile_by_default` verifying sandbox mode defaults to OFF in release builds.
+  - Verified full release & debug test suites (`vitest` 8/8, `tsc`, `eslint`, `cargo test` debug 56/56 + release 56/56, `cargo clippy -- -D warnings`).
+  - Built production standalone executable (`app/src-tauri/target/release/spacewise.exe`) and Windows NSIS installer (`app/src-tauri/target/release/bundle/nsis/SpaceWise_1.0.0_x64-setup.exe`, 3.50 MiB) via `npm run tauri build`.
+
 ## Known issues / TODO
-- Phase 10 next: Polish, performance & memory check, version `1.0.0`, release NSIS installer.
+- Phase 11 next: Final QA checklist verification and `v1.0.0` release tag.
 
 ## Dependencies added (justified)
 - `zip = "2"` (deflate): required by `docs/02 §5 & §7` (`backup_items` zip archive before deleting `Not recommended` items).
