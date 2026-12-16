@@ -5,7 +5,7 @@
 
 | Phase | Name | Status | Git commit |
 |---|---|---|---|
-| 0 | Environment check & project setup | 🟨 | |
+| 0 | Environment check & project setup | ✅ | |
 | 1 | App skeleton + UI shell (matches mockup) | ⬜ | |
 | 2 | Drives + scanner engine (read-only) | ⬜ | |
 | 3 | Rules engine + hard guard + sandbox | ⬜ | |
@@ -19,13 +19,15 @@
 | 11 | Final QA checklist | ⬜ | |
 
 ## Current phase notes
-- **Phase 0 (Environment check & setup — in progress):**
-  - Installed and verified: Git `2.51.0.windows.1`, Node.js `v22.19.0`, npm `10.9.3`, WebView2 Runtime `159.0.4402.55`, winget `v1.30.320`.
-  - Missing: Microsoft Visual Studio C++ Build Tools (Desktop development with C++) and Rust toolchain (`rustup`, `rustc`, `cargo`, `stable-x86_64-pc-windows-msvc`).
+- **Phase 0 (Environment check & setup — done):**
+  - Git `2.51.0.windows.1`, Node.js `v22.19.0`, npm `10.9.3`, WebView2 Runtime `159.0.4402.55`.
+  - Rust toolchain installed & verified: `rustc 1.100.1`, `cargo 1.100.1`, `clippy 0.1.100`, `rustfmt`, default `stable-x86_64-pc-windows-msvc`.
+  - Visual Studio Build Tools 2022 (`17.14.47`, `Desktop development with C++` + Windows 11 SDK) installed & verified at `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools`.
+  - End-to-end Rust + MSVC compile & link test passed in `%TEMP%\spacewise-sandbox\env-check` (`spacewise-env-ok`).
   - Git repository initialized on `main` with `.gitignore` and initial commit `docs: project kit`.
 
 ## Known issues / TODO
-- Phase 1 (`app/` Tauri 2 scaffold) is blocked until Visual Studio C++ Build Tools (MSVC) and Rust (`stable-x86_64-pc-windows-msvc`) are installed and verified.
+- None — Phase 0 complete, ready for Phase 1.
 
 ## Decisions log
 - Stack: Tauri 2 + React + TypeScript + Rust (see CLAUDE.md).
