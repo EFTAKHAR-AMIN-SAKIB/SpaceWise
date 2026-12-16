@@ -1,8 +1,8 @@
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use crate::error::AppError;
-use crate::platform::windows::open_path_in_explorer;
+use crate::platform::windows::{is_elevated, open_path_in_explorer, relaunch_as_admin as relaunch_win};
 use crate::state::AppState;
 
 #[derive(Debug, Clone, Serialize)]
@@ -45,4 +45,16 @@ pub fn open_in_explorer(
         .ok_or(AppError::ItemNotFound(item_id))?;
 
     open_path_in_explorer(&path)
+}
+
+#[tauri::command]
+pub fn is_admin() -> bool {
+    is_elevated()
+}
+
+#[tauri::command]
+pub fn relaunch_as_admin(app: AppHandle) -> Result<(), AppError> {
+    relaunch_win()?;
+    app.exit(0);
+    Ok(())
 }

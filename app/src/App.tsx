@@ -1,13 +1,15 @@
 import { useEffect } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { AppRouter } from '@/app/router';
-import { getAppInfo } from '@/lib/api';
+import { getAppInfo, getSettings, isAdmin as fetchIsAdmin, isTauriRuntime } from '@/lib/api';
 import { subscribeScanEvents } from '@/lib/events';
 import { useScanStore } from '@/stores/scanStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 
 export function App() {
   const setRuntimeInfo = useSettingsStore((s) => s.setRuntimeInfo);
+  const hydrateSettings = useSettingsStore((s) => s.hydrateSettings);
+  const setIsAdmin = useSettingsStore((s) => s.setIsAdmin);
   const loadDrives = useScanStore((s) => s.loadDrives);
   const handleProgress = useScanStore((s) => s.handleProgress);
   const handleDone = useScanStore((s) => s.handleDone);
@@ -24,6 +26,15 @@ export function App() {
       })
       .catch(() => {});
 
+    if (isTauriRuntime()) {
+      void getSettings()
+        .then(hydrateSettings)
+        .catch(() => {});
+      void fetchIsAdmin()
+        .then(setIsAdmin)
+        .catch(() => {});
+    }
+
     void loadDrives();
 
     let cleanup: (() => void) | undefined;
@@ -39,7 +50,16 @@ export function App() {
     return () => {
       cleanup?.();
     };
-  }, [setRuntimeInfo, loadDrives, handleProgress, handleDone, handleCancelled, handleError]);
+  }, [
+    setRuntimeInfo,
+    hydrateSettings,
+    setIsAdmin,
+    loadDrives,
+    handleProgress,
+    handleDone,
+    handleCancelled,
+    handleError,
+  ]);
 
   return (
     <BrowserRouter>

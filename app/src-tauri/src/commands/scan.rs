@@ -5,10 +5,11 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 use uuid::Uuid;
 
+use crate::commands::settings::read_settings_from_state;
 use crate::error::AppError;
 use crate::models::ScanMode;
 use crate::sandbox::{build_sandbox_fixture, default_sandbox_root};
-use crate::scanner::walker::run_scan_sync;
+use crate::scanner::walker::run_scan_sync_with_exclusions;
 use crate::state::AppState;
 
 #[derive(Debug, Clone, Serialize)]
@@ -31,12 +32,20 @@ pub fn start_scan(
         flags.insert(scan_id.clone(), Arc::clone(&cancel_flag));
     }
 
+    let excluded = read_settings_from_state(&state).excluded_folders;
     let id_clone = scan_id.clone();
     std::thread::spawn(move || {
         let app_for_progress = app.clone();
-        let res = run_scan_sync(id_clone.clone(), mode, roots, cancel_flag, move |prog| {
-            let _ = app_for_progress.emit("scan://progress", prog);
-        });
+        let res = run_scan_sync_with_exclusions(
+            id_clone.clone(),
+            mode,
+            roots,
+            &excluded,
+            cancel_flag,
+            move |prog| {
+                let _ = app_for_progress.emit("scan://progress", prog);
+            },
+        );
 
         let app_state = app.state::<AppState>();
         if let Ok(mut flags) = app_state.cancel_flags.lock() {

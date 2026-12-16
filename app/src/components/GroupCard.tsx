@@ -7,6 +7,7 @@ import { SizeText } from '@/components/SizeText';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Checkbox } from '@/components/ui/Checkbox';
+import { localizeRuleGroup } from '@/i18n/ruleStrings';
 import { getItems, openInExplorer } from '@/lib/api';
 import { formatRelativeTime, truncateMiddle } from '@/lib/format';
 import { useSelectionStore } from '@/stores/selectionStore';
@@ -25,6 +26,7 @@ const PAGE_SIZE = 200;
 export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardProps) {
   const { t } = useTranslation();
   const lang = useSettingsStore((s) => s.language);
+  const localizedGroup = localizeRuleGroup(group, lang);
   const selectedItems = useSelectionStore((s) => s.selectedItems);
   const confirmedOverrides = useSelectionStore((s) => s.confirmedOverrides);
   const toggleItem = useSelectionStore((s) => s.toggleItem);
@@ -133,10 +135,10 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
       const unconfirmed = list.filter((i) => !confirmedOverrides[i.id]);
       if (unconfirmed.length > 0) {
         openOverride({
-          title: group.title,
-          impact: group.impact,
-          undo: group.undo,
-          runningApp: group.close_apps[0],
+          title: localizedGroup.title,
+          impact: localizedGroup.impact,
+          undo: localizedGroup.undo,
+          runningApp: localizedGroup.close_apps[0],
           cloudSynced: list.some((i) => i.flags.cloud_synced),
           items: list.map(toScanItemModel),
         });
@@ -168,9 +170,9 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
     ) {
       openOverride({
         title: item.name,
-        impact: group.impact,
-        undo: group.undo,
-        runningApp: item.flags.app_running ?? group.close_apps[0],
+        impact: localizedGroup.impact,
+        undo: localizedGroup.undo,
+        runningApp: item.flags.app_running ?? localizedGroup.close_apps[0],
         cloudSynced: item.flags.cloud_synced,
         items: [toScanItemModel(item)],
       });
@@ -189,12 +191,12 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
     openDrawer({
       title: item.name,
       safety: item.safety,
-      why: group.why,
-      impact: group.impact,
-      undo: group.undo,
+      why: localizedGroup.why,
+      impact: localizedGroup.impact,
+      undo: localizedGroup.undo,
       path: item.path,
       sizeOnDisk: item.size_on_disk,
-      command: group.command ?? undefined,
+      command: localizedGroup.command ?? undefined,
       scanId,
       itemId: item.id,
     });
@@ -210,7 +212,7 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
           checked={allSelected}
           indeterminate={someSelected}
           danger={isNotRec}
-          ariaLabel={group.title}
+          ariaLabel={localizedGroup.title}
           onToggle={() => void handleGroupCheckbox()}
         />
 
@@ -219,9 +221,9 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
         </div>
 
         <div className="flex-1 min-w-0">
-          <div className="font-semibold text-sm truncate">{group.title}</div>
+          <div className="font-semibold text-sm truncate">{localizedGroup.title}</div>
           <div className="text-xs text-muted truncate">
-            {group.item_count} items · {group.why}
+            {localizedGroup.item_count} items · {localizedGroup.why}
           </div>
         </div>
 
@@ -249,14 +251,14 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
           onClick={(e) => {
             e.stopPropagation();
             openDrawer({
-              title: group.title,
-              safety: group.safety,
-              why: group.why,
-              impact: group.impact,
-              undo: group.undo,
+              title: localizedGroup.title,
+              safety: localizedGroup.safety,
+              why: localizedGroup.why,
+              impact: localizedGroup.impact,
+              undo: localizedGroup.undo,
               path: loadedList[0]?.path ?? '',
-              sizeOnDisk: group.total_on_disk,
-              command: group.command ?? undefined,
+              sizeOnDisk: localizedGroup.total_on_disk,
+              command: localizedGroup.command ?? undefined,
               scanId,
               itemId: loadedList[0]?.id,
             });

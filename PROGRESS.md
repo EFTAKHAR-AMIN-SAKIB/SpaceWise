@@ -14,7 +14,7 @@
 | 6 | Dev Projects + AI Tools views (git status, running-app checks) | ✅ | |
 | 7 | Cleaning pipeline (preflight, Recycle Bin, history, results) | ✅ | |
 | 8 | Duplicate finder | ✅ | |
-| 9 | Settings, Bangla language, admin mode, exclusions | ⬜ | |
+| 9 | Settings, Bangla language, admin mode, exclusions | ✅ | |
 | 10 | Polish, performance, real-disk dry run, installer | ⬜ | |
 | 11 | Final QA checklist | ⬜ | |
 
@@ -70,8 +70,15 @@
   - Wired `Duplicates.tsx` with adjustable minimum size, live hashing progress, Keep newest / Keep oldest selection helpers, and `Open in Explorer`.
   - Verified: `cargo test` (53/53), `cargo clippy -- -D warnings`, `npm run test` (6/6), `typecheck`, `lint`, `build`.
 
+- **Phase 9 (Settings, Bangla language, admin mode, exclusions — done):**
+  - Persisted `AppSettings` in SQLite (`db.rs`, `commands/settings.rs`, `settingsStore.ts`, `App.tsx`) across language, dark/light theme, large/old file thresholds, permanent-delete-safe toggle (default OFF), and excluded folders.
+  - Added `rules.bn.json` + `ruleStrings.ts` translating all 67 cleanup rule titles, explanations, impacts, and undo instructions into clear Bangla (keeping technical names in English), wired into `GroupCard.tsx`.
+  - Updated `scanner::walker` (`run_scan_sync_with_exclusions`) to skip user-excluded folders during scans.
+  - Implemented Windows UAC elevation detection and `relaunch_as_admin` (`platform/windows.rs`, `commands/system.rs`, `Settings.tsx`).
+  - Verified: `npm run test` (8/8), `typecheck`, `lint`, `build`, `cargo test` (55/55), `cargo clippy -- -D warnings`.
+
 ## Known issues / TODO
-- Phase 9 next: Settings persistence in SQLite, full Bangla rule translations (`rules.bn.json`), excluded folders respected by scanner, `is_admin` + `relaunch_as_admin`.
+- Phase 10 next: Polish, performance & memory check, version `1.0.0`, release NSIS installer.
 
 ## Dependencies added (justified)
 - `zip = "2"` (deflate): required by `docs/02 §5 & §7` (`backup_items` zip archive before deleting `Not recommended` items).

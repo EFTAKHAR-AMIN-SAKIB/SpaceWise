@@ -1,5 +1,6 @@
 export type { AiToolBucket } from './AiToolBucket';
 export type { AiToolSummary } from './AiToolSummary';
+export type { AppSettings } from './AppSettings';
 export type { BigFolderEntry } from './BigFolderEntry';
 export type { BlockedItem } from './BlockedItem';
 export type { Category } from './Category';

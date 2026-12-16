@@ -500,3 +500,29 @@ pub struct DuplicateProgress {
     #[ts(type = "number")]
     pub total: u64,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct AppSettings {
+    pub language: String,
+    pub theme: String,
+    #[ts(type = "number")]
+    pub large_file_min_mb: u64,
+    #[ts(type = "number")]
+    pub old_file_days: u64,
+    pub permanent_delete_safe: bool,
+    pub excluded_folders: Vec<String>,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            language: "en".to_string(),
+            theme: "dark".to_string(),
+            large_file_min_mb: 500,
+            old_file_days: 365,
+            permanent_delete_safe: false,
+            excluded_folders: Vec::new(),
+        }
+    }
+}

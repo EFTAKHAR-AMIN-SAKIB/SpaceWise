@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import i18n from '@/i18n';
+import { isTauriRuntime, saveSettings } from '@/lib/api';
+import type { AppSettings } from '@/types/generated';
 
 export type ThemeMode = 'dark' | 'light';
 export type Language = 'en' | 'bn';
@@ -14,6 +16,7 @@ interface SettingsState {
   excludedFolders: string[];
   sandboxMode: boolean;
   appVersion: string;
+  isAdmin: boolean;
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
   setLanguage: (lang: Language) => void;
@@ -25,6 +28,8 @@ interface SettingsState {
   addExcludedFolder: (folder: string) => void;
   removeExcludedFolder: (folder: string) => void;
   setRuntimeInfo: (info: { version: string; sandboxMode: boolean }) => void;
+  setIsAdmin: (val: boolean) => void;
+  hydrateSettings: (settings: AppSettings) => void;
 }
 
 function applyThemeClass(theme: ThemeMode): void {
@@ -34,6 +39,18 @@ function applyThemeClass(theme: ThemeMode): void {
   root.classList.add(theme);
 }
 
+function persistState(state: SettingsState): void {
+  if (!isTauriRuntime()) return;
+  void saveSettings({
+    language: state.language,
+    theme: state.theme,
+    large_file_min_mb: state.largeFileMinMb,
+    old_file_days: state.oldFileDays,
+    permanent_delete_safe: state.permanentDeleteSafe,
+    excluded_folders: state.excludedFolders,
+  }).catch(() => {});
+}
+
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   theme: 'dark',
   language: 'en',
@@ -41,30 +58,35 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   permanentDeleteSafe: false, // NON-NEGOTIABLE default OFF
   largeFileMinMb: 500,
   oldFileDays: 365,
-  excludedFolders: ['D:\\Important\\TaxDocs', 'C:\\Users\\Rahim\\Vault'],
+  excludedFolders: [],
   sandboxMode: true,
   appVersion: '0.1.0',
+  isAdmin: false,
 
   setTheme: (theme) => {
     applyThemeClass(theme);
     set({ theme });
+    persistState(get());
   },
 
   toggleTheme: () => {
     const next: ThemeMode = get().theme === 'dark' ? 'light' : 'dark';
     applyThemeClass(next);
     set({ theme: next });
+    persistState(get());
   },
 
   setLanguage: (language) => {
     void i18n.changeLanguage(language);
     set({ language });
+    persistState(get());
   },
 
   toggleLanguage: () => {
     const next: Language = get().language === 'en' ? 'bn' : 'en';
     void i18n.changeLanguage(next);
     set({ language: next });
+    persistState(get());
   },
 
   toggleDrive: (letter) => {
@@ -77,9 +99,18 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
   },
 
-  setPermanentDeleteSafe: (permanentDeleteSafe) => set({ permanentDeleteSafe }),
-  setLargeFileMinMb: (largeFileMinMb) => set({ largeFileMinMb: Math.max(10, largeFileMinMb) }),
-  setOldFileDays: (oldFileDays) => set({ oldFileDays: Math.max(30, oldFileDays) }),
+  setPermanentDeleteSafe: (permanentDeleteSafe) => {
+    set({ permanentDeleteSafe });
+    persistState(get());
+  },
+  setLargeFileMinMb: (largeFileMinMb) => {
+    set({ largeFileMinMb: Math.max(10, largeFileMinMb) });
+    persistState(get());
+  },
+  setOldFileDays: (oldFileDays) => {
+    set({ oldFileDays: Math.max(30, oldFileDays) });
+    persistState(get());
+  },
 
   addExcludedFolder: (folder) => {
     const trimmed = folder.trim();
@@ -89,14 +120,34 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     );
     if (!exists) {
       set({ excludedFolders: [...get().excludedFolders, trimmed] });
+      persistState(get());
     }
   },
 
-  removeExcludedFolder: (folder) =>
+  removeExcludedFolder: (folder) => {
     set({
       excludedFolders: get().excludedFolders.filter((f) => f !== folder),
-    }),
+    });
+    persistState(get());
+  },
 
   setRuntimeInfo: ({ version, sandboxMode }) =>
     set({ appVersion: version, sandboxMode }),
+
+  setIsAdmin: (isAdmin) => set({ isAdmin }),
+
+  hydrateSettings: (settings) => {
+    const theme: ThemeMode = settings.theme === 'light' ? 'light' : 'dark';
+    const language: Language = settings.language === 'bn' ? 'bn' : 'en';
+    applyThemeClass(theme);
+    void i18n.changeLanguage(language);
+    set({
+      theme,
+      language,
+      largeFileMinMb: Math.max(10, settings.large_file_min_mb),
+      oldFileDays: Math.max(30, settings.old_file_days),
+      permanentDeleteSafe: settings.permanent_delete_safe,
+      excludedFolders: settings.excluded_folders,
+    });
+  },
 }));

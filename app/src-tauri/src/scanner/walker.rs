@@ -18,7 +18,7 @@ use crate::projects::detect::detect_projects;
 use crate::rules::classify::Classifier;
 use crate::rules::loader::load_default_rules;
 use crate::rules::model::RuleTarget;
-use crate::rules::paths::PathResolver;
+use crate::rules::paths::{normalize_path, PathResolver};
 use crate::sandbox::{default_sandbox_root, is_inside_sandbox};
 use crate::scanner::categories::classify_category;
 use crate::scanner::tree::{ScanResult, TreeNode};
@@ -77,6 +77,32 @@ pub fn run_scan_sync<F>(
 where
     F: Fn(ScanProgress) + Send + Sync,
 {
+    run_scan_sync_with_exclusions(scan_id, mode, roots, &[], cancel, on_progress)
+}
+
+fn is_path_excluded(norm_path: &str, excluded_norm: &[String]) -> bool {
+    excluded_norm
+        .iter()
+        .any(|ex| norm_path == ex || norm_path.starts_with(&format!(r"{ex}\")))
+}
+
+pub fn run_scan_sync_with_exclusions<F>(
+    scan_id: String,
+    mode: ScanMode,
+    roots: Vec<String>,
+    excluded_folders: &[String],
+    cancel: Arc<AtomicBool>,
+    on_progress: F,
+) -> Result<Option<ScanResult>, AppError>
+where
+    F: Fn(ScanProgress) + Send + Sync,
+{
+    let excluded_norm: Vec<String> = excluded_folders
+        .iter()
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .map(|s| normalize_path(std::path::Path::new(s)))
+        .collect();
     let raw_roots: Vec<PathBuf> = roots.iter().map(|r| normalize_root_input(r)).collect();
     let sandbox_base = detect_sandbox_base(&raw_roots);
     let resolver = match &sandbox_base {
@@ -194,10 +220,20 @@ where
         let walker = WalkDir::new(root)
             .skip_hidden(false)
             .follow_links(false)
-            .process_read_dir(|_depth, _path, _read_dir_state, children| {
-                for entry in children.iter_mut().flatten() {
-                    if entry.file_type.is_dir() && is_dir_reparse_point(&entry.path()) {
-                        entry.read_children_path = None;
+            .process_read_dir({
+                let excluded_norm = excluded_norm.clone();
+                move |_depth, _path, _read_dir_state, children| {
+                    children.retain(|entry_res| match entry_res {
+                        Ok(entry) if entry.file_type.is_dir() => {
+                            let np = normalize_path(&entry.path());
+                            !is_path_excluded(&np, &excluded_norm)
+                        }
+                        _ => true,
+                    });
+                    for entry in children.iter_mut().flatten() {
+                        if entry.file_type.is_dir() && is_dir_reparse_point(&entry.path()) {
+                            entry.read_children_path = None;
+                        }
                     }
                 }
             });
@@ -217,6 +253,9 @@ where
 
             let path = entry.path();
             if entry.depth == 0 {
+                continue;
+            }
+            if is_path_excluded(&normalize_path(&path), &excluded_norm) {
                 continue;
             }
 

@@ -56,6 +56,10 @@ pub fn run() {
             commands::history::open_recycle_bin,
             commands::duplicates::find_duplicates,
             commands::duplicates::cancel_duplicates,
+            commands::settings::get_settings,
+            commands::settings::save_settings,
+            commands::system::is_admin,
+            commands::system::relaunch_as_admin,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SpaceWise application");
@@ -371,6 +375,37 @@ mod tests {
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0].copies.len(), 2);
         assert!(groups[0].copies.iter().all(|c| c.name == "a.pdf" || c.name == "a (1).pdf"));
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_excluded_folder_skipped_and_admin_check() {
+        let _elevated = crate::platform::windows::is_elevated();
+
+        let root = default_sandbox_root().join("phase9-exclude-test");
+        let _ = fs::remove_dir_all(&root);
+        let keep_dir = root.join("keep");
+        let skip_dir = root.join("skip_me");
+        fs::create_dir_all(&keep_dir).expect("keep dir");
+        fs::create_dir_all(&skip_dir).expect("skip dir");
+        fs::write(keep_dir.join("visible.bin"), vec![1u8; 1_100_000]).expect("visible");
+        fs::write(skip_dir.join("hidden.bin"), vec![2u8; 1_100_000]).expect("hidden");
+
+        let res = crate::scanner::walker::run_scan_sync_with_exclusions(
+            "exclude-test".to_string(),
+            ScanMode::Full,
+            vec![root.to_string_lossy().to_string()],
+            &[skip_dir.to_string_lossy().to_string()],
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        )
+        .expect("scan ok")
+        .expect("not cancelled");
+
+        assert_eq!(res.summary.total_files, 1);
+        assert!(!res.items.iter().any(|i| i.name == "hidden.bin"));
+        assert!(res.items.iter().any(|i| i.name == "visible.bin"));
 
         let _ = fs::remove_dir_all(&root);
     }

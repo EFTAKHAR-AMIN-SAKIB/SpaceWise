@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { relaunchAsAdmin } from '@/lib/api';
 import { useSettingsStore } from '@/stores/settingsStore';
 
 export function Settings() {
@@ -15,6 +16,7 @@ export function Settings() {
     permanentDeleteSafe,
     excludedFolders,
     appVersion,
+    isAdmin,
     setLanguage,
     setTheme,
     setLargeFileMinMb,
@@ -164,9 +166,15 @@ export function Settings() {
           </h2>
           <p className="text-xs text-muted mt-1">{t('settings.adminDesc')}</p>
         </div>
-        <Button size="sm" disabled title="Wired in Phase 9">
-          {t('settings.restartAdmin')}
-        </Button>
+        {isAdmin ? (
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-safe/15 text-safe border border-safe/35 shrink-0">
+            {t('settings.adminActive')}
+          </span>
+        ) : (
+          <Button size="sm" onClick={() => void relaunchAsAdmin()}>
+            {t('settings.restartAdmin')}
+          </Button>
+        )}
       </Card>
 
       <Card className="flex items-start gap-3">

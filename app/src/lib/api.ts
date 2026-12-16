@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { MOCK_DRIVES } from '@/data/mockData';
 import type {
   AiToolSummary,
+  AppSettings,
   CleanMode,
   CleanResult,
   CommandRunResult,
@@ -166,4 +167,33 @@ export async function findDuplicates(
 export async function cancelDuplicates(scanId: string): Promise<void> {
   if (!isTauriRuntime()) return;
   return invoke<void>('cancel_duplicates', { scanId });
+}
+
+export async function getSettings(): Promise<AppSettings> {
+  if (!isTauriRuntime()) {
+    return {
+      language: 'en',
+      theme: 'dark',
+      large_file_min_mb: 500,
+      old_file_days: 365,
+      permanent_delete_safe: false,
+      excluded_folders: [],
+    };
+  }
+  return invoke<AppSettings>('get_settings');
+}
+
+export async function saveSettings(settings: AppSettings): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('save_settings', { settings });
+}
+
+export async function isAdmin(): Promise<boolean> {
+  if (!isTauriRuntime()) return false;
+  return invoke<boolean>('is_admin');
+}
+
+export async function relaunchAsAdmin(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('relaunch_as_admin');
 }

@@ -6,4 +6,5 @@ pub mod history;
 pub mod projects;
 pub mod results;
 pub mod scan;
+pub mod settings;
 pub mod system;

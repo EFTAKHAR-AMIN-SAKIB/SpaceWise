@@ -275,6 +275,7 @@
     "adminTitle": "Administrator privileges",
     "adminDesc": "Some Windows crash dumps and system caches need administrator access to inspect or clean.",
     "restartAdmin": "Restart as administrator",
+    "adminActive": "Running as administrator",
     "privacyTitle": "About & Privacy",
     "privacyDesc": "SpaceWise runs 100% locally on your Windows PC. Zero network calls, zero telemetry, zero accounts."
   }

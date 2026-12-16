@@ -15,10 +15,12 @@ use windows::Win32::Storage::FileSystem::{
     FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, INVALID_FILE_ATTRIBUTES,
     INVALID_FILE_SIZE, OPEN_EXISTING,
 };
+use windows::Win32::Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY};
 use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::Win32::UI::Shell::{
     FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures,
-    FOLDERID_Videos, SHEmptyRecycleBinW, SHGetKnownFolderPath, SHQueryRecycleBinW,
+    FOLDERID_Videos, SHEmptyRecycleBinW, SHGetKnownFolderPath, SHQueryRecycleBinW, ShellExecuteW,
     KF_FLAG_DEFAULT, SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHQUERYRBINFO,
 };
 
@@ -262,6 +264,53 @@ pub fn open_recycle_bin() -> Result<(), AppError> {
     Command::new("explorer.exe")
         .arg("shell:RecycleBinFolder")
         .spawn()?;
+    Ok(())
+}
+
+pub fn is_elevated() -> bool {
+    let mut token = windows::Win32::Foundation::HANDLE::default();
+    // SAFETY: GetCurrentProcess returns a pseudo-handle; OpenProcessToken writes to `token`.
+    let opened = unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) };
+    if opened.is_err() {
+        return false;
+    }
+
+    let mut elevation = TOKEN_ELEVATION::default();
+    let mut returned_len: u32 = 0;
+    // SAFETY: token is valid and elevation buffer matches sizeof(TOKEN_ELEVATION).
+    let ok = unsafe {
+        GetTokenInformation(
+            token,
+            TokenElevation,
+            Some((&raw mut elevation).cast()),
+            std::mem::size_of::<TOKEN_ELEVATION>() as u32,
+            &mut returned_len,
+        )
+    };
+    // SAFETY: close token handle once queried.
+    let _ = unsafe { CloseHandle(token) };
+
+    ok.is_ok() && elevation.TokenIsElevated != 0
+}
+
+pub fn relaunch_as_admin() -> Result<(), AppError> {
+    let exe = std::env::current_exe()?;
+    let exe_w: Vec<u16> = exe.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let verb_w: Vec<u16> = OsStr::new("runas").encode_wide().chain(std::iter::once(0)).collect();
+    // SAFETY: both strings are null-terminated UTF-16; SW_SHOWNORMAL = 1.
+    let res = unsafe {
+        ShellExecuteW(
+            None,
+            PCWSTR(verb_w.as_ptr()),
+            PCWSTR(exe_w.as_ptr()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL,
+        )
+    };
+    if (res.0 as isize) <= 32 {
+        return Err(AppError::Internal("UAC elevation cancelled or failed.".to_string()));
+    }
     Ok(())
 }
 
