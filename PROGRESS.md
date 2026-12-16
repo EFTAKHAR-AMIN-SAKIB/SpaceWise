@@ -16,7 +16,7 @@
 | 8 | Duplicate finder | ✅ | |
 | 9 | Settings, Bangla language, admin mode, exclusions | ✅ | |
 | 10 | Polish, performance, real-disk dry run, installer | ✅ | |
-| 11 | Final QA checklist | ⬜ | |
+| 11 | Final QA checklist | ✅ | |
 
 ## Current phase notes
 - **Phase 0 (Environment check & setup — done):**
@@ -83,8 +83,13 @@
   - Verified full release & debug test suites (`vitest` 8/8, `tsc`, `eslint`, `cargo test` debug 56/56 + release 56/56, `cargo clippy -- -D warnings`).
   - Built production standalone executable (`app/src-tauri/target/release/spacewise.exe`) and Windows NSIS installer (`app/src-tauri/target/release/bundle/nsis/SpaceWise_1.0.0_x64-setup.exe`, 3.50 MiB) via `npm run tauri build`.
 
+- **Phase 11 (Final QA checklist — done):**
+  - Verified production release binary cold launch (`title=SpaceWise`, RAM `36.2 MB`, well under the 600 MB ceiling) and confirmed NSIS installer `app/src-tauri/target/release/bundle/nsis/SpaceWise_1.0.0_x64-setup.exe` (`3,671,899` bytes).
+  - Re-ran full QA suite: `cargo test` (56/56 debug + 56/56 release), `cargo clippy -- -D warnings` (0 warnings), `vitest` (8/8), `tsc --noEmit` (0 errors), `eslint --max-warnings 0` (0 warnings).
+  - Confirmed non-negotiable safety rules across code and tests: zero pre-selection, HardGuard blocks system roots/credentials/reparse points, `Not recommended` requires explicit override + optional zip backup, Recycle Bin default ON (`permanent_delete_safe` OFF), release build disables sandbox mode by default.
+
 ## Known issues / TODO
-- Phase 11 next: Final QA checklist verification and `v1.0.0` release tag.
+- None — v1.0.0 complete.
 
 ## Dependencies added (justified)
 - `zip = "2"` (deflate): required by `docs/02 §5 & §7` (`backup_items` zip archive before deleting `Not recommended` items).
