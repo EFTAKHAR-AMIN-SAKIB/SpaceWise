@@ -238,9 +238,14 @@
   },
   "duplicates": {
     "subtitle": "Files with identical content. Keep at least one copy before removing extras.",
+    "findBtn": "Find duplicates",
+    "searching": "Hashing files…",
+    "minSizeMb": "Minimum file size (MB):",
     "keepNewest": "Keep newest (select older)",
     "keepOldest": "Keep oldest (select newer)",
-    "each": "{{size}} each · {{count}} copies"
+    "each": "{{size}} each · {{formattedCount}} copies",
+    "emptyTitle": "No duplicate files found",
+    "emptyDesc": "Click Find duplicates to compare files with matching sizes using BLAKE3 hashing."
   },
   "history": {
     "subtitle": "Every cleaning action is recorded here. Items moved to the Recycle Bin can be restored.",

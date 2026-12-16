@@ -54,6 +54,8 @@ pub fn run() {
             commands::history::get_recycle_bin_info,
             commands::history::empty_recycle_bin,
             commands::history::open_recycle_bin,
+            commands::duplicates::find_duplicates,
+            commands::duplicates::cancel_duplicates,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SpaceWise application");
@@ -336,6 +338,39 @@ mod tests {
         assert_eq!(clean_res.cleaned_count, 1);
         assert_eq!(clean_res.skipped_count, 0);
         assert!(!std::path::Path::new(&safe_item.path).exists());
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_duplicate_finder_sandbox_no_false_positives() {
+        let root = default_sandbox_root().join("phase8-dup-test");
+        let _ = fs::remove_dir_all(&root);
+        build_sandbox_fixture(&root).expect("build phase8 fixture");
+
+        // Ensure Documents\a.pdf & Downloads\a (1).pdf are > 1 MB; add a different file of exact same 1,100,000 size
+        let same_size_diff = root.join(r"FakeProfile\Documents\different_content.pdf");
+        fs::write(&same_size_diff, vec![0x9F; 1_100_000]).expect("write different content");
+
+        let res = run_scan_sync(
+            "dup-test".to_string(),
+            ScanMode::Full,
+            vec![root.to_string_lossy().to_string()],
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        )
+        .expect("scan ok")
+        .expect("not cancelled");
+
+        let groups = crate::commands::duplicates::find_duplicates_sync(
+            &res,
+            1_000_000,
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        );
+        assert_eq!(groups.len(), 1);
+        assert_eq!(groups[0].copies.len(), 2);
+        assert!(groups[0].copies.iter().all(|c| c.name == "a.pdf" || c.name == "a (1).pdf"));
 
         let _ = fs::remove_dir_all(&root);
     }

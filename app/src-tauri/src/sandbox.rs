@@ -215,7 +215,7 @@ pub fn build_sandbox_fixture(root: &Path) -> Result<(), AppError> {
     )?;
     write_file_bytes(&profile.join(r"Videos\clip.mp4"), &vec![0x34; 16_384], None)?;
 
-    let dup_bytes = vec![0x5A; 20_480];
+    let dup_bytes = vec![0x5A; 1_100_000];
     write_file_bytes(&profile.join(r"Documents\a.pdf"), &dup_bytes, Some(10))?;
     write_file_bytes(&profile.join(r"Downloads\a (1).pdf"), &dup_bytes, Some(2))?;
 

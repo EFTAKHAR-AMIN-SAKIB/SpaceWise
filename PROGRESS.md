@@ -13,7 +13,7 @@
 | 5 | Categories, Large & Old files, Big folders, Treemap explorer | ✅ | |
 | 6 | Dev Projects + AI Tools views (git status, running-app checks) | ✅ | |
 | 7 | Cleaning pipeline (preflight, Recycle Bin, history, results) | ✅ | |
-| 8 | Duplicate finder | ⬜ | |
+| 8 | Duplicate finder | ✅ | |
 | 9 | Settings, Bangla language, admin mode, exclusions | ⬜ | |
 | 10 | Polish, performance, real-disk dry run, installer | ⬜ | |
 | 11 | Final QA checklist | ⬜ | |
@@ -65,8 +65,13 @@
   - Wired full Review & Clean → Progress → Result dialog, Override zip backup flow, InfoDrawer command runner, and History + Recycle Bin controls.
   - Verified: `npm run test` (6/6), `typecheck`, `lint`, `build`, `cargo test` (49/49), `cargo clippy -- -D warnings`.
 
+- **Phase 8 (Duplicate finder — done):**
+  - Implemented 3-stage `blake3` duplicate finder (`commands/duplicates.rs`): size grouping → first+last 64 KB partial hash → parallel full `blake3` hash with `dup://progress` events and cancel support, skipping `Locked`, `NotRecommended`, and cloud placeholders.
+  - Wired `Duplicates.tsx` with adjustable minimum size, live hashing progress, Keep newest / Keep oldest selection helpers, and `Open in Explorer`.
+  - Verified: `cargo test` (53/53), `cargo clippy -- -D warnings`, `npm run test` (6/6), `typecheck`, `lint`, `build`.
+
 ## Known issues / TODO
-- Phase 8 next: Duplicate finder (size → partial 64KB hash → full `blake3` hash + Keep newest/oldest helpers).
+- Phase 9 next: Settings persistence in SQLite, full Bangla rule translations (`rules.bn.json`), excluded folders respected by scanner, `is_admin` + `relaunch_as_admin`.
 
 ## Dependencies added (justified)
 - `zip = "2"` (deflate): required by `docs/02 §5 & §7` (`backup_items` zip archive before deleting `Not recommended` items).

@@ -466,3 +466,37 @@ pub struct CommandRunResult {
     pub stdout: String,
     pub stderr: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct DuplicateCopyDto {
+    #[ts(type = "number")]
+    pub item_id: u64,
+    pub name: String,
+    pub path: String,
+    #[ts(type = "number")]
+    pub modified: i64,
+    pub safety: Safety,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct DuplicateGroupDto {
+    pub hash: String,
+    #[ts(type = "number")]
+    pub size_each: u64,
+    #[ts(type = "number")]
+    pub wasted_bytes: u64,
+    pub copies: Vec<DuplicateCopyDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct DuplicateProgress {
+    pub scan_id: String,
+    pub stage: String,
+    #[ts(type = "number")]
+    pub done: u64,
+    #[ts(type = "number")]
+    pub total: u64,
+}

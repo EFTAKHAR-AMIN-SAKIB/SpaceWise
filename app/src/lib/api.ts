@@ -6,6 +6,7 @@ import type {
   CleanResult,
   CommandRunResult,
   DriveInfo,
+  DuplicateGroupDto,
   HistoryRunDto,
   ItemsFilter,
   ItemsPage,
@@ -153,4 +154,16 @@ export async function emptyRecycleBin(): Promise<void> {
 export async function openRecycleBin(): Promise<void> {
   if (!isTauriRuntime()) return;
   return invoke<void>('open_recycle_bin');
+}
+
+export async function findDuplicates(
+  scanId: string,
+  minSize: number | null
+): Promise<DuplicateGroupDto[]> {
+  return invoke<DuplicateGroupDto[]>('find_duplicates', { scanId, minSize });
+}
+
+export async function cancelDuplicates(scanId: string): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('cancel_duplicates', { scanId });
 }
