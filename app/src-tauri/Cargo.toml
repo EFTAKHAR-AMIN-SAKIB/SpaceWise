@@ -23,6 +23,9 @@ jwalk = "0.8"
 rayon = "1.10"
 sysinfo = "0.33"
 globset = "0.4"
+trash = "5"
+rusqlite = { version = "0.32", features = ["bundled"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
 uuid = { version = "1", features = ["v4"] }
 ts-rs = { version = "10", features = ["serde-compat"] }
 windows = { version = "0.62", features = [

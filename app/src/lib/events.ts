@@ -1,6 +1,6 @@
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { isTauriRuntime } from '@/lib/api';
-import type { ScanProgress, ScanSummary } from '@/types/generated';
+import type { CleanProgress, ScanProgress, ScanSummary } from '@/types/generated';
 
 export interface ScanErrorEvent {
   scan_id: string;
@@ -30,5 +30,19 @@ export async function subscribeScanEvents(handlers: ScanEventHandlers): Promise<
     for (const unlisten of unlisteners) {
       unlisten();
     }
+  };
+}
+
+export async function subscribeCleanProgress(
+  onProgress: (progress: CleanProgress) => void
+): Promise<() => void> {
+  if (!isTauriRuntime()) {
+    return () => {};
+  }
+  const unlisten = await listen<CleanProgress>('clean://progress', (e) =>
+    onProgress(e.payload)
+  );
+  return () => {
+    unlisten();
   };
 }

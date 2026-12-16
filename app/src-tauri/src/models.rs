@@ -319,3 +319,150 @@ pub struct AiToolSummary {
     pub command_tip: Option<String>,
     pub buckets: Vec<AiToolBucket>,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub enum CleanMode {
+    Recycle,
+    PermanentSafeOnly,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct PreflightItem {
+    #[ts(type = "number")]
+    pub item_id: u64,
+    pub name: String,
+    pub path: String,
+    #[ts(type = "number")]
+    pub size_on_disk: u64,
+    pub safety: Safety,
+    pub rule_id: Option<String>,
+    pub is_override: bool,
+    pub impact: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct BlockedItem {
+    #[ts(type = "number")]
+    pub item_id: u64,
+    pub name: String,
+    pub path: String,
+    pub safety: Safety,
+    pub reason: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct CleanWarning {
+    pub kind: String,
+    pub message: String,
+    #[ts(type = "Array<number>")]
+    pub item_ids: Vec<u64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct PreflightReport {
+    pub plan_id: String,
+    pub ok: Vec<PreflightItem>,
+    pub overrides: Vec<PreflightItem>,
+    pub blocked: Vec<BlockedItem>,
+    pub warnings: Vec<CleanWarning>,
+    #[ts(type = "number")]
+    pub total_bytes: u64,
+    pub sandbox_mode: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct CleanProgress {
+    pub plan_id: String,
+    #[ts(type = "number")]
+    pub done: u64,
+    #[ts(type = "number")]
+    pub total: u64,
+    pub current_path: String,
+    #[ts(type = "number")]
+    pub freed_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct CleanItemOutcome {
+    #[ts(type = "number")]
+    pub item_id: u64,
+    pub path: String,
+    #[ts(type = "number")]
+    pub size_on_disk: u64,
+    pub safety: Safety,
+    pub method: String,
+    pub status: String,
+    pub reason: Option<String>,
+    pub rule_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct CleanResult {
+    pub run_id: String,
+    pub method: CleanMode,
+    #[ts(type = "number")]
+    pub cleaned_count: u64,
+    #[ts(type = "number")]
+    pub skipped_count: u64,
+    #[ts(type = "number")]
+    pub freed_bytes: u64,
+    #[ts(type = "number")]
+    pub recycled_bytes: u64,
+    #[ts(type = "number")]
+    pub permanent_bytes: u64,
+    pub outcomes: Vec<CleanItemOutcome>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct HistoryItemDto {
+    pub path: String,
+    #[ts(type = "number")]
+    pub size_on_disk: u64,
+    pub rule_id: Option<String>,
+    pub safety: Safety,
+    pub method: String,
+    pub status: String,
+    pub reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct HistoryRunDto {
+    pub run_id: String,
+    #[ts(type = "number")]
+    pub ts: i64,
+    #[ts(type = "number")]
+    pub item_count: u64,
+    #[ts(type = "number")]
+    pub total_bytes: u64,
+    pub method: String,
+    pub items: Vec<HistoryItemDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct RecycleBinInfo {
+    #[ts(type = "number")]
+    pub size_bytes: u64,
+    #[ts(type = "number")]
+    pub item_count: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct CommandRunResult {
+    pub command: String,
+    pub success: bool,
+    pub stdout: String,
+    pub stderr: String,
+}

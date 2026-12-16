@@ -1,8 +1,10 @@
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SafetyBadge } from '@/components/SafetyBadge';
 import { Button } from '@/components/ui/Button';
+import { backupItems, isTauriRuntime } from '@/lib/api';
+import { useScanStore } from '@/stores/scanStore';
 import { useSelectionStore } from '@/stores/selectionStore';
 import { useUiStore } from '@/stores/uiStore';
 
@@ -13,10 +15,13 @@ export function OverrideDialog() {
   const overrideTarget = useUiStore((s) => s.overrideTarget);
   const closeOverride = useUiStore((s) => s.closeOverride);
   const confirmOverrideAndSelect = useSelectionStore((s) => s.confirmOverrideAndSelect);
+  const summary = useScanStore((s) => s.summary);
 
   const [makeBackup, setMakeBackup] = useState(true);
   const [understood, setUnderstood] = useState(false);
   const [typed, setTyped] = useState('');
+  const [backingUp, setBackingUp] = useState(false);
+  const [backupErr, setBackupErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (!overrideTarget) return;
@@ -24,14 +29,34 @@ export function OverrideDialog() {
     setMakeBackup(totalSize < FIVE_GB);
     setUnderstood(false);
     setTyped('');
+    setBackingUp(false);
+    setBackupErr(null);
   }, [overrideTarget]);
 
   if (!overrideTarget) return null;
 
-  const canConfirm = understood && typed.trim() === 'DELETE';
+  const canConfirm = understood && typed.trim() === 'DELETE' && !backingUp;
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (!canConfirm) return;
+    setBackupErr(null);
+
+    if (makeBackup && summary && isTauriRuntime()) {
+      setBackingUp(true);
+      try {
+        await backupItems(
+          summary.scan_id,
+          overrideTarget.items.map((i) => i.id),
+          null
+        );
+      } catch (err) {
+        setBackingUp(false);
+        setBackupErr(err instanceof Error ? err.message : String(err));
+        return;
+      }
+      setBackingUp(false);
+    }
+
     confirmOverrideAndSelect(
       overrideTarget.items.map((item) => ({
         id: item.id,
@@ -110,11 +135,16 @@ export function OverrideDialog() {
           className="w-full mt-1.5 px-3 py-2 rounded-btn border border-border bg-bg text-text text-sm"
         />
 
+        {backupErr ? (
+          <p className="text-xs text-notrec mt-2">Backup failed: {backupErr}</p>
+        ) : null}
+
         <div className="flex justify-end gap-2.5 mt-4">
           <Button variant="secondary" onClick={closeOverride} autoFocus>
             {t('override.keepIt')}
           </Button>
-          <Button variant="danger" disabled={!canConfirm} onClick={handleConfirm}>
+          <Button variant="danger" disabled={!canConfirm} onClick={() => void handleConfirm()}>
+            {backingUp ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
             {t('override.allowDeleting')}
           </Button>
         </div>

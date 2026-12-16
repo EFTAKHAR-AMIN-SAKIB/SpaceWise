@@ -136,6 +136,19 @@
     "recycleMethod": "সবকিছু Recycle Bin-এ পাঠানো হবে, যাতে দরকার হলে পরে ফেরত আনা যায়।",
     "permanentMethod": "নিরাপদ জাঙ্ক স্থায়ীভাবে মুছে যাবে। বাকি সব Recycle Bin-এ যাবে।",
     "reviewCheckbox": "আমি আমার সিলেক্ট করা ব্যক্তিগত ফাইলগুলো যাচাই করেছি",
+    "cleanNow": "এখনই ক্লিন করুন",
+    "checking": "নিরাপত্তা যাচাই চলছে...",
+    "blockedTitle": "আটকে দেওয়া আইটেম (এগুলো ছোঁয়া হবে না)",
+    "overridesTitle": "সুপারিশকৃত নয় (আপনার অনুমোদিত)",
+    "cleaningTitle": "সিলেক্ট করা ফাইল ক্লিন হচ্ছে...",
+    "resultMoved": "{{size}} Recycle Bin-এ পাঠানো হয়েছে",
+    "resultFreed": "{{size}} জায়গা খালি হয়েছে",
+    "resultSubtitle": "{{cleaned}} টি ক্লিন হয়েছে · {{skipped}} টি বাদ পড়েছে",
+    "emptyRecycleNote": "সাথে সাথে ডিস্কে জায়গা পেতে Recycle Bin খালি করুন।",
+    "emptyRecycleBtn": "Recycle Bin খালি করুন",
+    "emptyConfirm": "Windows Recycle Bin স্থায়ীভাবে খালি করবেন? এটি আর ফেরত আনা যাবে না।",
+    "confirmEmpty": "হ্যাঁ, খালি করুন",
+    "backToDashboard": "ড্যাশবোর্ডে ফিরুন",
     "phaseNotice": "আসল ক্লিনিং এক্সিকিউশন Phase 7-এ যুক্ত হবে (preflight চেক ও Recycle Bin সহ)। সিলেকশন সিস্টেম এখন পুরোপুরি প্রস্তুত।",
     "close": "বন্ধ করুন",
     "confirmMock": "বুঝেছি"
@@ -232,9 +245,13 @@
   "history": {
     "subtitle": "প্রতিটি ক্লিনিংয়ের হিসাব এখানে থাকে। Recycle Bin-এ পাঠানো ফাইল চাইলে ফেরত আনা যায়।",
     "openRecycleBin": "Recycle Bin খুলুন",
+    "emptyRecycleBin": "Recycle Bin খালি করুন",
+    "recycleBinStatus": "Recycle Bin: {{size}} ({{formattedCount}} টি আইটেম)",
+    "emptyTitle": "এখনো কোনো ক্লিনিংয়ের ইতিহাস নেই",
+    "emptyDesc": "SpaceWise দিয়ে কোনো কিছু ক্লিন করলে তার বিবরণ এখানে জমা থাকবে।",
     "recycleMethod": "Recycle Bin",
     "permanentMethod": "স্থায়ী (শুধু নিরাপদ)",
-    "itemsCleaned": "{{count}} টি আইটেম · {{size}}"
+    "itemsCleaned": "{{formattedCount}} টি আইটেম · {{size}}"
   },
   "settings": {
     "general": "চেহারা ও ভাষা",

@@ -1,4 +1,6 @@
+pub mod cleaner;
 pub mod commands;
+pub mod db;
 pub mod error;
 pub mod models;
 pub mod platform;
@@ -44,6 +46,14 @@ pub fn run() {
             commands::results::get_rule_groups,
             commands::projects::get_projects,
             commands::ai_tools::get_ai_tools,
+            commands::clean::preflight_clean,
+            commands::clean::execute_clean,
+            commands::clean::backup_items,
+            commands::clean::run_official_command,
+            commands::history::get_history,
+            commands::history::get_recycle_bin_info,
+            commands::history::empty_recycle_bin,
+            commands::history::open_recycle_bin,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SpaceWise application");
@@ -247,6 +257,85 @@ mod tests {
             ai_tools.iter().any(|t| t.id == "claude-code"),
             "Expected Claude Code detected in AI tools"
         );
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_cleaning_preflight_blocks_locked_and_unconfirmed_and_cleans_sandbox_safe() {
+        let root = default_sandbox_root().join("phase7-clean-test");
+        let _ = fs::remove_dir_all(&root);
+        build_sandbox_fixture(&root).expect("build phase7 fixture");
+
+        let res = run_scan_sync(
+            "clean-test".to_string(),
+            ScanMode::Full,
+            vec![root.to_string_lossy().to_string()],
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        )
+        .expect("scan ok")
+        .expect("not cancelled");
+
+        let locked_node = res
+            .nodes
+            .iter()
+            .find(|n| n.path.to_lowercase().ends_with(r"fakewindows\system32"))
+            .expect("locked FakeWindows\\System32");
+        let safe_item = res
+            .items
+            .iter()
+            .find(|i| i.path.to_lowercase().ends_with(r"fakeprofile\appdata\local\temp\old_junk.tmp"))
+            .expect("safe old_junk.tmp");
+        let notrec_item = res
+            .items
+            .iter()
+            .find(|i| i.path.to_lowercase().ends_with(r"fakeprofile\projects\web-app\.env"))
+            .expect("not_recommended .env");
+
+        // 1. Preflight without override must block both Locked and NotRecommended, and allow Safe
+        let (report1, _) = crate::cleaner::preflight::run_preflight(
+            &res,
+            &[locked_node.id, notrec_item.id, safe_item.id],
+            &[],
+            true,
+        )
+        .expect("preflight 1 ok");
+
+        assert_eq!(report1.ok.len(), 1);
+        assert_eq!(report1.ok[0].item_id, safe_item.id);
+        assert_eq!(report1.blocked.len(), 2);
+        assert!(report1.blocked.iter().any(|b| b.item_id == locked_node.id));
+        assert!(report1.blocked.iter().any(|b| b.item_id == notrec_item.id));
+
+        // 2. Backup zip of .env succeeds inside sandbox
+        let backup_dir = root.join("backups");
+        let zip_path = crate::cleaner::backup::create_backup_zip(
+            &res,
+            &[notrec_item.id],
+            Some(&backup_dir.to_string_lossy()),
+            true,
+        )
+        .expect("backup zip created");
+        assert!(std::path::Path::new(&zip_path).exists());
+
+        // 3. Execute Safe item in sandbox
+        let (_, plan2) = crate::cleaner::preflight::run_preflight(
+            &res,
+            &[safe_item.id],
+            &[],
+            true,
+        )
+        .expect("preflight 2 ok");
+        let clean_res = crate::cleaner::executor::execute_plan(
+            &plan2,
+            crate::models::CleanMode::PermanentSafeOnly,
+            true,
+            |_| {},
+        );
+        assert_eq!(clean_res.cleaned_count, 1);
+        assert_eq!(clean_res.skipped_count, 0);
+        assert!(!std::path::Path::new(&safe_item.path).exists());
 
         let _ = fs::remove_dir_all(&root);
     }

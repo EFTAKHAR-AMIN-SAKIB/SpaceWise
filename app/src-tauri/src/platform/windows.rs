@@ -18,10 +18,12 @@ use windows::Win32::Storage::FileSystem::{
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::UI::Shell::{
     FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures,
-    FOLDERID_Videos, SHGetKnownFolderPath, KF_FLAG_DEFAULT,
+    FOLDERID_Videos, SHEmptyRecycleBinW, SHGetKnownFolderPath, SHQueryRecycleBinW,
+    KF_FLAG_DEFAULT, SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHQUERYRBINFO,
 };
 
 use crate::error::AppError;
+use crate::models::RecycleBinInfo;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct FileWinMeta {
@@ -222,6 +224,45 @@ pub fn find_running_app(candidates: &[&str], running: &HashSet<String>) -> Optio
         }
     }
     None
+}
+
+pub fn query_recycle_bin() -> Result<RecycleBinInfo, AppError> {
+    let mut info = SHQUERYRBINFO {
+        cbSize: std::mem::size_of::<SHQUERYRBINFO>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: info.cbSize is initialized to struct size; null root queries all drives.
+    unsafe { SHQueryRecycleBinW(PCWSTR::null(), &mut info) }
+        .map_err(|e| AppError::Internal(format!("SHQueryRecycleBinW failed: {e}")))?;
+
+    Ok(RecycleBinInfo {
+        size_bytes: info.i64Size.max(0) as u64,
+        item_count: info.i64NumItems.max(0) as u64,
+    })
+}
+
+pub fn empty_recycle_bin() -> Result<(), AppError> {
+    let info = query_recycle_bin()?;
+    if info.item_count == 0 && info.size_bytes == 0 {
+        return Ok(());
+    }
+    // SAFETY: flags suppress UI confirmation/progress/sound since SpaceWise already confirmed.
+    unsafe {
+        SHEmptyRecycleBinW(
+            None,
+            PCWSTR::null(),
+            SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND,
+        )
+    }
+    .map_err(|e| AppError::Internal(format!("SHEmptyRecycleBinW failed: {e}")))?;
+    Ok(())
+}
+
+pub fn open_recycle_bin() -> Result<(), AppError> {
+    Command::new("explorer.exe")
+        .arg("shell:RecycleBinFolder")
+        .spawn()?;
+    Ok(())
 }
 
 pub fn open_path_in_explorer(path: &Path) -> Result<(), AppError> {

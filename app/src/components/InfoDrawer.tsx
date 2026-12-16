@@ -4,6 +4,7 @@ import {
   Copy,
   FolderOpen,
   Info,
+  Play,
   RotateCcw,
   Terminal,
   X,
@@ -13,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { SafetyBadge } from '@/components/SafetyBadge';
 import { SizeText } from '@/components/SizeText';
 import { Button } from '@/components/ui/Button';
-import { openInExplorer } from '@/lib/api';
+import { isTauriRuntime, openInExplorer, runOfficialCommand } from '@/lib/api';
 import { useUiStore } from '@/stores/uiStore';
 
 export function InfoDrawer() {
@@ -22,6 +23,8 @@ export function InfoDrawer() {
   const closeDrawer = useUiStore((s) => s.closeDrawer);
   const [notice, setNotice] = useState(false);
   const [copiedCmd, setCopiedCmd] = useState(false);
+  const [cmdOutput, setCmdOutput] = useState<string | null>(null);
+  const [runningCmd, setRunningCmd] = useState(false);
 
   if (!drawerContent) return null;
 
@@ -110,6 +113,36 @@ export function InfoDrawer() {
             <code className="block bg-bg border border-border px-2.5 py-1.5 rounded-md text-xs break-all">
               {drawerContent.command}
             </code>
+            {isTauriRuntime() ? (
+              <div className="mt-2">
+                <Button
+                  size="sm"
+                  disabled={runningCmd}
+                  onClick={() => {
+                    if (!drawerContent.command) return;
+                    setRunningCmd(true);
+                    setCmdOutput(null);
+                    void runOfficialCommand(drawerContent.command)
+                      .then((res) => {
+                        setCmdOutput(res.stdout || res.stderr || (res.success ? 'Done.' : 'Failed.'));
+                        setRunningCmd(false);
+                      })
+                      .catch((err) => {
+                        setCmdOutput(err instanceof Error ? err.message : String(err));
+                        setRunningCmd(false);
+                      });
+                  }}
+                >
+                  <Play className="w-3 h-3" />
+                  Run
+                </Button>
+                {cmdOutput ? (
+                  <pre className="mt-2 p-2 rounded bg-bg border border-border text-[11px] text-muted whitespace-pre-wrap max-h-28 overflow-y-auto">
+                    {cmdOutput}
+                  </pre>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
 

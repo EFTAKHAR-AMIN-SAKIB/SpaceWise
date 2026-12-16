@@ -12,7 +12,7 @@
 | 4 | Smart Clean screen (safety groups, explanations, selection cart) | ✅ | |
 | 5 | Categories, Large & Old files, Big folders, Treemap explorer | ✅ | |
 | 6 | Dev Projects + AI Tools views (git status, running-app checks) | ✅ | |
-| 7 | Cleaning pipeline (preflight, Recycle Bin, history, results) | ⬜ | |
+| 7 | Cleaning pipeline (preflight, Recycle Bin, history, results) | ✅ | |
 | 8 | Duplicate finder | ⬜ | |
 | 9 | Settings, Bangla language, admin mode, exclusions | ⬜ | |
 | 10 | Polish, performance, real-disk dry run, installer | ⬜ | |
@@ -59,8 +59,17 @@
   - Implemented live AI tools breakdown + running-process check (`commands/ai_tools.rs` + `platform::windows::get_running_process_names`), plus read-only real PC calibration (added `ai.codex_cache` for `%USERPROFILE%\.codex\cache`, confirmed `.gemini\antigravity`, `.claude`, `.cache\huggingface`, `%APPDATA%\Antigravity`, running processes `Antigravity` / `codex` / `chrome`).
   - Wired `DevProjects.tsx` and `AiTools.tsx` to live scan data, verified `npm run test` (6/6), `typecheck`, `lint`, `build`, `cargo test` (35/35), `cargo clippy -- -D warnings`.
 
+- **Phase 7 (Cleaning pipeline — done):**
+  - Added `cleaner/` (`preflight.rs`, `executor.rs`, `backup.rs`, `commands_runner.rs`) with defense-in-depth `HardGuard`, sandbox enforcement, unconfirmed `NotRecommended` blocking, running-app checks, cloud warnings, Recycle Bin via `trash` (never silent fallback to permanent delete), and allowlisted official cache commands.
+  - Added `db.rs` (bundled `rusqlite` at `%LOCALAPPDATA%\SpaceWise\spacewise.db` for history + settings), Windows Recycle Bin APIs (`SHQueryRecycleBinW`, `SHEmptyRecycleBinW`, `explorer.exe shell:RecycleBinFolder`), and zip backup via `zip` crate.
+  - Wired full Review & Clean → Progress → Result dialog, Override zip backup flow, InfoDrawer command runner, and History + Recycle Bin controls.
+  - Verified: `npm run test` (6/6), `typecheck`, `lint`, `build`, `cargo test` (49/49), `cargo clippy -- -D warnings`.
+
 ## Known issues / TODO
-- Phase 7 next: Cleaning pipeline (preflight, Recycle Bin, zip backup, SQLite history, Review & Clean + Result screens).
+- Phase 8 next: Duplicate finder (size → partial 64KB hash → full `blake3` hash + Keep newest/oldest helpers).
+
+## Dependencies added (justified)
+- `zip = "2"` (deflate): required by `docs/02 §5 & §7` (`backup_items` zip archive before deleting `Not recommended` items).
 
 ## Decisions log
 - Stack: Tauri 2 + React + TypeScript + Rust (see CLAUDE.md).

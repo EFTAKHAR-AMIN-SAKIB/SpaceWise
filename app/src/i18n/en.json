@@ -136,6 +136,19 @@
     "recycleMethod": "Everything will be moved to the Recycle Bin so you can restore later if needed.",
     "permanentMethod": "Safe junk will be deleted permanently. All other items go to the Recycle Bin.",
     "reviewCheckbox": "I've reviewed the personal files I selected",
+    "cleanNow": "Clean now",
+    "checking": "Running safety checks...",
+    "blockedTitle": "Blocked items (will not be touched)",
+    "overridesTitle": "Not recommended (confirmed by you)",
+    "cleaningTitle": "Cleaning selected items...",
+    "resultMoved": "Moved {{size}} to Recycle Bin",
+    "resultFreed": "Freed {{size}}",
+    "resultSubtitle": "{{cleaned}} items cleaned · {{skipped}} skipped",
+    "emptyRecycleNote": "Empty the Recycle Bin to reclaim space on disk immediately.",
+    "emptyRecycleBtn": "Empty Recycle Bin",
+    "emptyConfirm": "Permanently empty the Windows Recycle Bin? This cannot be undone.",
+    "confirmEmpty": "Yes, empty it",
+    "backToDashboard": "Back to Dashboard",
     "phaseNotice": "Cleaning execution is connected in Phase 7 (with full preflight checks & Recycle Bin). Your selection works and is ready.",
     "close": "Close",
     "confirmMock": "OK, got it"
@@ -232,9 +245,13 @@
   "history": {
     "subtitle": "Every cleaning action is recorded here. Items moved to the Recycle Bin can be restored.",
     "openRecycleBin": "Open Recycle Bin",
+    "emptyRecycleBin": "Empty Recycle Bin",
+    "recycleBinStatus": "Recycle Bin: {{size}} ({{formattedCount}} items)",
+    "emptyTitle": "No cleaning history yet",
+    "emptyDesc": "Items you clean with SpaceWise will appear here with their status and recovery options.",
     "recycleMethod": "Recycle Bin",
     "permanentMethod": "Permanent (Safe only)",
-    "itemsCleaned": "{{count}} items · {{size}}"
+    "itemsCleaned": "{{formattedCount}} items · {{size}}"
   },
   "settings": {
     "general": "Appearance & Language",

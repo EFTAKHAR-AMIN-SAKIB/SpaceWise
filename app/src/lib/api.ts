@@ -2,10 +2,16 @@ import { invoke } from '@tauri-apps/api/core';
 import { MOCK_DRIVES } from '@/data/mockData';
 import type {
   AiToolSummary,
+  CleanMode,
+  CleanResult,
+  CommandRunResult,
   DriveInfo,
+  HistoryRunDto,
   ItemsFilter,
   ItemsPage,
+  PreflightReport,
   Project,
+  RecycleBinInfo,
   RuleGroup,
   Safety,
   ScanMode,
@@ -50,6 +56,10 @@ export async function cancelScan(scanId: string): Promise<void> {
   return invoke<void>('cancel_scan', { scanId });
 }
 
+export async function scanSandbox(): Promise<string> {
+  return invoke<string>('scan_sandbox');
+}
+
 export async function getSummary(scanId: string): Promise<ScanSummary> {
   return invoke<ScanSummary>('get_summary', { scanId });
 }
@@ -89,14 +99,58 @@ export async function getRuleGroups(
   return invoke<RuleGroup[]>('get_rule_groups', { scanId, safety });
 }
 
-export async function scanSandbox(): Promise<string> {
-  return invoke<string>('scan_sandbox');
-}
-
 export async function getProjects(scanId: string): Promise<Project[]> {
   return invoke<Project[]>('get_projects', { scanId });
 }
 
 export async function getAiTools(scanId: string): Promise<AiToolSummary[]> {
   return invoke<AiToolSummary[]>('get_ai_tools', { scanId });
+}
+
+export async function preflightClean(
+  scanId: string,
+  itemIds: number[],
+  confirmedOverrides: number[]
+): Promise<PreflightReport> {
+  return invoke<PreflightReport>('preflight_clean', {
+    scanId,
+    itemIds,
+    confirmedOverrides,
+  });
+}
+
+export async function executeClean(planId: string, mode: CleanMode): Promise<CleanResult> {
+  return invoke<CleanResult>('execute_clean', { planId, mode });
+}
+
+export async function backupItems(
+  scanId: string,
+  itemIds: number[],
+  destFolder: string | null
+): Promise<string> {
+  return invoke<string>('backup_items', { scanId, itemIds, destFolder });
+}
+
+export async function runOfficialCommand(command: string): Promise<CommandRunResult> {
+  return invoke<CommandRunResult>('run_official_command', { command });
+}
+
+export async function getHistory(): Promise<HistoryRunDto[]> {
+  if (!isTauriRuntime()) return [];
+  return invoke<HistoryRunDto[]>('get_history');
+}
+
+export async function getRecycleBinInfo(): Promise<RecycleBinInfo> {
+  if (!isTauriRuntime()) return { size_bytes: 0, item_count: 0 };
+  return invoke<RecycleBinInfo>('get_recycle_bin_info');
+}
+
+export async function emptyRecycleBin(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('empty_recycle_bin');
+}
+
+export async function openRecycleBin(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('open_recycle_bin');
 }
