@@ -1,0 +1,221 @@
+{
+  "app": {
+    "name": "SpaceWise",
+    "tagline": "ডিলিট করার আগে জানুন",
+    "sandboxMode": "স্যান্ডবক্স মোড (ডেভ)",
+    "lastScan": "সর্বশেষ স্ক্যান: {{time}}",
+    "scanSummary": "C: ফুল স্ক্যান · ১২ লাখ ফাইল",
+    "scanAgain": "আবার স্ক্যান করুন",
+    "scanningTitle": "ড্রাইভ স্ক্যান হচ্ছে...",
+    "cancel": "বাতিল",
+    "mockPreviewNotice": "Phase 1 প্রিভিউ (নমুনা ডেটা) — আসল ড্রাইভ স্ক্যান Phase 2-এ যুক্ত হবে।"
+  },
+  "nav": {
+    "dashboard": "ড্যাশবোর্ড",
+    "smartClean": "স্মার্ট ক্লিন",
+    "categories": "ক্যাটাগরি",
+    "devProjects": "ডেভ প্রজেক্ট",
+    "aiTools": "AI টুলস",
+    "explorer": "এক্সপ্লোরার",
+    "largeOld": "বড় ও পুরনো",
+    "duplicates": "ডুপ্লিকেট",
+    "history": "ইতিহাস",
+    "settings": "সেটিংস"
+  },
+  "safety": {
+    "safe": "নিরাপদ",
+    "rebuildable": "পুনরায় তৈরিযোগ্য",
+    "review": "যাচাই করুন",
+    "not_recommended": "সুপারিশকৃত নয়",
+    "locked": "লক করা",
+    "overrideTag": "অনুমোদিত (Override)"
+  },
+  "dashboard": {
+    "usedOf": "মোট {{total}}-এর মধ্যে {{used}} ব্যবহৃত",
+    "freeSpace": "{{free}} খালি আছে",
+    "gettingFull": "{{free}} খালি — জায়গা কমে আসছে",
+    "heroSubtitle": "আপনি নিশ্চিন্তে জায়গা খালি করতে পারেন",
+    "reviewSafeBtn": "নিরাপদ ফাইল দেখুন · {{size}}",
+    "seeEverything": "সব কিছু দেখুন",
+    "weExplain": "আমরা বুঝিয়ে দিই · সিদ্ধান্ত আপনার",
+    "categories": "ক্যাটাগরি",
+    "biggestUsers": "সবচেয়ে বেশি জায়গা নিচ্ছে",
+    "filesCount": "{{formattedCount}} টি ফাইল",
+    "copiesCount": "{{formattedCount}} টি কপি",
+    "largeFilesSuffix": "{{formattedCount}} টি ফাইল > ৫০০ MB",
+    "legendSafe": "নিরাপদ জাঙ্ক",
+    "legendRebuildable": "পুনরায় তৈরিযোগ্য",
+    "legendReview": "নিজে যাচাই করুন",
+    "legendNotRec": "সুপারিশকৃত নয়"
+  },
+  "cat": {
+    "Screenshots": "স্ক্রিনশট",
+    "Downloads": "ডাউনলোড",
+    "Videos": "ভিডিও",
+    "Photos": "ছবি",
+    "Installers": "ইনস্টলার",
+    "Archives": "আর্কাইভ (ZIP)",
+    "LargeFiles": "বড় ফাইল",
+    "Duplicates": "ডুপ্লিকেট",
+    "Documents": "ডকুমেন্ট",
+    "Audio": "অডিও",
+    "DiskImages": "ডিস্ক ইমেজ",
+    "All": "সব ক্যাটাগরি"
+  },
+  "smartClean": {
+    "tabs": {
+      "safe": "নিরাপদ জাঙ্ক",
+      "rebuildable": "পুনরায় তৈরিযোগ্য",
+      "review": "নিজে যাচাই করুন",
+      "not_recommended": "সুপারিশকৃত নয়"
+    },
+    "helperText": {
+      "safe": "অ্যাপগুলো এগুলো নিজে থেকেই আবার তৈরি করে নেয়। ডিলিট করলে আপনার ফাইল, প্রজেক্ট বা লগইনের কোনো ক্ষতি হবে না। আপনি বেছে না নেওয়া পর্যন্ত কোনো কিছুই সিলেক্ট করা হয় না।",
+      "rebuildable": "ডিলিট করা নিরাপদ। পরের বার চালাতে গেলে প্রজেক্ট বা টুলে npm install, cargo build বা ডাউনলোড করতে হবে।",
+      "review": "এগুলো আপনার ব্যক্তিগত বা বড় ফাইল—আপনিই ভালো বুঝবেন কোনটি দরকার নেই। দেখে তারপর সিলেক্ট করুন।",
+      "not_recommended": "এগুলো ডিলিট করলে অ্যাপ নষ্ট হতে পারে বা ডেটা চিরতরে হারাতে পারেন। তবু চাইলে ডিলিট করতে পারবেন—আমরা আগে কী হবে তা দেখিয়ে নিশ্চিত করব।"
+    },
+    "selectAllSafe": "সব নিরাপদ সিলেক্ট করুন · {{size}}",
+    "selectInactiveBuild": "৯০+ দিন নিষ্ক্রিয় প্রজেক্টের বিল্ড ফাইল সিলেক্ট করুন",
+    "clearTab": "সিলেকশন মুছুন",
+    "closeAppFirst": "আগে {{app}} বন্ধ করুন",
+    "adminNeeded": "অ্যাডমিন",
+    "oneDriveSynced": "OneDrive-এ সিঙ্ক করা",
+    "lockedNotice": "লক করা আইটেম (শুধু এক্সপ্লোরারে দেখা যায়, কখনোই ডিলিট হয় না)",
+    "lockedTooltip": "Windows চালানোর জন্য এটি জরুরি। SpaceWise কখনোই এটি ডিলিট করে না।",
+    "emptyTab": "এই নিরাপত্তা স্তরে কোনো আইটেম পাওয়া যায়নি।"
+  },
+  "drawer": {
+    "whySafe": "কেন এটি নিরাপদ",
+    "whatIsThis": "এটি কী",
+    "whatHappens": "ডিলিট করলে কী হবে",
+    "howToUndo": "কীভাবে ফেরত পাবেন",
+    "location": "অবস্থান (Location)",
+    "officialCommand": "অফিশিয়াল ক্লিনআপ কমান্ড",
+    "openExplorer": "File Explorer-এ খুলুন",
+    "explorerPreviewToast": "File Explorer ইন্টিগ্রেশন Phase 4+-এ যুক্ত হবে।"
+  },
+  "cart": {
+    "selected": "{{count}} টি আইটেম · {{size}}",
+    "recycleNote": "সবকিছু Recycle Bin-এ যাবে",
+    "permanentSafeNote": "নিরাপদ জাঙ্ক: স্থায়ীভাবে · বাকি সব: Recycle Bin-এ",
+    "overrideCount": "{{count}} টি Override",
+    "clear": "মুছুন",
+    "reviewClean": "যাচাই ও ক্লিন করুন →"
+  },
+  "override": {
+    "title": "{{name}} ডিলিট করবেন? আমরা এটি সুপারিশ করি না।",
+    "whatWillHappen": "কী হবে:",
+    "undo": "ফেরত পাওয়ার উপায়:",
+    "runningWarning": "{{app}} এখন চালু আছে — ক্লিন করার আগে বন্ধ করুন।",
+    "cloudWarning": "এটি OneDrive-এ সিঙ্ক করা — এখানে ডিলিট করলে ক্লাউড থেকেও মুছে যাবে।",
+    "backupCheckbox": "আগে একটি ব্যাকআপ কপি (zip) তৈরি করুন — সুপারিশকৃত",
+    "understandCheckbox": "আমি বুঝেছি এতে অ্যাপ/ডেটা নষ্ট হতে পারে এবং পুরোপুরি ফেরত নাও পাওয়া যেতে পারে।",
+    "typeDelete": "নিশ্চিত করতে ইংরেজিতে DELETE লিখুন",
+    "keepIt": "রেখে দিন",
+    "allowDeleting": "ডিলিট করার অনুমতি দিন"
+  },
+  "reviewModal": {
+    "title": "যাচাই ও ক্লিন করুন",
+    "summary": "সিলেক্ট করা আইটেমের সারসংক্ষেপ",
+    "recycleMethod": "সবকিছু Recycle Bin-এ পাঠানো হবে, যাতে দরকার হলে পরে ফেরত আনা যায়।",
+    "permanentMethod": "নিরাপদ জাঙ্ক স্থায়ীভাবে মুছে যাবে। বাকি সব Recycle Bin-এ যাবে।",
+    "reviewCheckbox": "আমি আমার সিলেক্ট করা ব্যক্তিগত ফাইলগুলো যাচাই করেছি",
+    "phaseNotice": "আসল ক্লিনিং এক্সিকিউশন Phase 7-এ যুক্ত হবে (preflight চেক ও Recycle Bin সহ)। সিলেকশন সিস্টেম এখন পুরোপুরি প্রস্তুত।",
+    "close": "বন্ধ করুন",
+    "confirmMock": "বুঝেছি"
+  },
+  "projects": {
+    "banner": "আমরা শুধু বিল্ড ও ডাউনলোড ফোল্ডার (node_modules, .next, target…) সরাই। আপনার আসল কোড, .env এবং .git কখনোই ছোঁয়া হয় না।",
+    "filterAll": "সব প্রজেক্ট",
+    "filterInactive": "৯০+ দিন নিষ্ক্রিয়",
+    "filterUnsaved": "অসংরক্ষিত কাজ আছে",
+    "colProject": "প্রজেক্ট",
+    "colStack": "টেক স্ট্যাক",
+    "colTotal": "মোট",
+    "colRebuildable": "পুনরায় তৈরিযোগ্য",
+    "colActivity": "শেষ কাজ",
+    "colBackup": "ব্যাকআপ অবস্থা",
+    "cleanBuildFiles": "বিল্ড ফাইল ক্লিন করুন",
+    "git": {
+      "synced": "GitHub-এ সিঙ্কড",
+      "uncommitted": "কমিট করা হয়নি",
+      "unpushed": "পুশ করা হয়নি",
+      "no_remote": "অনলাইন ব্যাকআপ নেই",
+      "not_git": "Git রিপো নয়",
+      "unknown": "অজানা"
+    }
+  },
+  "aiTools": {
+    "runningBanner": "{{app}} এখন চালু আছে। ক্যাশ ক্লিন করতে অ্যাপটি বন্ধ করুন।",
+    "recheck": "আবার দেখুন",
+    "running": "চালু আছে",
+    "notRunning": "বন্ধ আছে",
+    "modelsCount": "{{count}} টি মডেল",
+    "safeToClean": "ক্লিন করা নিরাপদ",
+    "review": "যাচাই করুন",
+    "notRecLocal": "সুপারিশকৃত নয় · শুধু এই পিসিতে",
+    "notRec": "সুপারিশকৃত নয়",
+    "reviewRedownload": "যাচাই করুন · আবার ডাউনলোড লাগবে",
+    "addSafeToCart": "নিরাপদ ক্যাশ সিলেক্ট করুন"
+  },
+  "categoriesPage": {
+    "searchPlaceholder": "নাম বা পাথ দিয়ে ফাইল খুঁজুন...",
+    "allTypes": "সব সাইজ",
+    "onlyLarge": "> ১০০ MB",
+    "onlyRecent": "নতুন (< ৭ দিন)",
+    "newBadge": "নতুন",
+    "colName": "নাম",
+    "colSize": "ডিস্কে সাইজ",
+    "colModified": "পরিবর্তিত",
+    "colSafety": "নিরাপত্তা",
+    "selectVisible": "দৃশ্যমান সব সিলেক্ট করুন"
+  },
+  "explorer": {
+    "breadcrumbRoot": "এই পিসি",
+    "visualMap": "স্পেস ম্যাপ",
+    "folderContents": "ফোল্ডার ও ফাইল",
+    "openInExplorer": "Explorer-এ খুলুন",
+    "copyPath": "পাথ কপি করুন",
+    "copied": "পাথ কপি হয়েছে"
+  },
+  "largeOld": {
+    "tabLarge": "বড় ফাইল",
+    "tabOld": "পুরনো ফাইল",
+    "minSizeLabel": "ন্যূনতম সাইজ (MB):",
+    "olderThanLabel": "অপরিবর্তিত দিন:"
+  },
+  "duplicates": {
+    "subtitle": "একই কনটেন্টের একাধিক ফাইল। বাড়তি কপি সরানোর আগে অন্তত একটি কপি রাখুন।",
+    "keepNewest": "নতুনটি রাখুন (পুরনো সিলেক্ট করুন)",
+    "keepOldest": "পুরনোটি রাখুন (নতুন সিলেক্ট করুন)",
+    "each": "প্রতিটি {{size}} · {{count}} টি কপি"
+  },
+  "history": {
+    "subtitle": "প্রতিটি ক্লিনিংয়ের হিসাব এখানে থাকে। Recycle Bin-এ পাঠানো ফাইল চাইলে ফেরত আনা যায়।",
+    "openRecycleBin": "Recycle Bin খুলুন",
+    "recycleMethod": "Recycle Bin",
+    "permanentMethod": "স্থায়ী (শুধু নিরাপদ)",
+    "itemsCleaned": "{{count}} টি আইটেম · {{size}}"
+  },
+  "settings": {
+    "general": "চেহারা ও ভাষা",
+    "language": "ভাষা",
+    "theme": "থিম",
+    "dark": "ডার্ক",
+    "light": "লাইট",
+    "thresholds": "স্ক্যান সীমা",
+    "largeThreshold": "বড় ফাইলের সীমা (MB)",
+    "oldThreshold": "পুরনো ফাইলের বয়স (দিন)",
+    "safetyTitle": "ক্লিনিং আচরণ",
+    "permanentSafeLabel": "নিরাপদ জাঙ্ক স্থায়ীভাবে ডিলিট করুন (সাথে সাথে জায়গা খালি হবে)",
+    "permanentSafeDesc": "ডিফল্টভাবে বন্ধ থাকে — সবকিছু Recycle Bin-এ যায়। এটি চালু করলেও Rebuildable, Review এবং Not recommended ফাইল Recycle Bin-এই যাবে।",
+    "exclusions": "বাদ দেওয়া ফোল্ডার",
+    "addExclusion": "ফোল্ডার যোগ করুন",
+    "adminTitle": "অ্যাডমিনিস্ট্রেটর সুবিধা",
+    "adminDesc": "কিছু Windows ক্র্যাশ ডাম্প ও সিস্টেম ক্যাশ দেখতে বা ক্লিন করতে অ্যাডমিন অ্যাক্সেস লাগে।",
+    "restartAdmin": "অ্যাডমিন হিসেবে রিস্টার্ট করুন",
+    "privacyTitle": "তথ্য ও গোপনীয়তা",
+    "privacyDesc": "SpaceWise সম্পূর্ণ আপনার Windows পিসিতে অফলাইনে চলে। কোনো ইন্টারনেট কল, টেলিমেট্রি বা অ্যাকাউন্ট নেই।"
+  }
+}

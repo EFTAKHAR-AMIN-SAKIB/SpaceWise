@@ -1,0 +1,221 @@
+{
+  "app": {
+    "name": "SpaceWise",
+    "tagline": "Know before you delete",
+    "sandboxMode": "Sandbox mode (dev)",
+    "lastScan": "Last scan: {{time}}",
+    "scanSummary": "C: full scan · 1.2M files",
+    "scanAgain": "Scan again",
+    "scanningTitle": "Scanning drive...",
+    "cancel": "Cancel",
+    "mockPreviewNotice": "Phase 1 preview with sample data — real drive scanning starts in Phase 2."
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "smartClean": "Smart Clean",
+    "categories": "Categories",
+    "devProjects": "Dev Projects",
+    "aiTools": "AI Tools",
+    "explorer": "Explorer",
+    "largeOld": "Large & Old",
+    "duplicates": "Duplicates",
+    "history": "History",
+    "settings": "Settings"
+  },
+  "safety": {
+    "safe": "Safe",
+    "rebuildable": "Rebuildable",
+    "review": "Review",
+    "not_recommended": "Not recommended",
+    "locked": "Locked",
+    "overrideTag": "Override"
+  },
+  "dashboard": {
+    "usedOf": "{{used}} of {{total}} used",
+    "freeSpace": "{{free}} free",
+    "gettingFull": "{{free}} free — getting full",
+    "heroSubtitle": "You can safely free up",
+    "reviewSafeBtn": "Review safe items · {{size}}",
+    "seeEverythingBtn": "See everything",
+    "weExplain": "We explain · you decide",
+    "categories": "Categories",
+    "biggestUsers": "Biggest space users",
+    "filesCount": "{{formattedCount}} files",
+    "copiesCount": "{{formattedCount}} copies",
+    "largeFilesSuffix": "{{formattedCount}} files > 500 MB",
+    "legendSafe": "Safe junk",
+    "legendRebuildable": "Rebuildable",
+    "legendReview": "Review yourself",
+    "legendNotRec": "Not recommended"
+  },
+  "cat": {
+    "Screenshots": "Screenshots",
+    "Downloads": "Downloads",
+    "Videos": "Videos",
+    "Photos": "Photos",
+    "Installers": "Installers",
+    "Archives": "Archives",
+    "LargeFiles": "Large files",
+    "Duplicates": "Duplicates",
+    "Documents": "Documents",
+    "Audio": "Audio",
+    "DiskImages": "Disk images",
+    "All": "All categories"
+  },
+  "smartClean": {
+    "tabs": {
+      "safe": "Safe junk",
+      "rebuildable": "Rebuildable",
+      "review": "Review yourself",
+      "not_recommended": "Not recommended"
+    },
+    "helperText": {
+      "safe": "Apps recreate these automatically. Deleting them won't affect your files, projects or logins. Nothing is selected until you choose.",
+      "rebuildable": "Safe to delete. Your projects or tools will need npm install, cargo build, or a re-download next time.",
+      "review": "Your personal files or large items we can't judge for you. Review them and pick only what you no longer need.",
+      "not_recommended": "Deleting these can break an app or lose data for good. You can still delete them — we'll show what happens and ask you to confirm."
+    },
+    "selectAllSafe": "Select all Safe · {{size}}",
+    "selectInactiveBuild": "Select build files of inactive projects (90+ days)",
+    "clearTab": "Clear selection",
+    "closeAppFirst": "Close {{app}} first",
+    "adminNeeded": "Admin",
+    "oneDriveSynced": "Synced to OneDrive",
+    "lockedNotice": "Locked items (shown in Explorer, never deletable)",
+    "lockedTooltip": "Windows needs this to run. SpaceWise never deletes it.",
+    "emptyTab": "No items found in this safety level."
+  },
+  "drawer": {
+    "whySafe": "Why it's safe",
+    "whatIsThis": "What this is",
+    "whatHappens": "What happens if you delete it",
+    "howToUndo": "How to undo",
+    "location": "Location",
+    "officialCommand": "Official cleanup command",
+    "openExplorer": "Open in File Explorer",
+    "explorerPreviewToast": "File Explorer integration is wired in Phase 4+."
+  },
+  "cart": {
+    "selected": "{{count}} items · {{size}}",
+    "recycleNote": "Everything goes to the Recycle Bin",
+    "permanentSafeNote": "Safe junk: permanent · everything else: Recycle Bin",
+    "overrideCount": "{{count}} override",
+    "clear": "Clear",
+    "reviewClean": "Review & Clean →"
+  },
+  "override": {
+    "title": "Delete {{name}}? We don't recommend it.",
+    "whatWillHappen": "What will happen:",
+    "undo": "Undo:",
+    "runningWarning": "{{app}} is open — close it before cleaning.",
+    "cloudWarning": "Synced to OneDrive — deleting here deletes in the cloud too.",
+    "backupCheckbox": "Make a backup copy first (zip) — recommended",
+    "understandCheckbox": "I understand this may break things and can't be fully undone.",
+    "typeDelete": "Type DELETE to confirm",
+    "keepIt": "Keep it",
+    "allowDeleting": "Allow deleting"
+  },
+  "reviewModal": {
+    "title": "Review & Clean",
+    "summary": "Selected summary",
+    "recycleMethod": "Everything will be moved to the Recycle Bin so you can restore later if needed.",
+    "permanentMethod": "Safe junk will be deleted permanently. All other items go to the Recycle Bin.",
+    "reviewCheckbox": "I've reviewed the personal files I selected",
+    "phaseNotice": "Cleaning execution is connected in Phase 7 (with full preflight checks & Recycle Bin). Your selection works and is ready.",
+    "close": "Close",
+    "confirmMock": "OK, got it"
+  },
+  "projects": {
+    "banner": "We only remove build and download folders (node_modules, .next, target…). Your code, .env and .git are never touched.",
+    "filterAll": "All projects",
+    "filterInactive": "Inactive 90+ days",
+    "filterUnsaved": "Has unsaved work",
+    "colProject": "Project",
+    "colStack": "Stack",
+    "colTotal": "Total",
+    "colRebuildable": "Rebuildable",
+    "colActivity": "Last activity",
+    "colBackup": "Backup",
+    "cleanBuildFiles": "Clean build files",
+    "git": {
+      "synced": "Synced to GitHub",
+      "uncommitted": "Uncommitted changes",
+      "unpushed": "Not pushed",
+      "no_remote": "No online backup",
+      "not_git": "Not a git repo",
+      "unknown": "Unknown"
+    }
+  },
+  "aiTools": {
+    "runningBanner": "{{app}} is open. Close it to clean its cache.",
+    "recheck": "Re-check",
+    "running": "Running",
+    "notRunning": "Not running",
+    "modelsCount": "{{count}} models",
+    "safeToClean": "Safe to clean",
+    "review": "Review",
+    "notRecLocal": "Not recommended · only on this PC",
+    "notRec": "Not recommended",
+    "reviewRedownload": "Review · re-download needed",
+    "addSafeToCart": "Select safe cache"
+  },
+  "categoriesPage": {
+    "searchPlaceholder": "Filter files by name or path...",
+    "allTypes": "All sizes",
+    "onlyLarge": "> 100 MB",
+    "onlyRecent": "New (< 7 days)",
+    "newBadge": "New",
+    "colName": "Name",
+    "colSize": "Size on disk",
+    "colModified": "Modified",
+    "colSafety": "Safety",
+    "selectVisible": "Select visible"
+  },
+  "explorer": {
+    "breadcrumbRoot": "This PC",
+    "visualMap": "Space map",
+    "folderContents": "Folders & files",
+    "openInExplorer": "Open in Explorer",
+    "copyPath": "Copy path",
+    "copied": "Path copied"
+  },
+  "largeOld": {
+    "tabLarge": "Large files",
+    "tabOld": "Old files",
+    "minSizeLabel": "Minimum size (MB):",
+    "olderThanLabel": "Not modified for (days):"
+  },
+  "duplicates": {
+    "subtitle": "Files with identical content. Keep at least one copy before removing extras.",
+    "keepNewest": "Keep newest (select older)",
+    "keepOldest": "Keep oldest (select newer)",
+    "each": "{{size}} each · {{count}} copies"
+  },
+  "history": {
+    "subtitle": "Every cleaning action is recorded here. Items moved to the Recycle Bin can be restored.",
+    "openRecycleBin": "Open Recycle Bin",
+    "recycleMethod": "Recycle Bin",
+    "permanentMethod": "Permanent (Safe only)",
+    "itemsCleaned": "{{count}} items · {{size}}"
+  },
+  "settings": {
+    "general": "Appearance & Language",
+    "language": "Language",
+    "theme": "Theme",
+    "dark": "Dark",
+    "light": "Light",
+    "thresholds": "Scan thresholds",
+    "largeThreshold": "Large file threshold (MB)",
+    "oldThreshold": "Old file age (days)",
+    "safetyTitle": "Cleaning behavior",
+    "permanentSafeLabel": "Delete Safe junk permanently (frees space immediately)",
+    "permanentSafeDesc": "Default is OFF — everything goes to the Recycle Bin. Even when ON, Rebuildable, Review, and Not recommended items still go to the Recycle Bin.",
+    "exclusions": "Excluded folders",
+    "addExclusion": "Add folder",
+    "adminTitle": "Administrator privileges",
+    "adminDesc": "Some Windows crash dumps and system caches need administrator access to inspect or clean.",
+    "restartAdmin": "Restart as administrator",
+    "privacyTitle": "About & Privacy",
+    "privacyDesc": "SpaceWise runs 100% locally on your Windows PC. Zero network calls, zero telemetry, zero accounts."
+  }
+}

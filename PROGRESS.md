@@ -6,7 +6,7 @@
 | Phase | Name | Status | Git commit |
 |---|---|---|---|
 | 0 | Environment check & project setup | ✅ | |
-| 1 | App skeleton + UI shell (matches mockup) | ⬜ | |
+| 1 | App skeleton + UI shell (matches mockup) | ✅ | |
 | 2 | Drives + scanner engine (read-only) | ⬜ | |
 | 3 | Rules engine + hard guard + sandbox | ⬜ | |
 | 4 | Smart Clean screen (safety groups, explanations, selection cart) | ⬜ | |
@@ -25,9 +25,13 @@
   - Visual Studio Build Tools 2022 (`17.14.47`, `Desktop development with C++` + Windows 11 SDK) installed & verified at `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools`.
   - End-to-end Rust + MSVC compile & link test passed in `%TEMP%\spacewise-sandbox\env-check` (`spacewise-env-ok`).
   - Git repository initialized on `main` with `.gitignore` and initial commit `docs: project kit`.
+- **Phase 1 (App skeleton + UI shell — done):**
+  - Scaffolded Tauri 2 + React 18 + TypeScript (strict) + Vite + Tailwind + Zustand + i18next (`en.json`, `bn.json`) in `app/`.
+  - Implemented layout matching `design/ui-mockup.html`, dark/light theme tokens, EN/বাং toggle, zero pre-selection, InfoDrawer, SelectionCart, OverrideDialog, ReviewCleanPreviewModal, and all 10 screens with realistic mock data.
+  - Added Rust `AppState` (`sandbox_mode: true` in debug), `AppError`, `commands::system::get_app_info`, generated Tauri app icons, and passed `npm run typecheck`, `npm run lint`, `npm run build`, `cargo test` (2/2), `cargo clippy -- -D warnings`, and `npm run tauri dev` smoke launch (`SpaceWise` window verified running).
 
 ## Known issues / TODO
-- None — Phase 0 complete, ready for Phase 1.
+- Phase 2 next: real drives + read-only scanner engine + `ts-rs` IPC type generation.
 
 ## Decisions log
 - Stack: Tauri 2 + React + TypeScript + Rust (see CLAUDE.md).
