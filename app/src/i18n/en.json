@@ -184,13 +184,24 @@
     "colSize": "Size on disk",
     "colModified": "Modified",
     "colSafety": "Safety",
-    "selectVisible": "Select visible"
+    "selectVisible": "Select visible",
+    "sortSizeDesc": "Largest first",
+    "sortSizeAsc": "Smallest first",
+    "sortDateDesc": "Newest first",
+    "sortNameAsc": "Name (A–Z)",
+    "downloadsAll": "All downloads",
+    "downloadsInstallers": "Installers",
+    "downloadsArchives": "Archives",
+    "downloadsDiskImages": "Disk images",
+    "downloadsOther": "Other downloads",
+    "skipNewHint": "Skips files newer than 7 days"
   },
   "explorer": {
     "breadcrumbRoot": "This PC",
     "visualMap": "Space map",
     "folderContents": "Folders & files",
     "openInExplorer": "Open in Explorer",
+    "addToCart": "Add to selection cart",
     "copyPath": "Copy path",
     "copied": "Path copied"
   },

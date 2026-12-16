@@ -10,7 +10,7 @@
 | 2 | Drives + scanner engine (read-only) | ✅ | |
 | 3 | Rules engine + hard guard + sandbox | ✅ | |
 | 4 | Smart Clean screen (safety groups, explanations, selection cart) | ✅ | |
-| 5 | Categories, Large & Old files, Big folders, Treemap explorer | ⬜ | |
+| 5 | Categories, Large & Old files, Big folders, Treemap explorer | ✅ | |
 | 6 | Dev Projects + AI Tools views (git status, running-app checks) | ⬜ | |
 | 7 | Cleaning pipeline (preflight, Recycle Bin, history, results) | ⬜ | |
 | 8 | Duplicate finder | ⬜ | |
@@ -49,8 +49,13 @@
   - Wired `InfoDrawer` real `openInExplorer` + copy official command, and cleared `selectionStore` automatically on new scan completion.
   - Added Vitest (`format.test.ts`, `selectionStore.test.ts` — 6/6 passed) alongside `typecheck`, `lint`, `build`.
 
+- **Phase 5 (Categories, Large & Old, Treemap — done):**
+  - Built interactive `d3-hierarchy` squarified `Treemap` component with safety colors, hover detail strip, drill-down, and right-click context menu (`Open in Explorer`, `Add to selection cart`, `Copy path`).
+  - Upgraded `Explorer`, `Categories` (with Downloads sub-groups & "Select visible" skipping files < 7 days), and `LargeOld` (with `?tab=` deep links, sort controls, pagination, InfoDrawer, and `@tanstack/react-virtual` lists).
+  - Verified: `npm run test` (6/6), `typecheck`, `lint`, `build`, `cargo test` (29/29), `cargo clippy -- -D warnings`.
+
 ## Known issues / TODO
-- Phase 5 next: `d3-hierarchy` Treemap explorer, Downloads sub-groups, virtualized Categories & Large/Old lists.
+- Phase 6 next: Dev Projects + AI Tools views (git status, running-app checks, real machine AI folder calibration).
 
 ## Decisions log
 - Stack: Tauri 2 + React + TypeScript + Rust (see CLAUDE.md).

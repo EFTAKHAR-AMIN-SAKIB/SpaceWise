@@ -184,13 +184,24 @@
     "colSize": "ডিস্কে সাইজ",
     "colModified": "পরিবর্তিত",
     "colSafety": "নিরাপত্তা",
-    "selectVisible": "দৃশ্যমান সব সিলেক্ট করুন"
+    "selectVisible": "দৃশ্যমান সব সিলেক্ট করুন",
+    "sortSizeDesc": "বড় থেকে ছোট",
+    "sortSizeAsc": "ছোট থেকে বড়",
+    "sortDateDesc": "নতুন আগে",
+    "sortNameAsc": "নাম (A–Z)",
+    "downloadsAll": "সব ডাউনলোড",
+    "downloadsInstallers": "ইনস্টলার",
+    "downloadsArchives": "আর্কাইভ",
+    "downloadsDiskImages": "ডিস্ক ইমেজ",
+    "downloadsOther": "অন্যান্য",
+    "skipNewHint": "৭ দিনের কম বয়সী নতুন ফাইল বাদ দেওয়া হয়"
   },
   "explorer": {
     "breadcrumbRoot": "এই পিসি",
     "visualMap": "স্পেস ম্যাপ",
     "folderContents": "ফোল্ডার ও ফাইল",
     "openInExplorer": "Explorer-এ খুলুন",
+    "addToCart": "কার্টে যোগ করুন",
     "copyPath": "পাথ কপি করুন",
     "copied": "পাথ কপি হয়েছে"
   },
