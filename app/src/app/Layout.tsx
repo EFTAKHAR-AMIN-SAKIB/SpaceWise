@@ -58,6 +58,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const drives = useScanStore((s) => s.drives);
   const summary = useScanStore((s) => s.summary);
   const startScan = useScanStore((s) => s.startScan);
+  const startSandboxScan = useScanStore((s) => s.startSandboxScan);
 
   const currentNav =
     NAV_ITEMS.find((n) =>
@@ -190,7 +191,21 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-6 pb-28">{children}</main>
+        <main className="flex-1 overflow-y-auto p-6 pb-28">
+          {sandboxMode ? (
+            <div className="mb-4 px-4 py-2.5 rounded-[10px] bg-review/12 border border-review/40 flex flex-wrap items-center justify-between gap-2 text-xs text-review">
+              <span className="font-semibold">{t('app.sandboxBanner')}</span>
+              <button
+                type="button"
+                onClick={() => void startSandboxScan()}
+                className="px-3 py-1 rounded-btn bg-review text-[#0b0f17] font-semibold hover:opacity-90"
+              >
+                {t('app.scanSandboxBtn')}
+              </button>
+            </div>
+          ) : null}
+          {children}
+        </main>
       </div>
 
       <SelectionCart />

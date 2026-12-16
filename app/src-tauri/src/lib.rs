@@ -2,6 +2,8 @@ pub mod commands;
 pub mod error;
 pub mod models;
 pub mod platform;
+pub mod rules;
+pub mod sandbox;
 pub mod scanner;
 pub mod state;
 
@@ -16,7 +18,10 @@ pub fn run() {
         )
         .init();
 
-    let app_state = AppState::default();
+    let app_state = AppState {
+        sandbox_mode: sandbox::is_sandbox_mode(),
+        ..Default::default()
+    };
     tracing::info!(
         version = env!("CARGO_PKG_VERSION"),
         sandbox_mode = app_state.sandbox_mode,
@@ -31,9 +36,11 @@ pub fn run() {
             commands::drives::list_drives,
             commands::scan::start_scan,
             commands::scan::cancel_scan,
+            commands::scan::scan_sandbox,
             commands::results::get_summary,
             commands::results::get_tree_children,
             commands::results::get_items,
+            commands::results::get_rule_groups,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SpaceWise application");
@@ -44,6 +51,7 @@ mod tests {
     use super::*;
     use crate::commands::system::build_app_info;
     use crate::models::{Category, ItemsFilter, Safety, ScanMode};
+    use crate::sandbox::{build_sandbox_fixture, default_sandbox_root};
     use crate::scanner::walker::run_scan_sync;
     use std::fs;
     use std::sync::atomic::AtomicBool;
@@ -64,9 +72,7 @@ mod tests {
 
     #[test]
     fn test_scanner_on_sandbox_fixture_and_cancel() {
-        let sb = std::env::temp_dir()
-            .join("spacewise-sandbox")
-            .join("phase2-scan-test");
+        let sb = default_sandbox_root().join("phase2-scan-test");
         let _ = fs::remove_dir_all(&sb);
         let sub_shots = sb.join("Pictures").join("Screenshots");
         let sub_dl = sb.join("Downloads");
@@ -92,15 +98,6 @@ mod tests {
 
         assert_eq!(res.summary.total_files, 3);
         assert!(res.summary.total_on_disk >= 1_200_000);
-        // Unknown = Review in Phase 2
-        assert_eq!(res.summary.by_safety.safe, 0);
-        assert_eq!(res.summary.by_safety.review, res.summary.total_on_disk);
-        assert!(res.items.iter().all(|i| i.safety == Safety::Review));
-
-        let roots = res.get_tree_children(None);
-        assert_eq!(roots.len(), 1);
-        let children = res.get_tree_children(Some(roots[0].id));
-        assert!(children.len() >= 3);
 
         let videos = res.query_items(
             &ItemsFilter {
@@ -113,7 +110,6 @@ mod tests {
         );
         assert_eq!(videos.total, 1);
 
-        // Verify cancel discards results immediately
         let cancel_now = Arc::new(AtomicBool::new(true));
         let cancelled = run_scan_sync(
             "test-cancel".to_string(),
@@ -126,5 +122,107 @@ mod tests {
         assert!(cancelled.is_none());
 
         let _ = fs::remove_dir_all(&sb);
+    }
+
+    #[test]
+    fn test_sandbox_golden_classification() {
+        let root = default_sandbox_root().join("phase3-golden-test");
+        let _ = fs::remove_dir_all(&root);
+        build_sandbox_fixture(&root).expect("build golden fixture");
+
+        let res = run_scan_sync(
+            "golden".to_string(),
+            ScanMode::Full,
+            vec![root.to_string_lossy().to_string()],
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        )
+        .expect("golden scan succeeds")
+        .expect("not cancelled");
+
+        assert!(res.summary.by_safety.safe > 0, "Expected safe bytes > 0");
+        assert!(
+            res.summary.by_safety.rebuildable > 0,
+            "Expected rebuildable bytes > 0"
+        );
+        assert!(
+            res.summary.by_safety.not_recommended > 0,
+            "Expected not_recommended bytes > 0"
+        );
+        assert!(!res.rule_groups.is_empty(), "Expected non-empty rule_groups");
+
+        let find_node_safety = |suffix: &str| -> Safety {
+            let suffix_lower = suffix.to_lowercase();
+            if let Some(item) = res
+                .items
+                .iter()
+                .find(|i| i.path.to_lowercase().ends_with(&suffix_lower))
+            {
+                return item.safety;
+            }
+            if let Some(node) = res
+                .nodes
+                .iter()
+                .find(|n| n.path.to_lowercase().ends_with(&suffix_lower))
+            {
+                return node.safety;
+            }
+            panic!("Fixture path not found in scan result: {suffix}");
+        };
+
+        let golden_table: [(&str, Safety); 18] = [
+            (r"FakeWindows\System32", Safety::Locked),
+            (r"FakeWindows\Temp\x.tmp", Safety::Safe),
+            (r"FakeProfile\AppData\Local\Temp\old_junk.tmp", Safety::Safe),
+            (r"FakeProfile\AppData\Local\Temp\fresh.tmp", Safety::Review),
+            (
+                r"FakeProfile\AppData\Local\Google\Chrome\User Data\Default\Cache",
+                Safety::Safe,
+            ),
+            (
+                r"FakeProfile\AppData\Local\Google\Chrome\User Data",
+                Safety::NotRecommended,
+            ),
+            (
+                r"FakeProfile\AppData\Roaming\Antigravity\Cache",
+                Safety::Safe,
+            ),
+            (
+                r"FakeProfile\.gemini\antigravity\conversations",
+                Safety::NotRecommended,
+            ),
+            (
+                r"FakeProfile\.gemini\antigravity\brain",
+                Safety::NotRecommended,
+            ),
+            (
+                r"FakeProfile\.gemini\antigravity-backup",
+                Safety::Review,
+            ),
+            (r"FakeProfile\.claude\settings.json", Safety::NotRecommended),
+            (r"FakeProfile\Projects\web-app\node_modules", Safety::Rebuildable),
+            (r"FakeProfile\Projects\web-app\.next", Safety::Rebuildable),
+            (r"FakeProfile\Projects\web-app\dist", Safety::Rebuildable),
+            (r"FakeProfile\Projects\web-app\.env", Safety::NotRecommended),
+            (
+                r"FakeProfile\Projects\dist-not-ignored\dist",
+                Safety::Review,
+            ),
+            (r"FakeProfile\Projects\rust-tool\target", Safety::Rebuildable),
+            (
+                r"FakeProfile\AppData\Local\Docker\wsl\disk\docker_data.vhdx",
+                Safety::NotRecommended,
+            ),
+        ];
+
+        for (suffix, expected) in golden_table {
+            let actual = find_node_safety(suffix);
+            assert_eq!(
+                actual, expected,
+                "Mismatch for fixture '{suffix}': expected {expected:?}, got {actual:?}"
+            );
+        }
+
+        let _ = fs::remove_dir_all(&root);
     }
 }

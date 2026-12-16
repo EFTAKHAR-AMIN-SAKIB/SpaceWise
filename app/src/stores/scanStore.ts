@@ -1,5 +1,11 @@
 import { create } from 'zustand';
-import { cancelScan as cancelScanCmd, isTauriRuntime, listDrives, startScan as startScanCmd } from '@/lib/api';
+import {
+  cancelScan as cancelScanCmd,
+  isTauriRuntime,
+  listDrives,
+  scanSandbox as scanSandboxCmd,
+  startScan as startScanCmd,
+} from '@/lib/api';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { DriveInfo, ScanMode, ScanProgress, ScanSummary } from '@/types/generated';
 
@@ -14,6 +20,7 @@ interface ScanState {
   scanError: string | null;
   loadDrives: () => Promise<void>;
   startScan: (mode: ScanMode, roots?: string[]) => Promise<void>;
+  startSandboxScan: () => Promise<void>;
   cancelScan: () => Promise<void>;
   handleProgress: (progress: ScanProgress) => void;
   handleDone: (summary: ScanSummary) => void;
@@ -61,6 +68,20 @@ export const useScanStore = create<ScanState>((set, get) => ({
     set({ scanning: true, scanError: null, progress: null });
     try {
       const scanId = await startScanCmd(mode, roots);
+      set({ activeScanId: scanId });
+    } catch (err) {
+      set({
+        scanning: false,
+        scanError: err instanceof Error ? err.message : String(err),
+      });
+    }
+  },
+
+  startSandboxScan: async () => {
+    if (!isTauriRuntime()) return;
+    set({ scanning: true, scanError: null, progress: null });
+    try {
+      const scanId = await scanSandboxCmd();
       set({ activeScanId: scanId });
     } catch (err) {
       set({

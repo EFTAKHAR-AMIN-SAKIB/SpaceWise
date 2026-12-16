@@ -7,6 +7,7 @@ use uuid::Uuid;
 
 use crate::error::AppError;
 use crate::models::ScanMode;
+use crate::sandbox::{build_sandbox_fixture, default_sandbox_root};
 use crate::scanner::walker::run_scan_sync;
 use crate::state::AppState;
 
@@ -77,4 +78,23 @@ pub fn cancel_scan(state: State<'_, AppState>, scan_id: String) -> Result<(), Ap
         }
     }
     Ok(())
+}
+
+#[tauri::command]
+pub fn scan_sandbox(app: AppHandle, state: State<'_, AppState>) -> Result<String, AppError> {
+    if !state.sandbox_mode {
+        return Err(AppError::InvalidInput(
+            "Sandbox scanning is only available when sandbox mode is enabled".to_string(),
+        ));
+    }
+    let sb = default_sandbox_root();
+    if !sb.join("FakeProfile").exists() {
+        build_sandbox_fixture(&sb)?;
+    }
+    start_scan(
+        app,
+        state,
+        ScanMode::Full,
+        vec![sb.to_string_lossy().to_string()],
+    )
 }

@@ -4,6 +4,8 @@ import type {
   DriveInfo,
   ItemsFilter,
   ItemsPage,
+  RuleGroup,
+  Safety,
   ScanMode,
   ScanSummary,
   TreeNodeDto,
@@ -76,4 +78,15 @@ export async function getItems(
 export async function openInExplorer(scanId: string, itemId: number): Promise<void> {
   if (!isTauriRuntime()) return;
   return invoke<void>('open_in_explorer', { scanId, itemId });
+}
+
+export async function getRuleGroups(
+  scanId: string,
+  safety: Safety | null
+): Promise<RuleGroup[]> {
+  return invoke<RuleGroup[]>('get_rule_groups', { scanId, safety });
+}
+
+export async function scanSandbox(): Promise<string> {
+  return invoke<string>('scan_sandbox');
 }

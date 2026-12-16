@@ -1,6 +1,6 @@
 use std::ffi::OsStr;
-use std::os::windows::ffi::OsStrExt;
-use std::path::Path;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use windows::core::PCWSTR;
@@ -11,6 +11,11 @@ use windows::Win32::Storage::FileSystem::{
     FILE_ATTRIBUTE_RECALL_ON_OPEN, FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS,
     FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, INVALID_FILE_ATTRIBUTES,
     INVALID_FILE_SIZE, OPEN_EXISTING,
+};
+use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::UI::Shell::{
+    FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures,
+    FOLDERID_Videos, SHGetKnownFolderPath, KF_FLAG_DEFAULT,
 };
 
 use crate::error::AppError;
@@ -157,6 +162,36 @@ fn push_if_exists(out: &mut Vec<String>, p: &Path) {
 
 pub fn is_path_cloud_synced(path_lower: &str, cloud_roots: &[String]) -> bool {
     cloud_roots.iter().any(|root| path_lower.starts_with(root))
+}
+
+pub fn resolve_known_folder(name: &str) -> Option<PathBuf> {
+    let folder_id = match name.to_lowercase().as_str() {
+        "downloads" => &FOLDERID_Downloads,
+        "pictures" => &FOLDERID_Pictures,
+        "videos" => &FOLDERID_Videos,
+        "music" => &FOLDERID_Music,
+        "documents" => &FOLDERID_Documents,
+        "desktop" => &FOLDERID_Desktop,
+        _ => return None,
+    };
+
+    // SAFETY: folder_id is a static Windows GUID; returned PWSTR must be freed via CoTaskMemFree.
+    let pwstr = unsafe { SHGetKnownFolderPath(folder_id, KF_FLAG_DEFAULT, None) }.ok()?;
+    let result = if pwstr.is_null() {
+        None
+    } else {
+        // SAFETY: SHGetKnownFolderPath returns a null-terminated UTF-16 string.
+        let slice = unsafe { pwstr.as_wide() };
+        Some(PathBuf::from(std::ffi::OsString::from_wide(slice)))
+    };
+    // SAFETY: pointer allocated by SHGetKnownFolderPath must be freed with CoTaskMemFree.
+    unsafe { CoTaskMemFree(Some(pwstr.0.cast())) };
+
+    result.or_else(|| {
+        std::env::var("USERPROFILE")
+            .ok()
+            .map(|p| PathBuf::from(p).join(name))
+    })
 }
 
 pub fn open_path_in_explorer(path: &Path) -> Result<(), AppError> {

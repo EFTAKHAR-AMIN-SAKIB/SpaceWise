@@ -8,12 +8,17 @@ use jwalk::WalkDir;
 
 use crate::error::AppError;
 use crate::models::{
-    BigFolderEntry, Category, CategoryBreakdown, Item, ItemFlags, Safety, SafetyBreakdown,
-    ScanMode, ScanProgress, ScanSummary,
+    BigFolderEntry, Category, CategoryBreakdown, Item, ItemFlags, RuleGroup, Safety,
+    SafetyBreakdown, ScanMode, ScanProgress, ScanSummary,
 };
 use crate::platform::windows::{
     detect_cloud_roots, inspect_file, is_dir_reparse_point, is_path_cloud_synced,
 };
+use crate::rules::classify::Classifier;
+use crate::rules::loader::load_default_rules;
+use crate::rules::model::RuleTarget;
+use crate::rules::paths::PathResolver;
+use crate::sandbox::{default_sandbox_root, is_inside_sandbox};
 use crate::scanner::categories::classify_category;
 use crate::scanner::tree::{ScanResult, TreeNode};
 
@@ -28,47 +33,6 @@ fn system_time_to_ms(t: std::io::Result<SystemTime>) -> i64 {
         .unwrap_or(0)
 }
 
-fn quick_scan_roots(selected_roots: &[String]) -> Vec<PathBuf> {
-    let mut candidates: Vec<PathBuf> = Vec::new();
-    if let Ok(temp) = std::env::var("TEMP") {
-        candidates.push(PathBuf::from(temp));
-    }
-    if let Ok(local) = std::env::var("LOCALAPPDATA") {
-        let local_path = PathBuf::from(local);
-        candidates.push(local_path.join("Temp"));
-        candidates.push(local_path.join("CrashDumps"));
-        candidates.push(local_path.join("npm-cache"));
-    }
-    if let Ok(profile) = std::env::var("USERPROFILE") {
-        let home = PathBuf::from(profile);
-        candidates.push(home.join("Downloads"));
-        candidates.push(home.join("Pictures").join("Screenshots"));
-    }
-
-    let mut deduped = Vec::new();
-    for p in candidates {
-        if !p.exists() {
-            continue;
-        }
-        if !selected_roots.is_empty() {
-            let p_str = p.to_string_lossy().to_lowercase();
-            let matches_root = selected_roots
-                .iter()
-                .any(|r| p_str.starts_with(&r.to_lowercase()));
-            if !matches_root {
-                continue;
-            }
-        }
-        let norm = p.to_string_lossy().to_lowercase();
-        if !deduped.iter().any(|existing: &PathBuf| {
-            existing.to_string_lossy().to_lowercase() == norm
-        }) {
-            deduped.push(p);
-        }
-    }
-    deduped
-}
-
 fn normalize_root_input(raw: &str) -> PathBuf {
     let trimmed = raw.trim();
     if trimmed.len() == 2 && trimmed.ends_with(':') {
@@ -76,6 +40,30 @@ fn normalize_root_input(raw: &str) -> PathBuf {
     } else {
         PathBuf::from(trimmed)
     }
+}
+
+fn detect_sandbox_base(roots: &[PathBuf]) -> Option<PathBuf> {
+    let sb = default_sandbox_root();
+    if roots.is_empty() {
+        return None;
+    }
+    if roots.iter().all(|r| is_inside_sandbox(r, &sb)) {
+        // If scanning a nested sandbox test dir (e.g. .../spacewise-sandbox/golden-test) that has its own FakeProfile
+        if roots.len() == 1 && roots[0].join("FakeProfile").exists() {
+            return Some(roots[0].clone());
+        }
+        return Some(sb);
+    }
+    None
+}
+
+struct DirRuleTrack {
+    node_idx: usize,
+    rule_id: String,
+    safety: Safety,
+    category: Category,
+    target: RuleTarget,
+    is_locked: bool,
 }
 
 pub fn run_scan_sync<F>(
@@ -88,22 +76,30 @@ pub fn run_scan_sync<F>(
 where
     F: Fn(ScanProgress) + Send + Sync,
 {
+    let raw_roots: Vec<PathBuf> = roots.iter().map(|r| normalize_root_input(r)).collect();
+    let sandbox_base = detect_sandbox_base(&raw_roots);
+    let resolver = match &sandbox_base {
+        Some(base) => PathResolver::for_sandbox(base),
+        None => PathResolver::for_system(),
+    };
+
+    let loaded_rules = load_default_rules()?;
+    let classifier = Classifier::new(resolver, loaded_rules);
+
     let scan_roots: Vec<PathBuf> = match mode {
         ScanMode::Quick => {
-            let qr = quick_scan_roots(&roots);
+            let qr = classifier.quick_scan_roots(&roots);
             if qr.is_empty() {
-                roots.iter().map(|r| normalize_root_input(r)).collect()
+                raw_roots
             } else {
                 qr
             }
         }
-        ScanMode::Full => roots.iter().map(|r| normalize_root_input(r)).collect(),
+        ScanMode::Full => raw_roots,
     };
 
     if scan_roots.is_empty() {
-        return Err(AppError::InvalidInput(
-            "No scan roots provided".to_string(),
-        ));
+        return Err(AppError::InvalidInput("No scan roots provided".to_string()));
     }
 
     let started = Instant::now();
@@ -113,6 +109,10 @@ where
     let mut nodes: Vec<TreeNode> = Vec::with_capacity(8_192);
     let mut root_ids: Vec<usize> = Vec::with_capacity(scan_roots.len());
     let mut dir_index: HashMap<PathBuf, usize> = HashMap::with_capacity(8_192);
+    let mut dir_rule_info: HashMap<usize, DirRuleTrack> = HashMap::new();
+    let mut dir_ancestor_not_rec: HashMap<usize, bool> = HashMap::new();
+    let mut dir_self_claimed: HashMap<usize, usize> = HashMap::new();
+
     let mut items: Vec<Item> = Vec::with_capacity(4_096);
     let mut items_by_id: HashMap<u64, usize> = HashMap::new();
     let mut seen_hardlinks: HashSet<(u32, u64)> = HashSet::new();
@@ -145,6 +145,9 @@ where
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| root_str.clone());
 
+        let root_clf = classifier.classify_path(root, true, 0, false, false);
+        let root_locked = root_clf.safety == Safety::Locked;
+
         nodes.push(TreeNode {
             id: root_id,
             parent_id: None,
@@ -157,12 +160,34 @@ where
             size_on_disk: 0,
             file_count: 0,
             modified: 0,
-            safety: Safety::Review,
-            category: Category::Other,
-            flags: ItemFlags::default(),
+            safety: root_clf.safety,
+            category: root_clf.category.unwrap_or(Category::Other),
+            flags: ItemFlags {
+                locked: root_locked,
+                ..Default::default()
+            },
         });
         root_ids.push(root_idx);
         dir_index.insert(root.clone(), root_idx);
+        dir_ancestor_not_rec.insert(root_idx, root_clf.safety == Safety::NotRecommended);
+        if let Some(rid) = root_clf.rule_id {
+            dir_rule_info.insert(
+                root_idx,
+                DirRuleTrack {
+                    node_idx: root_idx,
+                    rule_id: rid,
+                    safety: root_clf.safety,
+                    category: root_clf.category.unwrap_or(Category::Other),
+                    target: root_clf.target,
+                    is_locked: root_locked,
+                },
+            );
+            if root_clf.target == RuleTarget::SelfTarget
+                && matches!(root_clf.safety, Safety::Safe | Safety::Rebuildable)
+            {
+                dir_self_claimed.insert(root_idx, root_idx);
+            }
+        }
         total_dirs += 1;
 
         let walker = WalkDir::new(root)
@@ -200,18 +225,35 @@ where
             let name_lower = name.to_lowercase();
             let is_dir = entry.file_type.is_dir();
 
+            let parent_idx = path
+                .parent()
+                .and_then(|p| dir_index.get(p).copied())
+                .unwrap_or(root_idx);
+            let parent_not_rec = dir_ancestor_not_rec.get(&parent_idx).copied().unwrap_or(false);
+            let parent_claimed_by = dir_self_claimed.get(&parent_idx).copied();
+
             if is_dir {
                 let is_reparse = is_dir_reparse_point(&path);
-                let parent_idx = path
-                    .parent()
-                    .and_then(|p| dir_index.get(p).copied())
-                    .unwrap_or(root_idx);
+                let modified = entry
+                    .metadata()
+                    .map(|m| system_time_to_ms(m.modified()))
+                    .unwrap_or(0);
+                let clf = classifier.classify_path(
+                    &path,
+                    true,
+                    modified,
+                    is_reparse,
+                    parent_not_rec,
+                );
+                let is_locked = clf.safety == Safety::Locked;
+                let cloud_synced = is_path_cloud_synced(&path_lower, &cloud_roots);
+                let cat = clf
+                    .category
+                    .unwrap_or_else(|| classify_category(&path_lower, &name_lower, true));
+
                 let node_idx = nodes.len();
                 let node_id = next_id;
                 next_id += 1;
-
-                let cat = classify_category(&path_lower, &name_lower, true);
-                let cloud_synced = is_path_cloud_synced(&path_lower, &cloud_roots);
 
                 nodes.push(TreeNode {
                     id: node_id,
@@ -224,20 +266,53 @@ where
                     size: 0,
                     size_on_disk: 0,
                     file_count: 0,
-                    modified: entry
-                        .metadata()
-                        .map(|m| system_time_to_ms(m.modified()))
-                        .unwrap_or(0),
-                    safety: Safety::Review,
+                    modified,
+                    safety: clf.safety,
                     category: cat,
                     flags: ItemFlags {
                         cloud_synced,
+                        locked: is_locked,
                         reparse_point: is_reparse,
                         ..Default::default()
                     },
                 });
                 nodes[parent_idx].children.push(node_idx);
                 dir_index.insert(path, node_idx);
+                dir_ancestor_not_rec.insert(
+                    node_idx,
+                    (parent_not_rec && !clf.overrides_ancestor)
+                        || clf.safety == Safety::NotRecommended,
+                );
+
+                // Inherit self-claim unless overridden by a safe/rebuildable/not_recommended child rule
+                if let Some(rid) = clf.rule_id {
+                    let claimed = if clf.target == RuleTarget::SelfTarget
+                        && matches!(clf.safety, Safety::Safe | Safety::Rebuildable)
+                    {
+                        Some(node_idx)
+                    } else if clf.overrides_ancestor {
+                        None
+                    } else {
+                        parent_claimed_by
+                    };
+                    if let Some(c_idx) = claimed {
+                        dir_self_claimed.insert(node_idx, c_idx);
+                    }
+                    dir_rule_info.insert(
+                        node_idx,
+                        DirRuleTrack {
+                            node_idx,
+                            rule_id: rid,
+                            safety: clf.safety,
+                            category: cat,
+                            target: clf.target,
+                            is_locked,
+                        },
+                    );
+                } else if let Some(c_idx) = parent_claimed_by {
+                    dir_self_claimed.insert(node_idx, c_idx);
+                }
+
                 total_dirs += 1;
             } else {
                 let meta = match entry.metadata() {
@@ -262,8 +337,18 @@ where
 
                 let modified = system_time_to_ms(meta.modified());
                 let accessed = system_time_to_ms(meta.accessed());
-                let cat = classify_category(&path_lower, &name_lower, false);
                 let cloud_synced = is_path_cloud_synced(&path_lower, &cloud_roots);
+
+                let clf = classifier.classify_path(
+                    &path,
+                    false,
+                    modified,
+                    win_meta.is_reparse_point,
+                    parent_not_rec,
+                );
+                let cat = clf
+                    .category
+                    .unwrap_or_else(|| classify_category(&path_lower, &name_lower, false));
 
                 total_files += 1;
                 total_bytes += logical_size;
@@ -278,16 +363,17 @@ where
                     large_files_bytes += effective_on_disk;
                 }
 
-                let parent_idx = path
-                    .parent()
-                    .and_then(|p| dir_index.get(p).copied())
-                    .unwrap_or(root_idx);
                 nodes[parent_idx].size += logical_size;
                 nodes[parent_idx].size_on_disk += effective_on_disk;
                 nodes[parent_idx].file_count += 1;
 
-                let should_keep_item = items.len() < MAX_STORED_ITEMS
-                    && (effective_on_disk >= ONE_MB
+                // If inside a claimed self-target folder (like node_modules or Cache), don't bloat items list
+                let inside_claimed_self = parent_claimed_by.is_some() && !clf.overrides_ancestor;
+                let has_rule = clf.rule_id.is_some();
+                let should_keep_item = !inside_claimed_self
+                    && items.len() < MAX_STORED_ITEMS
+                    && (has_rule
+                        || effective_on_disk >= ONE_MB
                         || matches!(
                             cat,
                             Category::Screenshots
@@ -304,6 +390,7 @@ where
                     let flags = ItemFlags {
                         cloud_synced,
                         cloud_placeholder: win_meta.is_cloud_placeholder,
+                        locked: clf.safety == Safety::Locked,
                         reparse_point: win_meta.is_reparse_point,
                         ..Default::default()
                     };
@@ -321,7 +408,7 @@ where
                         size_on_disk: effective_on_disk,
                         file_count: 1,
                         modified,
-                        safety: Safety::Review,
+                        safety: clf.safety,
                         category: cat,
                         flags: flags.clone(),
                     });
@@ -338,9 +425,9 @@ where
                         file_count: 1,
                         modified,
                         accessed,
-                        safety: Safety::Review,
+                        safety: clf.safety,
                         category: cat,
-                        rule_id: None,
+                        rule_id: clf.rule_id,
                         flags,
                     });
                     items_by_id.insert(item_id, item_idx);
@@ -369,7 +456,7 @@ where
         .enumerate()
         .filter_map(|(i, n)| if n.is_dir { Some(i) } else { None })
         .collect();
-    dir_indices.sort_by(|&a, &b| nodes[b].depth.cmp(&nodes[a].depth));
+    dir_indices.sort_by_key(|&i| std::cmp::Reverse(nodes[i].depth));
 
     for idx in dir_indices {
         if let Some(parent_idx) = nodes[idx].parent_id {
@@ -381,6 +468,108 @@ where
             nodes[parent_idx].file_count += fc;
         }
     }
+
+    // Emit directory-level Items for `target: "self"` matched directories (after roll-up).
+    for track in dir_rule_info.values() {
+        if track.target != RuleTarget::SelfTarget || track.is_locked {
+            continue;
+        }
+        // Avoid duplicating nested self-claimed directories
+        if let Some(&claimer) = dir_self_claimed.get(&track.node_idx) {
+            if claimer != track.node_idx {
+                continue;
+            }
+        }
+        let n = &nodes[track.node_idx];
+        let item_idx = items.len();
+        items.push(Item {
+            id: n.id,
+            path: n.path.clone(),
+            name: n.name.clone(),
+            is_dir: true,
+            size: n.size,
+            size_on_disk: n.size_on_disk,
+            file_count: n.file_count,
+            modified: n.modified,
+            accessed: n.modified,
+            safety: track.safety,
+            category: track.category,
+            rule_id: Some(track.rule_id.clone()),
+            flags: n.flags.clone(),
+        });
+        items_by_id.insert(n.id, item_idx);
+    }
+
+    // Build RuleGroups from classified Items (one group per rule_id with matches).
+    let rule_meta: HashMap<&str, &crate::rules::model::Rule> = classifier
+        .rules()
+        .iter()
+        .map(|cr| (cr.rule.id.as_str(), &cr.rule))
+        .collect();
+
+    let mut group_agg: HashMap<String, (u64, u64)> = HashMap::new();
+    let mut by_safety = SafetyBreakdown::default();
+    let mut accounted_bytes: u64 = 0;
+
+    // Tally non-overlapping items for by_safety + RuleGroups
+    for item in &items {
+        if let Some(ref rid) = item.rule_id {
+            let entry = group_agg.entry(rid.clone()).or_insert((0, 0));
+            entry.0 += 1;
+            entry.1 += item.size_on_disk;
+        }
+        // Only count top-level non-dir items OR self-claimed dir items whose parent isn't also a counted dir item
+        let is_nested_under_notrec_dir = !item.is_dir
+            && item.rule_id.is_some()
+            && items.iter().any(|other| {
+                other.is_dir
+                    && other.id != item.id
+                    && item
+                        .path
+                        .to_lowercase()
+                        .starts_with(&format!(r"{}\", other.path.to_lowercase()))
+            });
+
+        if !is_nested_under_notrec_dir {
+            let add_bytes = item.size_on_disk;
+            accounted_bytes = accounted_bytes.saturating_add(add_bytes);
+            match item.safety {
+                Safety::Safe => by_safety.safe += add_bytes,
+                Safety::Rebuildable => by_safety.rebuildable += add_bytes,
+                Safety::Review => by_safety.review += add_bytes,
+                Safety::NotRecommended => by_safety.not_recommended += add_bytes,
+                Safety::Locked => by_safety.locked += add_bytes,
+            }
+        }
+    }
+
+    // Any remaining bytes not covered by items default to Review (Unknown = Review)
+    if total_on_disk > accounted_bytes {
+        by_safety.review += total_on_disk - accounted_bytes;
+    }
+
+    let mut rule_groups: Vec<RuleGroup> = group_agg
+        .into_iter()
+        .filter_map(|(rule_id, (item_count, total_on_disk))| {
+            let r = rule_meta.get(rule_id.as_str())?;
+            Some(RuleGroup {
+                rule_id,
+                title: r.title.clone(),
+                safety: r.safety.to_safety().unwrap_or(Safety::Review),
+                category: Category::from(r.category),
+                item_count,
+                total_on_disk,
+                why: r.why.clone(),
+                impact: r.impact.clone(),
+                undo: r.undo.clone(),
+                close_apps: r.close_apps.clone(),
+                command: r.command.clone(),
+                action: r.action.as_str().to_string(),
+                requires_admin: r.requires_admin,
+            })
+        })
+        .collect();
+    rule_groups.sort_by_key(|g| std::cmp::Reverse(g.total_on_disk));
 
     let mut top_candidates: Vec<BigFolderEntry> = nodes
         .iter()
@@ -412,11 +601,7 @@ where
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0);
 
-    // Phase 2: Unknown = Review (rule engine comes in Phase 3, so Safe/Rebuildable = 0 here).
-    let by_safety = SafetyBreakdown {
-        review: total_on_disk,
-        ..Default::default()
-    };
+    let reclaimable_bytes = by_safety.safe + by_safety.rebuildable;
 
     let summary = ScanSummary {
         scan_id,
@@ -432,7 +617,7 @@ where
         access_denied_count,
         elapsed_ms: started.elapsed().as_millis() as u64,
         finished_at,
-        reclaimable_bytes: 0,
+        reclaimable_bytes,
         by_safety,
         by_category,
         top_folders: top_candidates,
@@ -446,5 +631,6 @@ where
         root_ids,
         items,
         items_by_id,
+        rule_groups,
     }))
 }

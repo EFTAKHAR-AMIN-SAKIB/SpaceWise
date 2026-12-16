@@ -3,6 +3,8 @@
     "name": "SpaceWise",
     "tagline": "ডিলিট করার আগে জানুন",
     "sandboxMode": "স্যান্ডবক্স মোড (ডেভ)",
+    "sandboxBanner": "SANDBOX MODE — নিরাপদ ডেভ মোড (ডিলিট শুধু %TEMP%\\spacewise-sandbox-এর ভেতরেই সীমাবদ্ধ)",
+    "scanSandboxBtn": "স্যান্ডবক্স স্ক্যান",
     "lastScan": "সর্বশেষ স্ক্যান: {{time}}",
     "scanSummary": "C: ফুল স্ক্যান · ১২ লাখ ফাইল",
     "scanSummaryReal": "{{roots}} · {{formattedCount}} টি ফাইল",

@@ -2,7 +2,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use crate::models::{
-    Category, Item, ItemFlags, ItemsFilter, ItemsPage, Safety, ScanSummary, TreeNodeDto,
+    Category, Item, ItemFlags, ItemsFilter, ItemsPage, RuleGroup, Safety, ScanSummary,
+    TreeNodeDto,
 };
 
 #[derive(Debug, Clone)]
@@ -30,6 +31,7 @@ pub struct ScanResult {
     pub root_ids: Vec<usize>,
     pub items: Vec<Item>,
     pub items_by_id: HashMap<u64, usize>,
+    pub rule_groups: Vec<RuleGroup>,
 }
 
 impl ScanResult {
@@ -64,6 +66,14 @@ impl ScanResult {
 
         list.sort_by_key(|a| std::cmp::Reverse(a.size_on_disk));
         list
+    }
+
+    pub fn get_rule_groups(&self, safety: Option<Safety>) -> Vec<RuleGroup> {
+        self.rule_groups
+            .iter()
+            .filter(|g| safety.is_none_or(|s| g.safety == s))
+            .cloned()
+            .collect()
     }
 
     pub fn query_items(

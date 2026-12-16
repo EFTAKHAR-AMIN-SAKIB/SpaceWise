@@ -6,6 +6,7 @@ export type { Item } from './Item';
 export type { ItemFlags } from './ItemFlags';
 export type { ItemsFilter } from './ItemsFilter';
 export type { ItemsPage } from './ItemsPage';
+export type { RuleGroup } from './RuleGroup';
 export type { Safety } from './Safety';
 export type { SafetyBreakdown } from './SafetyBreakdown';
 export type { ScanMode } from './ScanMode';

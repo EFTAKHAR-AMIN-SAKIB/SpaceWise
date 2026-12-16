@@ -3,6 +3,8 @@
     "name": "SpaceWise",
     "tagline": "Know before you delete",
     "sandboxMode": "Sandbox mode (dev)",
+    "sandboxBanner": "SANDBOX MODE — Safe dev mode (deletions restricted to %TEMP%\\spacewise-sandbox)",
+    "scanSandboxBtn": "Scan Sandbox",
     "lastScan": "Last scan: {{time}}",
     "scanSummary": "C: full scan · 1.2M files",
     "scanSummaryReal": "{{roots}} · {{formattedCount}} files",

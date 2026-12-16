@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tauri::State;
 
 use crate::error::AppError;
-use crate::models::{ItemsFilter, ItemsPage, ScanSummary, TreeNodeDto};
+use crate::models::{ItemsFilter, ItemsPage, RuleGroup, Safety, ScanSummary, TreeNodeDto};
 use crate::scanner::tree::ScanResult;
 use crate::state::AppState;
 
@@ -45,4 +45,14 @@ pub fn get_items(
 ) -> Result<ItemsPage, AppError> {
     let scan = get_scan_arc(&state, &scan_id)?;
     Ok(scan.query_items(&filter, sort.as_deref(), page, page_size))
+}
+
+#[tauri::command]
+pub fn get_rule_groups(
+    state: State<'_, AppState>,
+    scan_id: String,
+    safety: Option<Safety>,
+) -> Result<Vec<RuleGroup>, AppError> {
+    let scan = get_scan_arc(&state, &scan_id)?;
+    Ok(scan.get_rule_groups(safety))
 }

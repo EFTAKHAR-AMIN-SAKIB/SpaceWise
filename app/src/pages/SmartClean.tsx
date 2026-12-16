@@ -1,23 +1,25 @@
-import { ShieldAlert } from 'lucide-react';
+import { Play, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { EmptyState } from '@/components/EmptyState';
 import { GroupCard } from '@/components/GroupCard';
 import { Button } from '@/components/ui/Button';
-import { MOCK_HERO_SUMMARY, MOCK_RULE_GROUPS } from '@/data/mockData';
+import { getItems, getRuleGroups } from '@/lib/api';
 import { formatBytes } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useScanStore } from '@/stores/scanStore';
 import { useSelectionStore } from '@/stores/selectionStore';
-import type { Safety } from '@/types/models';
+import { useSettingsStore } from '@/stores/settingsStore';
+import type { RuleGroup, Safety } from '@/types/generated';
 
 type SmartTab = Exclude<Safety, 'locked'>;
 
-const TABS: { id: SmartTab; bytes: number; colorClass: string }[] = [
-  { id: 'safe', bytes: MOCK_HERO_SUMMARY.safeBytes, colorClass: 'text-safe' },
-  { id: 'rebuildable', bytes: MOCK_HERO_SUMMARY.rebuildableBytes, colorClass: 'text-[#7FB0FF]' },
-  { id: 'review', bytes: MOCK_HERO_SUMMARY.reviewBytes, colorClass: 'text-review' },
-  { id: 'not_recommended', bytes: MOCK_HERO_SUMMARY.notRecBytes, colorClass: 'text-[#FF8A8A]' },
+const TAB_DEFS: { id: SmartTab; colorClass: string }[] = [
+  { id: 'safe', colorClass: 'text-safe' },
+  { id: 'rebuildable', colorClass: 'text-[#7FB0FF]' },
+  { id: 'review', colorClass: 'text-review' },
+  { id: 'not_recommended', colorClass: 'text-[#FF8A8A]' },
 ];
 
 export function SmartClean() {
@@ -25,56 +27,131 @@ export function SmartClean() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') as SmartTab | null;
   const [activeTab, setActiveTab] = useState<SmartTab>(
-    tabParam && TABS.some((tb) => tb.id === tabParam) ? tabParam : 'safe'
+    tabParam && TAB_DEFS.some((tb) => tb.id === tabParam) ? tabParam : 'safe'
   );
+  const [groups, setGroups] = useState<RuleGroup[]>([]);
 
+  const summary = useScanStore((s) => s.summary);
+  const startScan = useScanStore((s) => s.startScan);
+  const startSandboxScan = useScanStore((s) => s.startSandboxScan);
+  const sandboxMode = useSettingsStore((s) => s.sandboxMode);
   const selectItems = useSelectionStore((s) => s.selectItems);
 
   useEffect(() => {
-    if (tabParam && TABS.some((tb) => tb.id === tabParam)) {
+    if (tabParam && TAB_DEFS.some((tb) => tb.id === tabParam)) {
       setActiveTab(tabParam);
     }
   }, [tabParam]);
+
+  useEffect(() => {
+    if (!summary) {
+      setGroups([]);
+      return;
+    }
+    let cancelled = false;
+    void getRuleGroups(summary.scan_id, activeTab)
+      .then((res) => {
+        if (!cancelled) setGroups(res);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [summary, activeTab]);
+
+  if (!summary) {
+    return (
+      <EmptyState
+        icon={<ShieldCheck className="w-6 h-6" />}
+        title={t('app.noScanTitle')}
+        description={t('app.noScanDesc')}
+        action={
+          <div className="flex flex-wrap gap-2.5">
+            <Button variant="primary" onClick={() => void startScan('quick')}>
+              <Play className="w-4 h-4" />
+              {t('app.runQuickScan')}
+            </Button>
+            {sandboxMode ? (
+              <Button variant="secondary" onClick={() => void startSandboxScan()}>
+                {t('app.scanSandboxBtn')}
+              </Button>
+            ) : null}
+          </div>
+        }
+      />
+    );
+  }
+
+  const getTabBytes = (id: SmartTab): number => {
+    if (id === 'safe') return summary.by_safety.safe;
+    if (id === 'rebuildable') return summary.by_safety.rebuildable;
+    if (id === 'review') return summary.by_safety.review;
+    return summary.by_safety.not_recommended;
+  };
 
   const handleTabChange = (tab: SmartTab) => {
     setActiveTab(tab);
     setSearchParams({ tab });
   };
 
-  const groups = MOCK_RULE_GROUPS.filter((g) => g.safety === activeTab);
-
-  const handleSelectAllSafe = () => {
-    const safeItems = MOCK_RULE_GROUPS.filter((g) => g.safety === 'safe').flatMap((g) =>
-      g.items.map((item) => ({
+  const handleSelectAllSafe = async () => {
+    const page = await getItems(
+      summary.scan_id,
+      {
+        rule_id: null,
+        category: null,
+        safety: 'safe',
+        min_size: null,
+        older_than_days: null,
+        path_prefix: null,
+        search: null,
+      },
+      'size_desc',
+      0,
+      500
+    );
+    selectItems(
+      page.items.map((item) => ({
         id: item.id,
         name: item.name,
         path: item.path,
-        sizeOnDisk: item.sizeOnDisk,
+        sizeOnDisk: item.size_on_disk,
         safety: item.safety,
       }))
     );
-    selectItems(safeItems);
   };
 
-  const handleSelectInactiveBuild = () => {
-    const ninetyDaysAgo = Date.now() - 90 * 86_400_000;
-    const inactiveItems = MOCK_RULE_GROUPS.filter((g) => g.safety === 'rebuildable')
-      .flatMap((g) => g.items)
-      .filter((item) => item.modified < ninetyDaysAgo)
-      .map((item) => ({
+  const handleSelectInactiveBuild = async () => {
+    const page = await getItems(
+      summary.scan_id,
+      {
+        rule_id: null,
+        category: 'DevArtifacts',
+        safety: 'rebuildable',
+        min_size: null,
+        older_than_days: 90,
+        path_prefix: null,
+        search: null,
+      },
+      'size_desc',
+      0,
+      500
+    );
+    selectItems(
+      page.items.map((item) => ({
         id: item.id,
         name: item.name,
         path: item.path,
-        sizeOnDisk: item.sizeOnDisk,
+        sizeOnDisk: item.size_on_disk,
         safety: item.safety,
-      }));
-    selectItems(inactiveItems);
+      }))
+    );
   };
 
   return (
     <div>
       <div className="flex flex-wrap gap-2 mb-4">
-        {TABS.map((tab) => {
+        {TAB_DEFS.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
             <button
@@ -90,7 +167,7 @@ export function SmartClean() {
               <span className="block text-[11.5px] text-muted">
                 {t(`smartClean.tabs.${tab.id}`)}
               </span>
-              <b className="text-[17px] tabular-nums">{formatBytes(tab.bytes)}</b>
+              <b className="text-[17px] tabular-nums">{formatBytes(getTabBytes(tab.id))}</b>
             </button>
           );
         })}
@@ -106,16 +183,16 @@ export function SmartClean() {
           {t(`smartClean.helperText.${activeTab}`)}
         </p>
 
-        {activeTab === 'safe' ? (
-          <Button variant="secondary" onClick={handleSelectAllSafe}>
+        {activeTab === 'safe' && groups.length > 0 ? (
+          <Button variant="secondary" onClick={() => void handleSelectAllSafe()}>
             {t('smartClean.selectAllSafe', {
-              size: formatBytes(MOCK_HERO_SUMMARY.safeBytes),
+              size: formatBytes(summary.by_safety.safe),
             })}
           </Button>
         ) : null}
 
-        {activeTab === 'rebuildable' ? (
-          <Button variant="secondary" onClick={handleSelectInactiveBuild}>
+        {activeTab === 'rebuildable' && groups.length > 0 ? (
+          <Button variant="secondary" onClick={() => void handleSelectInactiveBuild()}>
             {t('smartClean.selectInactiveBuild')}
           </Button>
         ) : null}
@@ -130,7 +207,12 @@ export function SmartClean() {
       ) : (
         <div>
           {groups.map((group, index) => (
-            <GroupCard key={group.ruleId} group={group} defaultExpanded={index === 0} />
+            <GroupCard
+              key={group.rule_id}
+              scanId={summary.scan_id}
+              group={group}
+              defaultExpanded={index === 0}
+            />
           ))}
         </div>
       )}

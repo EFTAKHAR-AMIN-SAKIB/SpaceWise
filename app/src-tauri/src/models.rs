@@ -225,3 +225,23 @@ pub struct ItemsPage {
     #[ts(type = "number")]
     pub total: u64,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct RuleGroup {
+    pub rule_id: String,
+    pub title: String,
+    pub safety: Safety,
+    pub category: Category,
+    #[ts(type = "number")]
+    pub item_count: u64,
+    #[ts(type = "number")]
+    pub total_on_disk: u64,
+    pub why: String,
+    pub impact: String,
+    pub undo: String,
+    pub close_apps: Vec<String>,
+    pub command: Option<String>,
+    pub action: String,
+    pub requires_admin: bool,
+}

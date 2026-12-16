@@ -1,93 +1,154 @@
 import {
-  AlertTriangle,
-  Box,
   ChevronDown,
   ChevronRight,
-  Database,
-  Download,
-  Globe,
+  ExternalLink,
   Info,
   Layers,
-  MessageSquare,
-  Package,
-  Sparkles,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SafetyBadge } from '@/components/SafetyBadge';
 import { SizeText } from '@/components/SizeText';
-import { Card } from '@/components/ui/Card';
 import { Checkbox } from '@/components/ui/Checkbox';
+import { Card } from '@/components/ui/Card';
+import { getItems, openInExplorer } from '@/lib/api';
 import { formatRelativeTime, truncateMiddle } from '@/lib/format';
-import { useSettingsStore } from '@/stores/settingsStore';
 import { useSelectionStore } from '@/stores/selectionStore';
+import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { RuleGroup, ScanItem } from '@/types/models';
-
-const GROUP_ICONS: Record<string, typeof Layers> = {
-  layers: Layers,
-  globe: Globe,
-  sparkles: Sparkles,
-  alert: AlertTriangle,
-  package: Package,
-  database: Database,
-  download: Download,
-  message: MessageSquare,
-  box: Box,
-};
+import type { Item, RuleGroup } from '@/types/generated';
 
 interface GroupCardProps {
+  scanId: string;
   group: RuleGroup;
   defaultExpanded?: boolean;
 }
 
-export function GroupCard({ group, defaultExpanded = false }: GroupCardProps) {
+export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardProps) {
   const { t } = useTranslation();
   const lang = useSettingsStore((s) => s.language);
   const selectedItems = useSelectionStore((s) => s.selectedItems);
   const confirmedOverrides = useSelectionStore((s) => s.confirmedOverrides);
   const toggleItem = useSelectionStore((s) => s.toggleItem);
-  const toggleGroup = useSelectionStore((s) => s.toggleGroup);
+  const selectItems = useSelectionStore((s) => s.selectItems);
+  const deselectItems = useSelectionStore((s) => s.deselectItems);
   const openDrawer = useUiStore((s) => s.openDrawer);
   const openOverride = useUiStore((s) => s.openOverride);
-  const [expanded, setExpanded] = useState(defaultExpanded);
 
-  const Icon = GROUP_ICONS[group.icon] ?? Layers;
+  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const loadGroupItems = async (): Promise<Item[]> => {
+    if (items !== null) return items;
+    setLoading(true);
+    try {
+      const page = await getItems(
+        scanId,
+        {
+          rule_id: group.rule_id,
+          category: null,
+          safety: null,
+          min_size: null,
+          older_than_days: null,
+          path_prefix: null,
+          search: null,
+        },
+        'size_desc',
+        0,
+        200
+      );
+      setItems(page.items);
+      return page.items;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (expanded && items === null) {
+      void loadGroupItems();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expanded, scanId, group.rule_id]);
+
   const isNotRec = group.safety === 'not_recommended';
-  const selectedCount = group.items.filter((i) => Boolean(selectedItems[i.id])).length;
-  const allSelected = group.items.length > 0 && selectedCount === group.items.length;
+  const loadedList = items ?? [];
+  const selectedCount = loadedList.filter((i) => Boolean(selectedItems[i.id])).length;
+  const allSelected = loadedList.length > 0 && selectedCount === loadedList.length;
   const someSelected = selectedCount > 0 && !allSelected;
-  const hasAnyOverride = group.items.some(
+  const hasAnyOverride = loadedList.some(
     (i) => Boolean(selectedItems[i.id]) && Boolean(confirmedOverrides[i.id])
   );
 
-  const handleGroupCheckbox = () => {
+  const toScanItemModel = (item: Item) => ({
+    id: item.id,
+    path: item.path,
+    name: item.name,
+    isDir: item.is_dir,
+    size: item.size,
+    sizeOnDisk: item.size_on_disk,
+    fileCount: item.file_count,
+    modified: item.modified,
+    accessed: item.accessed,
+    safety: item.safety,
+    category: item.category,
+    ruleId: item.rule_id ?? undefined,
+    flags: {
+      cloudSynced: item.flags.cloud_synced,
+      cloudPlaceholder: item.flags.cloud_placeholder,
+      requiresAdmin: item.flags.requires_admin,
+      appRunning: item.flags.app_running ?? undefined,
+      inProject: item.flags.in_project ?? undefined,
+      locked: item.flags.locked,
+      reparsePoint: item.flags.reparse_point,
+    },
+  });
+
+  const handleGroupCheckbox = async () => {
+    const list = await loadGroupItems();
+    if (list.length === 0) return;
+
     if (isNotRec) {
-      const unconfirmed = group.items.filter((i) => !confirmedOverrides[i.id]);
+      const unconfirmed = list.filter((i) => !confirmedOverrides[i.id]);
       if (unconfirmed.length > 0) {
         openOverride({
           title: group.title,
           impact: group.impact,
           undo: group.undo,
-          runningApp: group.closeApps[0],
-          cloudSynced: group.items.some((i) => i.flags.cloudSynced),
-          items: group.items,
+          runningApp: group.close_apps[0],
+          cloudSynced: list.some((i) => i.flags.cloud_synced),
+          items: list.map(toScanItemModel),
         });
         return;
       }
     }
-    toggleGroup(group.items);
+
+    const currentlyAll = list.every((i) => Boolean(selectedItems[i.id]));
+    if (currentlyAll) {
+      deselectItems(list.map((i) => i.id));
+    } else {
+      selectItems(
+        list.map((i) => ({
+          id: i.id,
+          name: i.name,
+          path: i.path,
+          sizeOnDisk: i.size_on_disk,
+          safety: i.safety,
+        }))
+      );
+    }
   };
 
-  const handleItemToggle = (item: ScanItem) => {
+  const handleItemToggle = (item: Item) => {
     if (item.safety === 'not_recommended' && !confirmedOverrides[item.id] && !selectedItems[item.id]) {
       openOverride({
         title: item.name,
         impact: group.impact,
         undo: group.undo,
-        runningApp: item.flags.appRunning ?? group.closeApps[0],
-        cloudSynced: item.flags.cloudSynced,
-        items: [item],
+        runningApp: item.flags.app_running ?? group.close_apps[0],
+        cloudSynced: item.flags.cloud_synced,
+        items: [toScanItemModel(item)],
       });
       return;
     }
@@ -95,21 +156,8 @@ export function GroupCard({ group, defaultExpanded = false }: GroupCardProps) {
       id: item.id,
       name: item.name,
       path: item.path,
-      sizeOnDisk: item.sizeOnDisk,
+      sizeOnDisk: item.size_on_disk,
       safety: item.safety,
-    });
-  };
-
-  const openGroupDrawer = () => {
-    openDrawer({
-      title: group.title,
-      safety: group.safety,
-      why: group.why,
-      impact: group.impact,
-      undo: group.undo,
-      path: group.items[0]?.path ?? '',
-      sizeOnDisk: group.totalOnDisk,
-      command: group.command,
     });
   };
 
@@ -124,25 +172,27 @@ export function GroupCard({ group, defaultExpanded = false }: GroupCardProps) {
           indeterminate={someSelected}
           danger={isNotRec}
           ariaLabel={group.title}
-          onToggle={handleGroupCheckbox}
+          onToggle={() => void handleGroupCheckbox()}
         />
 
         <div className="w-[34px] h-[34px] rounded-[9px] bg-surface-2 grid place-items-center shrink-0">
-          <Icon className="w-[18px] h-[18px] text-muted" strokeWidth={1.75} />
+          <Layers className="w-[18px] h-[18px] text-muted" strokeWidth={1.75} />
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="font-semibold text-sm truncate">{group.title}</div>
-          <div className="text-xs text-muted truncate">{group.subtitle}</div>
+          <div className="text-xs text-muted truncate">
+            {group.item_count} items · {group.why}
+          </div>
         </div>
 
-        {group.closeApps.length > 0 ? (
+        {group.close_apps.length > 0 ? (
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-review/10 text-review border border-review/35">
-            {t('smartClean.closeAppFirst', { app: group.closeApps[0] })}
+            {t('smartClean.closeAppFirst', { app: group.close_apps[0] })}
           </span>
         ) : null}
 
-        {group.requiresAdmin ? (
+        {group.requires_admin ? (
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-review/10 text-review border border-review/35">
             {t('smartClean.adminNeeded')}
           </span>
@@ -153,13 +203,22 @@ export function GroupCard({ group, defaultExpanded = false }: GroupCardProps) {
           labelOverride={hasAnyOverride ? t('safety.overrideTag') : undefined}
         />
 
-        <SizeText bytes={group.totalOnDisk} className="min-w-[78px] text-right text-sm" />
+        <SizeText bytes={group.total_on_disk} className="min-w-[78px] text-right text-sm" />
 
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            openGroupDrawer();
+            openDrawer({
+              title: group.title,
+              safety: group.safety,
+              why: group.why,
+              impact: group.impact,
+              undo: group.undo,
+              path: loadedList[0]?.path ?? '',
+              sizeOnDisk: group.total_on_disk,
+              command: group.command ?? undefined,
+            });
           }}
           aria-label="Info"
           className="w-[26px] h-[26px] rounded-[7px] border border-border text-muted hover:text-text hover:border-muted/60 grid place-items-center shrink-0"
@@ -174,60 +233,72 @@ export function GroupCard({ group, defaultExpanded = false }: GroupCardProps) {
 
       {expanded ? (
         <div className="border-t border-border bg-black/15">
-          {group.items.map((item) => {
-            const isChecked = Boolean(selectedItems[item.id]);
-            const isOverride = isChecked && Boolean(confirmedOverrides[item.id]);
-            return (
-              <div
-                key={item.id}
-                className="flex items-center gap-3 px-4 py-2.5 pl-11 text-[13px] border-b border-border/60 last:border-b-0 hover:bg-surface-2/30"
-              >
-                <Checkbox
-                  checked={isChecked}
-                  danger={item.safety === 'not_recommended'}
-                  ariaLabel={item.name}
-                  onToggle={() => handleItemToggle(item)}
-                />
-                <span className="font-semibold truncate max-w-[260px]">{item.name}</span>
-                <span className="flex-1 text-muted truncate text-xs" title={item.path}>
-                  {truncateMiddle(item.path, 58)}
-                </span>
-                {item.flags.cloudSynced ? (
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-review/10 text-review">
-                    OneDrive
-                  </span>
-                ) : null}
-                {isOverride ? (
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-notrec/15 text-notrec font-semibold">
-                    {t('safety.overrideTag')}
-                  </span>
-                ) : null}
-                <span className="text-xs text-muted whitespace-nowrap">
-                  {formatRelativeTime(item.modified, lang)}
-                </span>
-                <SizeText bytes={item.sizeOnDisk} className="min-w-[70px] text-right text-[13px]" />
-                <button
-                  type="button"
-                  onClick={() =>
-                    openDrawer({
-                      title: item.name,
-                      safety: item.safety,
-                      why: group.why,
-                      impact: group.impact,
-                      undo: group.undo,
-                      path: item.path,
-                      sizeOnDisk: item.sizeOnDisk,
-                      command: group.command,
-                    })
-                  }
-                  aria-label="Item info"
-                  className="w-[24px] h-[24px] rounded-[6px] border border-border text-muted hover:text-text grid place-items-center shrink-0"
+          {loading ? (
+            <div className="px-4 py-3 text-xs text-muted">Loading items…</div>
+          ) : (
+            loadedList.map((item) => {
+              const isChecked = Boolean(selectedItems[item.id]);
+              const isOverride = isChecked && Boolean(confirmedOverrides[item.id]);
+              return (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-3 px-4 py-2.5 pl-11 text-[13px] border-b border-border/60 last:border-b-0 hover:bg-surface-2/30"
                 >
-                  <Info className="w-3 h-3" strokeWidth={1.75} />
-                </button>
-              </div>
-            );
-          })}
+                  <Checkbox
+                    checked={isChecked}
+                    danger={item.safety === 'not_recommended'}
+                    ariaLabel={item.name}
+                    onToggle={() => handleItemToggle(item)}
+                  />
+                  <span className="font-semibold truncate max-w-[240px]">{item.name}</span>
+                  <span className="flex-1 text-muted truncate text-xs" title={item.path}>
+                    {truncateMiddle(item.path, 56)}
+                  </span>
+                  {item.flags.cloud_synced ? (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-review/10 text-review">
+                      OneDrive
+                    </span>
+                  ) : null}
+                  {isOverride ? (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-notrec/15 text-notrec font-semibold">
+                      {t('safety.overrideTag')}
+                    </span>
+                  ) : null}
+                  <span className="text-xs text-muted whitespace-nowrap">
+                    {formatRelativeTime(item.modified, lang)}
+                  </span>
+                  <SizeText bytes={item.size_on_disk} className="min-w-[70px] text-right text-[13px]" />
+                  <button
+                    type="button"
+                    onClick={() => void openInExplorer(scanId, item.id)}
+                    aria-label="Open in Explorer"
+                    className="w-[24px] h-[24px] rounded-[6px] border border-border text-muted hover:text-text grid place-items-center shrink-0"
+                  >
+                    <ExternalLink className="w-3 h-3" strokeWidth={1.75} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openDrawer({
+                        title: item.name,
+                        safety: item.safety,
+                        why: group.why,
+                        impact: group.impact,
+                        undo: group.undo,
+                        path: item.path,
+                        sizeOnDisk: item.size_on_disk,
+                        command: group.command ?? undefined,
+                      })
+                    }
+                    aria-label="Item info"
+                    className="w-[24px] h-[24px] rounded-[6px] border border-border text-muted hover:text-text grid place-items-center shrink-0"
+                  >
+                    <Info className="w-3 h-3" strokeWidth={1.75} />
+                  </button>
+                </div>
+              );
+            })
+          )}
         </div>
       ) : null}
     </Card>

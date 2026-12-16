@@ -8,7 +8,7 @@
 | 0 | Environment check & project setup | ✅ | |
 | 1 | App skeleton + UI shell (matches mockup) | ✅ | |
 | 2 | Drives + scanner engine (read-only) | ✅ | |
-| 3 | Rules engine + hard guard + sandbox | ⬜ | |
+| 3 | Rules engine + hard guard + sandbox | ✅ | |
 | 4 | Smart Clean screen (safety groups, explanations, selection cart) | ⬜ | |
 | 5 | Categories, Large & Old files, Big folders, Treemap explorer | ⬜ | |
 | 6 | Dev Projects + AI Tools views (git status, running-app checks) | ⬜ | |
@@ -37,8 +37,15 @@
   - Wired Dashboard, TopBar, Sidebar, live ScanProgressModal, Explorer, Categories, and Large & Old pages to real scan data (all unknown items default to `Review`).
   - Verified: `cargo test` (20/20 passed incl. sandbox scan+cancel test), `cargo clippy -- -D warnings` (0 warnings), `npm run typecheck`, `npm run lint`, `npm run build`, and `npm run tauri dev` smoke launch.
 
+- **Phase 3 (Rules engine + hard guard + sandbox — done):**
+  - Bundled `app/src-tauri/resources/rules/cleanup-rules.json` (66 rules, `overrides_ancestor: true` on browser caches) + `globset` matcher + validator (`rules/loader.rs`, `model.rs`, `paths.rs`, `matcher.rs`, `classify.rs`).
+  - Implemented `HardGuard` (`rules/guard.rs`) with exhaustive unit tests covering drive roots, system entries, `%WINDIR%`/`%PROGRAMDATA%` allowlists, credential stores, reparse points, and path tricks (`..`, `\\?\`, 8.3 short names).
+  - Resolved Windows known folders via `SHGetKnownFolderPath`; implemented `sandbox.rs` + `app/scripts/make-sandbox.ps1` + `scan_sandbox` + `get_rule_groups` + 18-point golden integration test (`test_sandbox_golden_classification`).
+  - Added orange SANDBOX MODE UI banner + live classified Hero totals and Smart Clean groups (nothing pre-selected).
+  - Verified: `cargo test` (29/29 passed), `cargo clippy -- -D warnings` (0 warnings), `npm run typecheck`, `npm run lint`, `npm run build`, and `npm run tauri dev` smoke launch.
+
 ## Known issues / TODO
-- Phase 3 next: Rules engine (`cleanup-rules.json`), hard guard (`guard.rs`), sandbox fixture & golden test.
+- Phase 4 next: virtualized Smart Clean rows, real InfoDrawer Explorer link, Vitest tests.
 
 ## Decisions log
 - Stack: Tauri 2 + React + TypeScript + Rust (see CLAUDE.md).
