@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   cancelScan as cancelScanCmd,
+  getSummary as getSummaryCmd,
   isTauriRuntime,
   listDrives,
   scanSandbox as scanSandboxCmd,
@@ -18,11 +19,14 @@ interface ScanState {
   activeScanId: string | null;
   progress: ScanProgress | null;
   summary: ScanSummary | null;
+  scanRevision: number;
   scanError: string | null;
   loadDrives: () => Promise<void>;
   startScan: (mode: ScanMode, roots?: string[]) => Promise<void>;
   startSandboxScan: () => Promise<void>;
   cancelScan: () => Promise<void>;
+  refreshSummary: () => Promise<void>;
+  resetScan: () => void;
   handleProgress: (progress: ScanProgress) => void;
   handleDone: (summary: ScanSummary) => void;
   handleCancelled: (scanId: string) => void;
@@ -37,6 +41,7 @@ export const useScanStore = create<ScanState>((set, get) => ({
   activeScanId: null,
   progress: null,
   summary: null,
+  scanRevision: 0,
   scanError: null,
 
   loadDrives: async () => {
@@ -105,6 +110,28 @@ export const useScanStore = create<ScanState>((set, get) => ({
     }
   },
 
+  refreshSummary: async () => {
+    const cur = get().summary;
+    if (!cur || !isTauriRuntime()) return;
+    try {
+      const updated = await getSummaryCmd(cur.scan_id);
+      set((s) => ({ summary: updated, scanRevision: s.scanRevision + 1 }));
+      void get().loadDrives();
+    } catch {
+      // Ignore if scan expired
+    }
+  },
+
+  resetScan: () => {
+    useSelectionStore.getState().clearSelection();
+    set((s) => ({
+      summary: null,
+      progress: null,
+      scanError: null,
+      scanRevision: s.scanRevision + 1,
+    }));
+  },
+
   handleProgress: (progress) => {
     if (get().activeScanId && progress.scan_id !== get().activeScanId) return;
     set({ progress });
@@ -112,13 +139,15 @@ export const useScanStore = create<ScanState>((set, get) => ({
 
   handleDone: (summary) => {
     useSelectionStore.getState().clearSelection();
-    set({
+    set((s) => ({
       scanning: false,
       activeScanId: null,
       progress: null,
       summary,
+      scanRevision: s.scanRevision + 1,
       scanError: null,
-    });
+    }));
+    void get().loadDrives();
   },
 
   handleCancelled: (scanId) => {

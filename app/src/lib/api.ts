@@ -38,7 +38,7 @@ export function isTauriRuntime(): boolean {
 
 export async function getAppInfo(): Promise<AppInfo> {
   if (!isTauriRuntime()) {
-    return { version: '1.0.0', sandbox_mode: true };
+    return { version: '1.0.1', sandbox_mode: true };
   }
   return invoke<AppInfo>('get_app_info');
 }
@@ -196,4 +196,76 @@ export async function isAdmin(): Promise<boolean> {
 export async function relaunchAsAdmin(): Promise<void> {
   if (!isTauriRuntime()) return;
   return invoke<void>('relaunch_as_admin');
+}
+
+const CLOSABLE_APP_NAMES = new Set([
+  'chrome',
+  'google chrome',
+  'msedge',
+  'edge',
+  'microsoft edge',
+  'firefox',
+  'mozilla firefox',
+  'brave',
+  'brave browser',
+  'opera',
+  'discord',
+  'slack',
+  'spotify',
+  'code',
+  'vscode',
+  'vs code',
+  'visual studio code',
+  'cursor',
+  'ollama',
+  'ollama app',
+  'docker',
+  'docker desktop',
+  'steam',
+  'telegram',
+  'telegram desktop',
+  'notion',
+  'postman',
+  'teams',
+  'ms-teams',
+  'microsoft teams',
+  'zoom',
+]);
+
+export function isAutoClosableApp(appName: string): boolean {
+  const norm = appName.trim().toLowerCase().replace(/\.exe$/i, '');
+  return CLOSABLE_APP_NAMES.has(norm);
+}
+
+const KNOWN_APP_MATCHERS: [RegExp, string][] = [
+  [/chrome/i, 'Google Chrome'],
+  [/msedge|edge/i, 'Microsoft Edge'],
+  [/firefox/i, 'Firefox'],
+  [/brave/i, 'Brave'],
+  [/opera/i, 'Opera'],
+  [/discord/i, 'Discord'],
+  [/slack/i, 'Slack'],
+  [/spotify/i, 'Spotify'],
+  [/cursor/i, 'Cursor'],
+  [/ollama/i, 'Ollama'],
+  [/docker/i, 'Docker Desktop'],
+  [/steam/i, 'Steam'],
+  [/telegram/i, 'Telegram'],
+  [/notion/i, 'Notion'],
+  [/postman/i, 'Postman'],
+  [/teams/i, 'Microsoft Teams'],
+  [/zoom/i, 'Zoom'],
+  [/\\code\\|vscode|visual studio code/i, 'VS Code'],
+];
+
+export function detectClosableAppFromText(text: string): string | null {
+  for (const [regex, displayName] of KNOWN_APP_MATCHERS) {
+    if (regex.test(text)) return displayName;
+  }
+  return null;
+}
+
+export async function closeApp(appName: string): Promise<string> {
+  if (!isTauriRuntime()) return `Closed ${appName}`;
+  return invoke<string>('close_app', { appName });
 }

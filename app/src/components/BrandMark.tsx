@@ -17,16 +17,16 @@ export function BrandMark({ size = 'sm', showTagline = false, className }: Brand
         viewBox="0 0 64 64"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="shrink-0 drop-shadow-[0_4px_14px_rgba(45,212,191,0.28)]"
+        className="shrink-0 drop-shadow-[0_4px_14px_rgba(20,241,217,0.28)]"
         aria-hidden="true"
       >
         <defs>
           <linearGradient id="swBrandGrad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#2DD4BF" />
-            <stop offset="100%" stopColor="#3B82F6" />
+            <stop offset="0%" stopColor="#14F1D9" />
+            <stop offset="100%" stopColor="#6366F1" />
           </linearGradient>
         </defs>
-        <rect width="64" height="64" rx="16" fill="#0B0F17" />
+        <rect width="64" height="64" rx="16" fill="#070B14" />
         <rect
           x="1.5"
           y="1.5"
@@ -34,7 +34,7 @@ export function BrandMark({ size = 'sm', showTagline = false, className }: Brand
           height="61"
           rx="14.5"
           stroke="url(#swBrandGrad)"
-          strokeOpacity="0.45"
+          strokeOpacity="0.48"
           strokeWidth="1.75"
         />
         <path
@@ -45,13 +45,13 @@ export function BrandMark({ size = 'sm', showTagline = false, className }: Brand
         />
         <path
           d="M23.5 35.5C23.5 29.5 31 28 33.5 24C36 20 27.5 18 24.5 22.5"
-          stroke="#E6EAF2"
+          stroke="#EEF2FF"
           strokeWidth="3.6"
           strokeLinecap="round"
         />
         <path
           d="M26 39.5L31.5 44.5L43 29.5"
-          stroke="#2DD4BF"
+          stroke="#14F1D9"
           strokeWidth="4"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -66,7 +66,7 @@ export function BrandMark({ size = 'sm', showTagline = false, className }: Brand
           )}
         >
           <span className="text-text">Space</span>
-          <span className="bg-gradient-to-r from-[#2DD4BF] to-[#3B82F6] bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-[#14F1D9] via-[#38BDF8] to-[#6366F1] bg-clip-text text-transparent">
             Wise
           </span>
         </div>

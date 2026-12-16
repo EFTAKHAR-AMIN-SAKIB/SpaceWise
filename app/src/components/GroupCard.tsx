@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { localizeRuleGroup } from '@/i18n/ruleStrings';
-import { getItems, openInExplorer } from '@/lib/api';
+import { closeApp, getItems, isAutoClosableApp, openInExplorer } from '@/lib/api';
 import { formatRelativeTime, truncateMiddle } from '@/lib/format';
+import { useScanStore } from '@/stores/scanStore';
 import { useSelectionStore } from '@/stores/selectionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
@@ -27,6 +28,7 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
   const { t } = useTranslation();
   const lang = useSettingsStore((s) => s.language);
   const localizedGroup = localizeRuleGroup(group, lang);
+  const scanRevision = useScanStore((s) => s.scanRevision);
   const selectedItems = useSelectionStore((s) => s.selectedItems);
   const confirmedOverrides = useSelectionStore((s) => s.confirmedOverrides);
   const toggleItem = useSelectionStore((s) => s.toggleItem);
@@ -34,6 +36,7 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
   const deselectItems = useSelectionStore((s) => s.deselectItems);
   const openDrawer = useUiStore((s) => s.openDrawer);
   const openOverride = useUiStore((s) => s.openOverride);
+  const openActionConfirm = useUiStore((s) => s.openActionConfirm);
 
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [items, setItems] = useState<Item[] | null>(null);
@@ -78,7 +81,7 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
     setItems(null);
     setPage(0);
     setTotal(group.item_count);
-  }, [scanId, group.rule_id, group.item_count]);
+  }, [scanId, scanRevision, group.rule_id, group.item_count]);
 
   useEffect(() => {
     if (expanded && items === null) {
@@ -228,9 +231,31 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
         </div>
 
         {group.close_apps.length > 0 ? (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-review/10 text-review border border-review/35">
-            {t('smartClean.closeAppFirst', { app: group.close_apps[0] })}
-          </span>
+          isAutoClosableApp(group.close_apps[0]) ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                const targetApp = group.close_apps[0];
+                openActionConfirm({
+                  title: t('reviewModal.closeAppConfirmTitle', { app: targetApp }),
+                  description: t('reviewModal.closeAppConfirmDesc', { app: targetApp }),
+                  detail: t('reviewModal.closeAppConfirmDetail', { app: targetApp }),
+                  confirmLabel: t('reviewModal.closeAppBtn', { app: targetApp }),
+                  onConfirm: async () => {
+                    await closeApp(targetApp);
+                  },
+                });
+              }}
+              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-review/15 text-review border border-review/45 hover:bg-review/25 transition-colors"
+            >
+              {t('smartClean.closeAppFirst', { app: group.close_apps[0] })}
+            </button>
+          ) : (
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-review/10 text-review border border-review/35">
+              {t('smartClean.closeAppFirst', { app: group.close_apps[0] })}
+            </span>
+          )
         ) : null}
 
         {group.requires_admin ? (

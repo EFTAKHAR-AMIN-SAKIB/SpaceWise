@@ -325,3 +325,87 @@ pub fn open_path_in_explorer(path: &Path) -> Result<(), AppError> {
     }
     Ok(())
 }
+
+/// Safely resolves a user-facing app name or process name to an allowlisted desktop executable.
+/// System processes (`explorer.exe`, `svchost.exe`, etc.), SpaceWise, and Antigravity are NEVER allowed.
+pub fn resolve_closable_app_exe(app_name: &str) -> Option<&'static str> {
+    let norm = app_name
+        .trim()
+        .to_lowercase()
+        .trim_end_matches(".exe")
+        .to_string();
+    match norm.as_str() {
+        "chrome" | "google chrome" => Some("chrome.exe"),
+        "msedge" | "edge" | "microsoft edge" => Some("msedge.exe"),
+        "firefox" | "mozilla firefox" => Some("firefox.exe"),
+        "brave" | "brave browser" => Some("brave.exe"),
+        "opera" => Some("opera.exe"),
+        "discord" => Some("Discord.exe"),
+        "slack" => Some("slack.exe"),
+        "spotify" => Some("Spotify.exe"),
+        "code" | "vscode" | "vs code" | "visual studio code" => Some("Code.exe"),
+        "cursor" => Some("Cursor.exe"),
+        "ollama" | "ollama app" => Some("ollama.exe"),
+        "docker" | "docker desktop" => Some("Docker Desktop.exe"),
+        "steam" => Some("steam.exe"),
+        "telegram" | "telegram desktop" => Some("Telegram.exe"),
+        "notion" => Some("Notion.exe"),
+        "postman" => Some("Postman.exe"),
+        "teams" | "ms-teams" | "microsoft teams" => Some("ms-teams.exe"),
+        "zoom" => Some("Zoom.exe"),
+        _ => None,
+    }
+}
+
+/// Closes an allowlisted desktop app cleanly after explicit user confirmation.
+pub fn close_running_app(app_name: &str) -> Result<String, AppError> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+    let exe = resolve_closable_app_exe(app_name).ok_or_else(|| {
+        AppError::InvalidInput(format!(
+            "Closing '{app_name}' automatically is disabled for safety. Please close it manually."
+        ))
+    })?;
+
+    // Try graceful close first so apps can save tabs/state cleanly
+    let graceful = Command::new("taskkill")
+        .args(["/IM", exe, "/T"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()?;
+
+    if graceful.status.success() {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+
+    // Force-close lingering background helpers (Chrome, Discord, Electron) if still active
+    let exe_stem = exe.trim_end_matches(".exe");
+    let still_running = get_running_process_names()
+        .iter()
+        .any(|p| p.eq_ignore_ascii_case(exe) || p.eq_ignore_ascii_case(exe_stem));
+
+    if still_running {
+        let _ = Command::new("taskkill")
+            .args(["/F", "/IM", exe, "/T"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output();
+        std::thread::sleep(std::time::Duration::from_millis(400));
+    }
+
+    Ok(format!("Closed {exe}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_closable_app_exe;
+
+    #[test]
+    fn test_closable_app_allowlist_and_system_block() {
+        assert_eq!(resolve_closable_app_exe("chrome"), Some("chrome.exe"));
+        assert_eq!(resolve_closable_app_exe("Google Chrome"), Some("chrome.exe"));
+        assert_eq!(resolve_closable_app_exe("Discord"), Some("Discord.exe"));
+        assert_eq!(resolve_closable_app_exe("explorer"), None);
+        assert_eq!(resolve_closable_app_exe("svchost.exe"), None);
+        assert_eq!(resolve_closable_app_exe("spacewise"), None);
+    }
+}

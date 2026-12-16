@@ -1,6 +1,6 @@
 [package]
 name = "spacewise"
-version = "1.0.0"
+version = "1.0.1"
 description = "Windows storage analyzer and safe cleaner — Know before you delete"
 authors = ["SpaceWise"]
 edition = "2021"

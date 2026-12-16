@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use tauri::{AppHandle, Emitter, State};
@@ -63,6 +65,23 @@ pub fn execute_clean(
     let result = execute_plan(&plan, mode, state.sandbox_mode, |progress| {
         let _ = app.emit("clean://progress", progress);
     });
+
+    // Immediately prune successfully cleaned items from the cached scan so UI refreshes cleanly
+    let cleaned_ids: HashSet<u64> = result
+        .outcomes
+        .iter()
+        .filter(|o| o.status == "cleaned")
+        .map(|o| o.item_id)
+        .collect();
+
+    if !cleaned_ids.is_empty() {
+        if let Ok(mut scans) = state.scans.lock() {
+            if let Some(old_scan) = scans.get(&plan.scan_id).cloned() {
+                let updated = Arc::new(old_scan.without_cleaned_items(&cleaned_ids));
+                scans.insert(plan.scan_id.clone(), updated);
+            }
+        }
+    }
 
     let ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)

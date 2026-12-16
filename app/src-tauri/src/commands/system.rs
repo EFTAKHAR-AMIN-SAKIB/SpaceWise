@@ -2,7 +2,9 @@ use serde::Serialize;
 use tauri::{AppHandle, State};
 
 use crate::error::AppError;
-use crate::platform::windows::{is_elevated, open_path_in_explorer, relaunch_as_admin as relaunch_win};
+use crate::platform::windows::{
+    close_running_app, is_elevated, open_path_in_explorer, relaunch_as_admin as relaunch_win,
+};
 use crate::state::AppState;
 
 #[derive(Debug, Clone, Serialize)]
@@ -57,4 +59,9 @@ pub fn relaunch_as_admin(app: AppHandle) -> Result<(), AppError> {
     relaunch_win()?;
     app.exit(0);
     Ok(())
+}
+
+#[tauri::command]
+pub fn close_app(app_name: String) -> Result<String, AppError> {
+    close_running_app(&app_name)
 }

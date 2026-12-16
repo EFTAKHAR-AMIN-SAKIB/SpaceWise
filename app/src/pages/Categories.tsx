@@ -42,6 +42,7 @@ export function Categories() {
   const [searchParams, setSearchParams] = useSearchParams();
   const lang = useSettingsStore((s) => s.language);
   const summary = useScanStore((s) => s.summary);
+  const scanRevision = useScanStore((s) => s.scanRevision);
   const startScan = useScanStore((s) => s.startScan);
   const selectedItems = useSelectionStore((s) => s.selectedItems);
   const toggleItem = useSelectionStore((s) => s.toggleItem);
@@ -110,7 +111,7 @@ export function Categories() {
     if (!summary) return;
     void loadPage(0, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [summary, activeCat, downloadsSub, query, sizeFilter, sort]);
+  }, [summary, scanRevision, activeCat, downloadsSub, query, sizeFilter, sort]);
 
   const rowVirtualizer = useVirtualizer({
     count: items.length,

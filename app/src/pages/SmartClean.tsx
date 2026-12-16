@@ -32,6 +32,7 @@ export function SmartClean() {
   const [groups, setGroups] = useState<RuleGroup[]>([]);
 
   const summary = useScanStore((s) => s.summary);
+  const scanRevision = useScanStore((s) => s.scanRevision);
   const startScan = useScanStore((s) => s.startScan);
   const startSandboxScan = useScanStore((s) => s.startSandboxScan);
   const sandboxMode = useSettingsStore((s) => s.sandboxMode);
@@ -57,7 +58,7 @@ export function SmartClean() {
     return () => {
       cancelled = true;
     };
-  }, [summary, activeTab]);
+  }, [summary, scanRevision, activeTab]);
 
   if (!summary) {
     return (

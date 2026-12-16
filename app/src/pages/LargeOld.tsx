@@ -29,6 +29,7 @@ export function LargeOld() {
   const setLargeFileMinMb = useSettingsStore((s) => s.setLargeFileMinMb);
   const setOldFileDays = useSettingsStore((s) => s.setOldFileDays);
   const summary = useScanStore((s) => s.summary);
+  const scanRevision = useScanStore((s) => s.scanRevision);
   const startScan = useScanStore((s) => s.startScan);
   const selectedItems = useSelectionStore((s) => s.selectedItems);
   const toggleItem = useSelectionStore((s) => s.toggleItem);
@@ -72,7 +73,7 @@ export function LargeOld() {
     if (!summary) return;
     void loadPage(0, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [summary, tab, largeFileMinMb, oldFileDays, sort]);
+  }, [summary, scanRevision, tab, largeFileMinMb, oldFileDays, sort]);
 
   const rowVirtualizer = useVirtualizer({
     count: items.length,

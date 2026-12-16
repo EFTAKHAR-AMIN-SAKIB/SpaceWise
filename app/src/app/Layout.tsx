@@ -8,13 +8,16 @@ import {
   FolderTree,
   LayoutGrid,
   Moon,
+  RefreshCw,
+  RotateCcw,
   Settings,
   ShieldCheck,
   Sun,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { ActionConfirmModal } from '@/components/ActionConfirmModal';
 import { BrandMark } from '@/components/BrandMark';
 import { InfoDrawer } from '@/components/InfoDrawer';
 import { OverrideDialog } from '@/components/OverrideDialog';
@@ -48,6 +51,7 @@ const NAV_ITEMS: NavEntry[] = [
 export function Layout({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const location = useLocation();
+  const navigate = useNavigate();
   const theme = useSettingsStore((s) => s.theme);
   const language = useSettingsStore((s) => s.language);
   const selectedDrives = useSettingsStore((s) => s.selectedDrives);
@@ -58,8 +62,11 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const drives = useScanStore((s) => s.drives);
   const summary = useScanStore((s) => s.summary);
+  const scanning = useScanStore((s) => s.scanning);
+  const loadDrives = useScanStore((s) => s.loadDrives);
   const startScan = useScanStore((s) => s.startScan);
   const startSandboxScan = useScanStore((s) => s.startSandboxScan);
+  const resetScan = useScanStore((s) => s.resetScan);
 
   const currentNav =
     NAV_ITEMS.find((n) =>
@@ -163,6 +170,39 @@ export function Layout({ children }: { children: ReactNode }) {
 
             <button
               type="button"
+              disabled={scanning}
+              onClick={() => {
+                if (summary) {
+                  void startScan(summary.mode);
+                } else {
+                  void loadDrives();
+                }
+              }}
+              title={t('app.refreshBtn')}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-border text-xs text-muted hover:text-text disabled:opacity-50 transition-colors"
+            >
+              <RefreshCw className={cn('w-3.5 h-3.5', scanning && 'animate-spin')} />
+              <span>{t('app.refreshBtn')}</span>
+            </button>
+
+            {summary ? (
+              <button
+                type="button"
+                disabled={scanning}
+                onClick={() => {
+                  resetScan();
+                  navigate('/');
+                }}
+                title={t('app.resetHomeBtn')}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-border text-xs text-muted hover:text-text disabled:opacity-50 transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{t('app.resetHomeBtn')}</span>
+              </button>
+            ) : null}
+
+            <button
+              type="button"
               onClick={toggleLanguage}
               className="px-3 py-1 rounded-full border border-border text-xs text-muted hover:text-text transition-colors"
             >
@@ -208,6 +248,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <OverrideDialog />
       <ReviewCleanPreviewModal />
       <ScanPreviewModal />
+      <ActionConfirmModal />
     </div>
   );
 }

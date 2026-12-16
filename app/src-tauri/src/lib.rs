@@ -60,6 +60,7 @@ pub fn run() {
             commands::settings::save_settings,
             commands::system::is_admin,
             commands::system::relaunch_as_admin,
+            commands::system::close_app,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SpaceWise application");
@@ -342,6 +343,13 @@ mod tests {
         assert_eq!(clean_res.cleaned_count, 1);
         assert_eq!(clean_res.skipped_count, 0);
         assert!(!std::path::Path::new(&safe_item.path).exists());
+
+        // 4. Verify live scan pruning removes cleaned item and reduces summary/groups
+        let mut cleaned_ids = std::collections::HashSet::new();
+        cleaned_ids.insert(safe_item.id);
+        let pruned = res.without_cleaned_items(&cleaned_ids);
+        assert!(pruned.summary.by_safety.safe < res.summary.by_safety.safe);
+        assert!(!pruned.items.iter().any(|i| i.id == safe_item.id));
 
         let _ = fs::remove_dir_all(&root);
     }

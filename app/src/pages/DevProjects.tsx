@@ -66,6 +66,7 @@ export function DevProjects() {
   const lang = useSettingsStore((s) => s.language);
   const sandboxMode = useSettingsStore((s) => s.sandboxMode);
   const summary = useScanStore((s) => s.summary);
+  const scanRevision = useScanStore((s) => s.scanRevision);
   const startScan = useScanStore((s) => s.startScan);
   const startSandboxScan = useScanStore((s) => s.startSandboxScan);
   const selectedItems = useSelectionStore((s) => s.selectedItems);
@@ -97,7 +98,7 @@ export function DevProjects() {
     return () => {
       cancelled = true;
     };
-  }, [summary]);
+  }, [summary, scanRevision]);
 
   if (!summary) {
     return (

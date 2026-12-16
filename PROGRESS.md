@@ -88,8 +88,15 @@
   - Re-ran full QA suite: `cargo test` (56/56 debug + 56/56 release), `cargo clippy -- -D warnings` (0 warnings), `vitest` (8/8), `tsc --noEmit` (0 errors), `eslint --max-warnings 0` (0 warnings).
   - Confirmed non-negotiable safety rules across code and tests: zero pre-selection, HardGuard blocks system roots/credentials/reparse points, `Not recommended` requires explicit override + optional zip backup, Recycle Bin default ON (`permanent_delete_safe` OFF), release build disables sandbox mode by default.
 
+- **v1.0.1 Update (Live clean pruning, Close-app actions, Dashboard UX, Midnight Aurora palette & `.exe` icon fix — done):**
+  - Fixed `app/src-tauri/build.rs` with `cargo:rerun-if-changed=icons/icon.ico` + clean resource rebuild and verified extracted `.exe` icon matches the new dark/teal emblem.
+  - Added `ScanResult::without_cleaned_items` + `execute_clean` live scan pruning and frontend `scanRevision` auto-refresh across all pages so cleaned items disappear immediately without showing stale results.
+  - Added allowlisted `close_app` command + `ActionConfirmModal` + direct `Close <App>` confirmation buttons in `ReviewCleanPreviewModal`, `GroupCard`, and `AiTools`, plus live Recycle Bin count/size readout and honest warning when `cleaned_count === 0`.
+  - Simplified `Dashboard` (removed duplicate pre-scan banner, highlighted drive selection bar with `Select all drives`), added Top Bar `Refresh` & `New scan` reset buttons, and refined the Midnight Aurora color palette + kinetic wordmark splash screen.
+  - Verified: `vitest` (8/8), `tsc --noEmit` (0), `eslint --max-warnings 0` (0), `cargo test` (57/57), `cargo clippy -- -D warnings` (0), release launch (`29.2 MB` RAM), NSIS installer `SpaceWise_1.0.1_x64-setup.exe` (`3.53 MiB`).
+
 ## Known issues / TODO
-- None — v1.0.0 complete.
+- None — v1.0.1 complete.
 
 ## Dependencies added (justified)
 - `zip = "2"` (deflate): required by `docs/02 §5 & §7` (`backup_items` zip archive before deleting `Not recommended` items).

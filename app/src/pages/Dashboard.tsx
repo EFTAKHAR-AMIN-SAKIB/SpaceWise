@@ -58,6 +58,7 @@ export function Dashboard() {
   const lang = useSettingsStore((s) => s.language);
   const selectedDrives = useSettingsStore((s) => s.selectedDrives);
   const toggleDrive = useSettingsStore((s) => s.toggleDrive);
+  const selectAllDrives = useSettingsStore((s) => s.selectAllDrives);
 
   const drives = useScanStore((s) => s.drives);
   const drivesLoading = useScanStore((s) => s.drivesLoading);
@@ -101,56 +102,51 @@ export function Dashboard() {
       </div>
 
       {!drivesLoading && drives.length > 0 ? (
-        <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-muted">{t('dashboard.selectedDrivesLabel')}</span>
+        <Card
+          className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-brand/45 shadow-lg"
+          style={{
+            background:
+              'linear-gradient(135deg, rgba(20, 241, 217, 0.10), rgba(99, 102, 241, 0.10))',
+          }}
+        >
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-base font-bold">{t('dashboard.selectedDrivesLabel')}</span>
               {selectedDrives.map((d) => (
                 <span
                   key={d}
-                  className="px-2 py-0.5 rounded-md bg-brand/15 text-brand font-semibold text-xs border border-brand/30"
+                  className="px-2.5 py-0.5 rounded-full bg-brand/20 text-brand font-bold text-xs border border-brand/45"
                 >
                   {d}
                 </span>
               ))}
+              {drives.length > 1 && selectedDrives.length < drives.length ? (
+                <button
+                  type="button"
+                  onClick={() => selectAllDrives(drives.map((d) => d.letter))}
+                  className="text-xs font-medium text-brand hover:underline ml-1"
+                >
+                  {t('dashboard.selectAllDrives')}
+                </button>
+              ) : null}
             </div>
-            <p className="text-xs text-muted mt-0.5">{t('dashboard.clickDriveHint')}</p>
+            <p className="text-xs text-muted mt-1">{t('dashboard.clickDriveHint')}</p>
+            <p className="text-xs text-text/80 mt-1">{t('app.beforeScanPromise')}</p>
           </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
-            <Button variant="primary" size="sm" onClick={() => void startScan('quick')}>
-              <Play className="w-3.5 h-3.5" />
+
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <Button variant="primary" size="lg" onClick={() => void startScan('quick')}>
+              <Play className="w-4 h-4" />
               {t('app.runQuickScan')}
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => void startScan('full')}>
+            <Button variant="secondary" size="lg" onClick={() => void startScan('full')}>
               {t('app.runFullScan')}
             </Button>
           </div>
         </Card>
       ) : null}
 
-      {!summary ? (
-        <Card
-          className="flex flex-col md:flex-row items-start md:items-center gap-6"
-          style={{
-            background:
-              'linear-gradient(135deg, rgba(45, 212, 191, 0.10), rgba(59, 130, 246, 0.08))',
-          }}
-        >
-          <div className="flex-1 min-w-0">
-            <div className="text-xl font-bold">{t('app.tagline')}</div>
-            <p className="text-sm text-muted mt-1.5">{t('app.beforeScanPromise')}</p>
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            <Button variant="primary" onClick={() => void startScan('quick')}>
-              <Play className="w-4 h-4" />
-              {t('app.runQuickScan')}
-            </Button>
-            <Button variant="secondary" onClick={() => void startScan('full')}>
-              {t('app.runFullScan')}
-            </Button>
-          </div>
-        </Card>
-      ) : (
+      {summary ? (
         <>
           <Card
             className="flex flex-col md:flex-row items-start md:items-center gap-6"
@@ -393,7 +389,7 @@ export function Dashboard() {
             </div>
           </div>
         </>
-      )}
+      ) : null}
     </div>
   );
 }

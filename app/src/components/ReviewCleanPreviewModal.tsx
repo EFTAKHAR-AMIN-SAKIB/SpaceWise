@@ -1,22 +1,34 @@
-import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Loader2,
+  Power,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import {
+  closeApp,
+  detectClosableAppFromText,
   emptyRecycleBin,
   executeClean,
+  getRecycleBinInfo,
+  isAutoClosableApp,
   isTauriRuntime,
   openRecycleBin,
   preflightClean,
 } from '@/lib/api';
 import { subscribeCleanProgress } from '@/lib/events';
-import { formatBytes } from '@/lib/format';
+import { formatBytes, formatCount } from '@/lib/format';
 import { useScanStore } from '@/stores/scanStore';
 import { computeSelectionStats, useSelectionStore } from '@/stores/selectionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { CleanProgress, CleanResult, PreflightReport } from '@/types/generated';
+import type { CleanProgress, CleanResult, PreflightReport, RecycleBinInfo } from '@/types/generated';
 
 type DialogStage = 'preflight' | 'cleaning' | 'result';
 
@@ -25,17 +37,21 @@ export function ReviewCleanPreviewModal() {
   const navigate = useNavigate();
   const open = useUiStore((s) => s.reviewDialogOpen);
   const setOpen = useUiStore((s) => s.setReviewDialogOpen);
+  const openActionConfirm = useUiStore((s) => s.openActionConfirm);
   const selectedItems = useSelectionStore((s) => s.selectedItems);
   const confirmedOverrides = useSelectionStore((s) => s.confirmedOverrides);
   const clearSelection = useSelectionStore((s) => s.clearSelection);
+  const lang = useSettingsStore((s) => s.language);
   const permanentDeleteSafe = useSettingsStore((s) => s.permanentDeleteSafe);
   const summary = useScanStore((s) => s.summary);
+  const refreshSummary = useScanStore((s) => s.refreshSummary);
 
   const [stage, setStage] = useState<DialogStage>('preflight');
   const [loadingPreflight, setLoadingPreflight] = useState(false);
   const [report, setReport] = useState<PreflightReport | null>(null);
   const [progress, setProgress] = useState<CleanProgress | null>(null);
   const [result, setResult] = useState<CleanResult | null>(null);
+  const [recycleInfo, setRecycleInfo] = useState<RecycleBinInfo | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [reviewedPersonal, setReviewedPersonal] = useState(false);
   const [confirmEmpty, setConfirmEmpty] = useState(false);
@@ -43,25 +59,15 @@ export function ReviewCleanPreviewModal() {
 
   const stats = computeSelectionStats(selectedItems, confirmedOverrides);
 
-  useEffect(() => {
-    if (!open) return;
-    setStage('preflight');
-    setReport(null);
-    setProgress(null);
-    setResult(null);
-    setErrorMsg(null);
-    setReviewedPersonal(false);
-    setConfirmEmpty(false);
-    setEmptied(false);
-
+  const runPreflight = useCallback(() => {
     if (!summary || !isTauriRuntime()) return;
-
     const itemIds = Object.keys(selectedItems).map(Number);
     const overrides = Object.keys(confirmedOverrides)
       .filter((k) => confirmedOverrides[Number(k)])
       .map(Number);
 
     setLoadingPreflight(true);
+    setErrorMsg(null);
     void preflightClean(summary.scan_id, itemIds, overrides)
       .then((rep) => {
         setReport(rep);
@@ -71,10 +77,37 @@ export function ReviewCleanPreviewModal() {
         setErrorMsg(err instanceof Error ? err.message : String(err));
         setLoadingPreflight(false);
       });
+  }, [summary, selectedItems, confirmedOverrides]);
+
+  useEffect(() => {
+    if (!open) return;
+    setStage('preflight');
+    setReport(null);
+    setProgress(null);
+    setResult(null);
+    setRecycleInfo(null);
+    setErrorMsg(null);
+    setReviewedPersonal(false);
+    setConfirmEmpty(false);
+    setEmptied(false);
+    runPreflight();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   if (!open) return null;
+
+  const confirmCloseApp = (appName: string, afterClose: () => void) => {
+    openActionConfirm({
+      title: t('reviewModal.closeAppConfirmTitle', { app: appName }),
+      description: t('reviewModal.closeAppConfirmDesc', { app: appName }),
+      detail: t('reviewModal.closeAppConfirmDetail', { app: appName }),
+      confirmLabel: t('reviewModal.closeAppBtn', { app: appName }),
+      onConfirm: async () => {
+        await closeApp(appName);
+        afterClose();
+      },
+    });
+  };
 
   const handleStartClean = async () => {
     if (!report) return;
@@ -87,7 +120,11 @@ export function ReviewCleanPreviewModal() {
       const mode = permanentDeleteSafe ? 'permanent_safe_only' : 'recycle';
       const res = await executeClean(report.plan_id, mode);
       setResult(res);
-      clearSelection();
+      if (res.cleaned_count > 0) {
+        clearSelection();
+        void refreshSummary();
+      }
+      void getRecycleBinInfo().then(setRecycleInfo).catch(() => {});
       setStage('result');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -102,6 +139,7 @@ export function ReviewCleanPreviewModal() {
       await emptyRecycleBin();
       setEmptied(true);
       setConfirmEmpty(false);
+      void getRecycleBinInfo().then(setRecycleInfo).catch(() => {});
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
     }
@@ -187,15 +225,29 @@ export function ReviewCleanPreviewModal() {
 
                 {report && report.warnings.length > 0 ? (
                   <div className="mt-3 space-y-1.5">
-                    {report.warnings.map((w, idx) => (
-                      <div
-                        key={idx}
-                        className="p-2.5 rounded-lg bg-review/10 border border-review/30 text-xs text-review flex items-start gap-2"
-                      >
-                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                        <span>{w.message}</span>
-                      </div>
-                    ))}
+                    {report.warnings.map((w, idx) => {
+                      const detectedApp =
+                        w.kind === 'running_app' ? detectClosableAppFromText(w.message) : null;
+                      return (
+                        <div
+                          key={idx}
+                          className="p-2.5 rounded-lg bg-review/10 border border-review/30 text-xs text-review flex items-center gap-2"
+                        >
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                          <span className="flex-1">{w.message}</span>
+                          {detectedApp && isAutoClosableApp(detectedApp) ? (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => confirmCloseApp(detectedApp, runPreflight)}
+                            >
+                              <Power className="w-3 h-3" />
+                              {t('reviewModal.closeAppBtn', { app: detectedApp })}
+                            </Button>
+                          ) : null}
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : null}
 
@@ -263,14 +315,20 @@ export function ReviewCleanPreviewModal() {
         ) : (
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <CheckCircle2 className="w-7 h-7 text-safe shrink-0" />
+              {result && result.cleaned_count === 0 && result.skipped_count > 0 ? (
+                <AlertTriangle className="w-7 h-7 text-review shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-7 h-7 text-safe shrink-0" />
+              )}
               <div>
                 <h2 className="text-xl font-bold">
-                  {result && result.permanent_bytes > 0 && result.recycled_bytes === 0
-                    ? t('reviewModal.resultFreed', { size: formatBytes(result.freed_bytes) })
-                    : t('reviewModal.resultMoved', {
-                        size: formatBytes(result?.freed_bytes ?? 0),
-                      })}
+                  {result && result.cleaned_count === 0 && result.skipped_count > 0
+                    ? t('reviewModal.resultNoneCleaned', { skipped: result.skipped_count })
+                    : result && result.permanent_bytes > 0 && result.recycled_bytes === 0
+                      ? t('reviewModal.resultFreed', { size: formatBytes(result.freed_bytes) })
+                      : t('reviewModal.resultMoved', {
+                          size: formatBytes(result?.freed_bytes ?? 0),
+                        })}
                 </h2>
                 <div className="text-xs text-muted">
                   {t('reviewModal.resultSubtitle', {
@@ -278,18 +336,72 @@ export function ReviewCleanPreviewModal() {
                     skipped: result?.skipped_count ?? 0,
                   })}
                 </div>
+                {recycleInfo ? (
+                  <div className="text-xs text-brand mt-0.5">
+                    {t('reviewModal.recycleBinLiveStatus', {
+                      size: formatBytes(recycleInfo.size_bytes),
+                      formattedCount: formatCount(recycleInfo.item_count, lang),
+                    })}
+                  </div>
+                ) : null}
               </div>
             </div>
 
             {result && result.outcomes.some((o) => o.status === 'skipped') ? (
-              <div className="p-3 rounded-[10px] bg-review/10 border border-review/30 text-xs space-y-1 max-h-40 overflow-y-auto">
-                {result.outcomes
-                  .filter((o) => o.status === 'skipped')
-                  .map((o) => (
-                    <div key={o.item_id} className="text-muted">
-                      <b className="text-text">{o.path}:</b> {o.reason}
+              <div className="p-3 rounded-[10px] bg-review/10 border border-review/30 text-xs space-y-2">
+                <div className="max-h-36 overflow-y-auto space-y-1">
+                  {result.outcomes
+                    .filter((o) => o.status === 'skipped')
+                    .map((o) => (
+                      <div key={o.item_id} className="text-muted">
+                        <b className="text-text">{o.path}:</b> {o.reason}
+                      </div>
+                    ))}
+                </div>
+                {(() => {
+                  const apps = Array.from(
+                    new Set(
+                      result.outcomes
+                        .filter((o) => o.status === 'skipped')
+                        .map((o) =>
+                          detectClosableAppFromText(`${o.path} ${o.reason ?? ''}`)
+                        )
+                        .filter((a): a is string => Boolean(a && isAutoClosableApp(a)))
+                    )
+                  );
+                  if (apps.length === 0) return null;
+                  return (
+                    <div className="flex flex-wrap gap-2 pt-1 border-t border-review/20">
+                      {apps.map((appName) => (
+                        <Button
+                          key={appName}
+                          size="sm"
+                          variant="secondary"
+                          onClick={() =>
+                            confirmCloseApp(appName, () => {
+                              setStage('preflight');
+                              runPreflight();
+                            })
+                          }
+                        >
+                          <Power className="w-3 h-3" />
+                          {t('reviewModal.closeAppBtn', { app: appName })}
+                        </Button>
+                      ))}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setStage('preflight');
+                          runPreflight();
+                        }}
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        {t('reviewModal.retryPreflight')}
+                      </Button>
                     </div>
-                  ))}
+                  );
+                })()}
               </div>
             ) : null}
 

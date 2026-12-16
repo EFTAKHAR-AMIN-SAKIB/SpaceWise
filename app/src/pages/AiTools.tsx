@@ -1,4 +1,4 @@
-import { AlertTriangle, Cpu, Play, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Cpu, Play, Power, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/EmptyState';
@@ -6,7 +6,7 @@ import { SafetyBadge } from '@/components/SafetyBadge';
 import { SizeText } from '@/components/SizeText';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { getAiTools } from '@/lib/api';
+import { closeApp, getAiTools, isAutoClosableApp } from '@/lib/api';
 import { useScanStore } from '@/stores/scanStore';
 import { useSelectionStore } from '@/stores/selectionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -17,10 +17,12 @@ export function AiTools() {
   const { t } = useTranslation();
   const sandboxMode = useSettingsStore((s) => s.sandboxMode);
   const summary = useScanStore((s) => s.summary);
+  const scanRevision = useScanStore((s) => s.scanRevision);
   const startScan = useScanStore((s) => s.startScan);
   const startSandboxScan = useScanStore((s) => s.startSandboxScan);
   const selectItems = useSelectionStore((s) => s.selectItems);
   const openOverride = useUiStore((s) => s.openOverride);
+  const openActionConfirm = useUiStore((s) => s.openActionConfirm);
 
   const [tools, setTools] = useState<AiToolSummary[]>([]);
   const [loading, setLoading] = useState(false);
@@ -41,7 +43,7 @@ export function AiTools() {
       return;
     }
     void fetchTools(summary.scan_id);
-  }, [summary]);
+  }, [summary, scanRevision]);
 
   if (!summary) {
     return (
@@ -131,16 +133,38 @@ export function AiTools() {
           className="flex items-center gap-2.5 px-4 py-3 rounded-[10px] bg-review/10 border border-review/35 text-[13px]"
         >
           <AlertTriangle className="w-4 h-4 text-review shrink-0" />
-          <span>{t('aiTools.runningBanner', { app: rt.name })}</span>
-          <Button
-            size="sm"
-            className="ml-auto"
-            disabled={loading}
-            onClick={() => void fetchTools(summary.scan_id)}
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            {t('aiTools.recheck')}
-          </Button>
+          <span className="flex-1">{t('aiTools.runningBanner', { app: rt.name })}</span>
+          <div className="flex items-center gap-2 ml-auto">
+            {isAutoClosableApp(rt.name) ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  openActionConfirm({
+                    title: t('reviewModal.closeAppConfirmTitle', { app: rt.name }),
+                    description: t('reviewModal.closeAppConfirmDesc', { app: rt.name }),
+                    detail: t('reviewModal.closeAppConfirmDetail', { app: rt.name }),
+                    confirmLabel: t('reviewModal.closeAppBtn', { app: rt.name }),
+                    onConfirm: async () => {
+                      await closeApp(rt.name);
+                      await fetchTools(summary.scan_id);
+                    },
+                  })
+                }
+              >
+                <Power className="w-3.5 h-3.5" />
+                {t('reviewModal.closeAppBtn', { app: rt.name })}
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              disabled={loading}
+              onClick={() => void fetchTools(summary.scan_id)}
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              {t('aiTools.recheck')}
+            </Button>
+          </div>
         </div>
       ))}
 

@@ -1,11 +1,11 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
 
 use crate::models::{
-    Category, Item, ItemFlags, ItemsFilter, ItemsPage, Project, RuleGroup, Safety, ScanSummary,
-    TreeNodeDto,
+    Category, CategoryBreakdown, Item, ItemFlags, ItemsFilter, ItemsPage, Project, RuleGroup,
+    Safety, SafetyBreakdown, ScanSummary, TreeNodeDto,
 };
 
 #[derive(Debug, Clone)]
@@ -167,5 +167,165 @@ impl ScanResult {
             .iter()
             .find(|n| n.id == item_id)
             .map(|n| PathBuf::from(&n.path))
+    }
+
+    /// Returns a cloned `ScanResult` with cleaned items/subtrees removed and totals recalculated.
+    pub fn without_cleaned_items(&self, cleaned_ids: &HashSet<u64>) -> ScanResult {
+        let mut cleaned_prefixes: Vec<String> = Vec::new();
+        for &id in cleaned_ids {
+            if let Some(p) = self.resolve_item_path(id) {
+                let low = p.to_string_lossy().to_lowercase();
+                if !low.is_empty() {
+                    cleaned_prefixes.push(format!("{low}\\"));
+                }
+            }
+        }
+
+        let is_removed = |id: u64, path: &str| -> bool {
+            if cleaned_ids.contains(&id) {
+                return true;
+            }
+            if cleaned_prefixes.is_empty() {
+                return false;
+            }
+            let low = path.to_lowercase();
+            cleaned_prefixes.iter().any(|pref| low.starts_with(pref))
+        };
+
+        let items: Vec<Item> = self
+            .items
+            .iter()
+            .filter(|it| !is_removed(it.id, &it.path))
+            .cloned()
+            .collect();
+
+        let mut items_by_id = HashMap::with_capacity(items.len());
+        let mut by_safety = SafetyBreakdown {
+            safe: 0,
+            rebuildable: 0,
+            review: 0,
+            not_recommended: 0,
+            locked: 0,
+        };
+        let mut cat_map: HashMap<Category, (u64, u64)> = HashMap::new();
+        let mut rule_totals: HashMap<String, (u64, u64)> = HashMap::new();
+        let mut large_files_count: u64 = 0;
+        let mut large_files_bytes: u64 = 0;
+        let mut total_bytes: u64 = 0;
+        let mut total_on_disk: u64 = 0;
+
+        for (idx, it) in items.iter().enumerate() {
+            items_by_id.insert(it.id, idx);
+            total_bytes = total_bytes.saturating_add(it.size);
+            total_on_disk = total_on_disk.saturating_add(it.size_on_disk);
+            match it.safety {
+                Safety::Safe => by_safety.safe = by_safety.safe.saturating_add(it.size_on_disk),
+                Safety::Rebuildable => {
+                    by_safety.rebuildable = by_safety.rebuildable.saturating_add(it.size_on_disk);
+                }
+                Safety::Review => by_safety.review = by_safety.review.saturating_add(it.size_on_disk),
+                Safety::NotRecommended => {
+                    by_safety.not_recommended =
+                        by_safety.not_recommended.saturating_add(it.size_on_disk);
+                }
+                Safety::Locked => by_safety.locked = by_safety.locked.saturating_add(it.size_on_disk),
+            }
+            let entry = cat_map.entry(it.category).or_insert((0, 0));
+            entry.0 = entry.0.saturating_add(it.size_on_disk);
+            entry.1 = entry.1.saturating_add(1);
+            if let Some(ref rid) = it.rule_id {
+                let re = rule_totals.entry(rid.clone()).or_insert((0, 0));
+                re.0 = re.0.saturating_add(it.size_on_disk);
+                re.1 = re.1.saturating_add(1);
+            }
+            if !it.is_dir && it.size_on_disk >= 500 * 1024 * 1024 {
+                large_files_count += 1;
+                large_files_bytes = large_files_bytes.saturating_add(it.size_on_disk);
+            }
+        }
+
+        let mut rule_groups: Vec<RuleGroup> = self
+            .rule_groups
+            .iter()
+            .filter_map(|g| {
+                let &(bytes, cnt) = rule_totals.get(&g.rule_id)?;
+                if cnt == 0 {
+                    return None;
+                }
+                let mut cloned = g.clone();
+                cloned.total_on_disk = bytes;
+                cloned.item_count = cnt;
+                Some(cloned)
+            })
+            .collect();
+        rule_groups.sort_by_key(|g| std::cmp::Reverse(g.total_on_disk));
+
+        let mut by_category: Vec<CategoryBreakdown> = cat_map
+            .into_iter()
+            .map(|(category, (bytes, count))| CategoryBreakdown {
+                category,
+                bytes,
+                count,
+            })
+            .collect();
+        by_category.sort_by_key(|c| std::cmp::Reverse(c.bytes));
+
+        let mut removed_node_indices: HashSet<usize> = HashSet::new();
+        for (idx, n) in self.nodes.iter().enumerate() {
+            if is_removed(n.id, &n.path) {
+                removed_node_indices.insert(idx);
+            }
+        }
+        let mut nodes = self.nodes.clone();
+        for (idx, n) in nodes.iter_mut().enumerate() {
+            if removed_node_indices.contains(&idx) {
+                n.size = 0;
+                n.size_on_disk = 0;
+                n.children.clear();
+            } else {
+                n.children.retain(|c| !removed_node_indices.contains(c));
+            }
+        }
+
+        let mut summary = self.summary.clone();
+        summary.total_bytes = total_bytes;
+        summary.total_on_disk = total_on_disk;
+        summary.total_files = items.iter().filter(|i| !i.is_dir).count() as u64;
+        summary.reclaimable_bytes = by_safety.safe.saturating_add(by_safety.rebuildable);
+        summary.by_safety = by_safety;
+        summary.by_category = by_category;
+        summary.large_files_count = large_files_count;
+        summary.large_files_bytes = large_files_bytes;
+        summary
+            .top_folders
+            .retain(|tf| !is_removed(tf.node_id, &tf.path));
+
+        let projects_vec = self
+            .projects
+            .lock()
+            .map(|p| {
+                p.iter()
+                    .map(|proj| {
+                        let mut cp = proj.clone();
+                        cp.artifacts.retain(|a| !is_removed(a.item_id, &a.path));
+                        cp.rebuildable = cp.artifacts.iter().map(|a| a.size_on_disk).sum();
+                        cp
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        ScanResult {
+            summary,
+            nodes,
+            root_ids: self.root_ids.clone(),
+            items,
+            items_by_id,
+            rule_groups,
+            projects: Mutex::new(projects_vec),
+            git_checked: AtomicBool::new(
+                self.git_checked.load(std::sync::atomic::Ordering::Relaxed),
+            ),
+        }
     }
 }

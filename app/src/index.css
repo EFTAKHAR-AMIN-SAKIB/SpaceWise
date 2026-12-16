@@ -4,34 +4,34 @@
 
 :root,
 .dark {
-  --bg: #0b0f17;
-  --surface: #121826;
-  --surface-2: #1a2233;
-  --border: #263042;
-  --text: #e6eaf2;
-  --muted: #8a94a7;
-  --brand: #2dd4bf;
-  --brand-fg: #06201c;
+  --bg: #070b14;
+  --surface: #0f1624;
+  --surface-2: #172033;
+  --border: #243047;
+  --text: #eef2ff;
+  --muted: #94a3b8;
+  --brand: #14f1d9;
+  --brand-fg: #041d1a;
   --safe: #22c55e;
-  --rebuildable: #3b82f6;
+  --rebuildable: #38bdf8;
   --review: #f59e0b;
-  --notrec: #ef4444;
+  --notrec: #fb7185;
   --locked: #64748b;
 }
 
 .light {
-  --bg: #f6f7fb;
+  --bg: #f5f7fc;
   --surface: #ffffff;
-  --surface-2: #f0f2f7;
-  --border: #e3e7ef;
-  --text: #101828;
-  --muted: #667085;
+  --surface-2: #edf1f8;
+  --border: #dce3f0;
+  --text: #0f172a;
+  --muted: #475569;
   --brand: #0d9488;
   --brand-fg: #ffffff;
   --safe: #16a34a;
-  --rebuildable: #2563eb;
+  --rebuildable: #0284c7;
   --review: #d97706;
-  --notrec: #dc2626;
+  --notrec: #e11d48;
   --locked: #475569;
 }
 
@@ -102,6 +102,40 @@
   }
   to {
     width: 100%;
+  }
+}
+
+@keyframes spacewise-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.95);
+    letter-spacing: 0.08em;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    letter-spacing: -0.03em;
+  }
+}
+
+@keyframes spacewise-tagline-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spacewise-orb {
+  0%,
+  100% {
+    transform: scale(0.96) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.06) rotate(8deg);
   }
 }
 

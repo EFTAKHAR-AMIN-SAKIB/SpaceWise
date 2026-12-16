@@ -22,6 +22,7 @@ interface SettingsState {
   setLanguage: (lang: Language) => void;
   toggleLanguage: () => void;
   toggleDrive: (letter: string) => void;
+  selectAllDrives: (letters: string[]) => void;
   setPermanentDeleteSafe: (val: boolean) => void;
   setLargeFileMinMb: (mb: number) => void;
   setOldFileDays: (days: number) => void;
@@ -60,7 +61,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   oldFileDays: 365,
   excludedFolders: [],
   sandboxMode: true,
-  appVersion: '1.0.0',
+  appVersion: '1.0.1',
   isAdmin: false,
 
   setTheme: (theme) => {
@@ -97,6 +98,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     } else {
       set({ selectedDrives: [...current, letter] });
     }
+  },
+
+  selectAllDrives: (letters) => {
+    if (letters.length === 0) return;
+    set({ selectedDrives: letters });
   },
 
   setPermanentDeleteSafe: (permanentDeleteSafe) => {

@@ -20,6 +20,7 @@ type ExplorerSort = 'size_desc' | 'name_asc' | 'modified_desc';
 export function Explorer() {
   const { t } = useTranslation();
   const summary = useScanStore((s) => s.summary);
+  const scanRevision = useScanStore((s) => s.scanRevision);
   const startScan = useScanStore((s) => s.startScan);
   const selectedItems = useSelectionStore((s) => s.selectedItems);
   const confirmedOverrides = useSelectionStore((s) => s.confirmedOverrides);
@@ -58,7 +59,7 @@ export function Explorer() {
     return () => {
       cancelled = true;
     };
-  }, [summary, currentNodeId]);
+  }, [summary, scanRevision, currentNodeId]);
 
   const sortedChildren = useMemo(() => {
     const copy = [...children];
