@@ -1,7 +1,10 @@
+use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+use sysinfo::{ProcessesToUpdate, System};
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_SUCCESS};
@@ -192,6 +195,33 @@ pub fn resolve_known_folder(name: &str) -> Option<PathBuf> {
             .ok()
             .map(|p| PathBuf::from(p).join(name))
     })
+}
+
+pub fn get_running_process_names() -> HashSet<String> {
+    let mut sys = System::new();
+    sys.refresh_processes(ProcessesToUpdate::All, false);
+    let mut names = HashSet::new();
+    for proc_info in sys.processes().values() {
+        let raw = proc_info.name().to_string_lossy().to_lowercase();
+        if raw.is_empty() {
+            continue;
+        }
+        names.insert(raw.clone());
+        let stripped = raw.strip_suffix(".exe").unwrap_or(&raw).to_string();
+        names.insert(stripped.clone());
+        names.insert(format!("{stripped}.exe"));
+    }
+    names
+}
+
+pub fn find_running_app(candidates: &[&str], running: &HashSet<String>) -> Option<String> {
+    for &cand in candidates {
+        let lower = cand.to_lowercase();
+        if running.contains(&lower) {
+            return Some(cand.to_string());
+        }
+    }
+    None
 }
 
 pub fn open_path_in_explorer(path: &Path) -> Result<(), AppError> {

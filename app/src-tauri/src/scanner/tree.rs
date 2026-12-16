@@ -1,8 +1,10 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
+use std::sync::Mutex;
 
 use crate::models::{
-    Category, Item, ItemFlags, ItemsFilter, ItemsPage, RuleGroup, Safety, ScanSummary,
+    Category, Item, ItemFlags, ItemsFilter, ItemsPage, Project, RuleGroup, Safety, ScanSummary,
     TreeNodeDto,
 };
 
@@ -32,6 +34,8 @@ pub struct ScanResult {
     pub items: Vec<Item>,
     pub items_by_id: HashMap<u64, usize>,
     pub rule_groups: Vec<RuleGroup>,
+    pub projects: Mutex<Vec<Project>>,
+    pub git_checked: AtomicBool,
 }
 
 impl ScanResult {

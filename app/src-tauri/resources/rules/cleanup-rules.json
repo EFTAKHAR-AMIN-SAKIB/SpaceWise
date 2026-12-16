@@ -1,1520 +1,1666 @@
 {
-  "schema_version": 1,
-  "note": "Seed rules for SpaceWise. Copy to app/src-tauri/resources/rules/cleanup-rules.json. Verify paths on the real machine (Phase 3/6). Levels: safe | rebuildable | review | not_recommended. 'locked' is never set here â€” only guard.rs locks system paths. Nothing is pre-selected; not_recommended items need the user's override confirmation.",
-  "rules": [
-    {
-      "id": "win.user_temp",
-      "title": "Windows temporary files (your account)",
-      "category": "system_junk",
-      "safety": "safe",
-      "match": {
-        "paths": [
-          "%TEMP%"
-        ],
-        "min_age_days": 1
-      },
-      "target": "contents",
-      "why": "Programs put short-lived working files here and usually forget to remove them.",
-      "impact": "Nothing noticeable. Files in use right now are skipped automatically.",
-      "undo": "Nothing to undo â€” programs recreate what they need.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "win.system_temp",
-      "title": "Windows temporary files (system)",
-      "category": "system_junk",
-      "safety": "safe",
-      "match": {
-        "paths": [
-          "%WINDIR%\\Temp"
-        ],
-        "min_age_days": 1
-      },
-      "target": "contents",
-      "why": "Temporary files left by Windows installers and services.",
-      "impact": "Nothing noticeable.",
-      "undo": "Nothing to undo.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": true,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "win.thumbnail_cache",
-      "title": "Thumbnail & icon cache",
-      "category": "system_junk",
-      "safety": "safe",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer"
-        ],
-        "file_globs": [
-          "thumbcache_*.db",
-          "iconcache_*.db"
-        ]
-      },
-      "target": "self",
-      "why": "Small preview pictures File Explorer saved so folders open faster.",
-      "impact": "Picture folders may show thumbnails a bit slower the first time.",
-      "undo": "Rebuilt automatically. Files locked by Explorer are skipped.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "win.crash_dumps_user",
-      "title": "App crash dumps",
-      "category": "system_junk",
-      "safety": "safe",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\CrashDumps"
-        ]
-      },
-      "target": "contents",
-      "why": "Memory snapshots saved when an app crashed, only useful to developers debugging that crash.",
-      "impact": "None.",
-      "undo": "Not needed.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "win.crash_dumps_system",
-      "title": "Windows crash dumps",
-      "category": "system_junk",
-      "safety": "safe",
-      "match": {
-        "paths": [
-          "%WINDIR%\\Minidump",
-          "%WINDIR%\\MEMORY.DMP"
-        ]
-      },
-      "target": "self",
-      "why": "Memory snapshots from past blue-screen crashes.",
-      "impact": "You lose the data a technician could use to diagnose old crashes.",
-      "undo": "Not needed.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": true,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "win.error_reports",
-      "title": "Windows error reports",
-      "category": "system_junk",
-      "safety": "safe",
-      "match": {
-        "paths": [
-          "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportArchive",
-          "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportQueue",
-          "%LOCALAPPDATA%\\Microsoft\\Windows\\WER"
-        ]
-      },
-      "target": "contents",
-      "why": "Old problem reports that Windows already sent or no longer needs.",
-      "impact": "None.",
-      "undo": "Not needed.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": true,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "win.delivery_optimization",
-      "title": "Delivery Optimization cache",
-      "category": "system_junk",
-      "safety": "safe",
-      "match": {
-        "paths": [
-          "%WINDIR%\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache"
-        ]
-      },
-      "target": "contents",
-      "why": "Copies of Windows updates kept to share with other PCs.",
-      "impact": "None for you.",
-      "undo": "Not needed.",
-      "close_apps": [],
-      "command": "cleanmgr",
-      "action": "open_tool",
-      "requires_admin": true,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "win.update_downloads",
-      "title": "Windows Update download files",
-      "category": "system_junk",
-      "safety": "review",
-      "match": {
-        "paths": [
-          "%WINDIR%\\SoftwareDistribution\\Download"
-        ]
-      },
-      "target": "contents",
-      "why": "Update packages Windows already downloaded. Windows manages this itself.",
-      "impact": "Usually none, but deleting during an update can cause the update to fail.",
-      "undo": "Windows re-downloads what it needs.",
-      "close_apps": [],
-      "command": "cleanmgr",
-      "action": "open_tool",
-      "requires_admin": true,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "win.recycle_bin",
-      "title": "Recycle Bin",
-      "category": "system_junk",
-      "safety": "review",
-      "match": {
-        "special": "recycle_bin"
-      },
-      "target": "self",
-      "why": "Files you deleted earlier are still kept here and still use space.",
-      "impact": "Emptying it deletes them permanently.",
-      "undo": "Cannot be undone after emptying.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "win.windows_old",
-      "title": "Previous Windows installation (Windows.old)",
-      "category": "system_junk",
-      "safety": "review",
-      "match": {
-        "paths": [
-          "%SYSTEMDRIVE%\\Windows.old"
-        ]
-      },
-      "target": "self",
-      "why": "A backup of your previous Windows version after an upgrade.",
-      "impact": "You can no longer roll back to the previous Windows version.",
-      "undo": "Cannot be undone.",
-      "close_apps": [],
-      "command": "cleanmgr",
-      "action": "open_tool",
-      "requires_admin": true,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "browser.chrome_cache",
-      "title": "Google Chrome cache",
-      "category": "browser_cache",
-      "safety": "safe",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Cache",
-          "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Code Cache",
-          "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\GPUCache",
-          "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Service Worker\\CacheStorage",
-          "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Service Worker\\ScriptCache",
-          "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\ShaderCache",
-          "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\GrShaderCache",
-          "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\GraphiteDawnCache"
-        ]
-      },
-      "target": "self",
-      "why": "Temporary copies of websites the browser saved to load pages faster.",
-      "impact": "Some sites load slightly slower the first time. You stay logged in; passwords and bookmarks are untouched.",
-      "undo": "Nothing to undo â€” the browser rebuilds it.",
-      "close_apps": [
-        "chrome.exe"
-      ],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "browser.edge_cache",
-      "title": "Microsoft Edge cache",
-      "category": "browser_cache",
-      "safety": "safe",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Cache",
-          "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Code Cache",
-          "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\GPUCache",
-          "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Service Worker\\CacheStorage",
-          "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Service Worker\\ScriptCache",
-          "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\ShaderCache",
-          "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\GrShaderCache",
-          "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\GraphiteDawnCache"
-        ]
-      },
-      "target": "self",
-      "why": "Temporary copies of websites the browser saved to load pages faster.",
-      "impact": "Some sites load slightly slower the first time. You stay logged in; passwords and bookmarks are untouched.",
-      "undo": "Nothing to undo â€” the browser rebuilds it.",
-      "close_apps": [
-        "msedge.exe"
-      ],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "browser.brave_cache",
-      "title": "Brave cache",
-      "category": "browser_cache",
-      "safety": "safe",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Cache",
-          "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Code Cache",
-          "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\GPUCache",
-          "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Service Worker\\CacheStorage",
-          "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Service Worker\\ScriptCache",
-          "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\ShaderCache",
-          "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\GrShaderCache",
-          "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\GraphiteDawnCache"
-        ]
-      },
-      "target": "self",
-      "why": "Temporary copies of websites the browser saved to load pages faster.",
-      "impact": "Some sites load slightly slower the first time. You stay logged in; passwords and bookmarks are untouched.",
-      "undo": "Nothing to undo â€” the browser rebuilds it.",
-      "close_apps": [
-        "brave.exe"
-      ],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "browser.firefox_cache",
-      "title": "Firefox cache",
-      "category": "browser_cache",
-      "safety": "safe",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\cache2"
-        ]
-      },
-      "target": "self",
-      "why": "Temporary copies of websites Firefox saved.",
-      "impact": "Pages may load slightly slower once.",
-      "undo": "Rebuilt automatically.",
-      "close_apps": [
-        "firefox.exe"
-      ],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "browser.profiles",
-      "title": "Browser profiles (logins, history, bookmarks)",
-      "category": "browser_cache",
-      "safety": "not_recommended",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\Google\\Chrome\\User Data",
-          "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data",
-          "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data",
-          "%APPDATA%\\Mozilla\\Firefox\\Profiles"
-        ]
-      },
-      "target": "self",
-      "why": "Your saved passwords, cookies, history, bookmarks and extensions.",
-      "impact": "You would be logged out everywhere and lose bookmarks and saved passwords.",
-      "undo": "Cannot be undone.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "app.electron_caches",
-      "title": "App caches (VS Code, Discord, Slack, Teams, Antigravity, Cursor, Claudeâ€¦)",
-      "category": "app_cache",
-      "safety": "safe",
-      "match": {
-        "paths": [
-          "%APPDATA%\\*\\Cache",
-          "%APPDATA%\\*\\Code Cache",
-          "%APPDATA%\\*\\GPUCache",
-          "%APPDATA%\\*\\DawnCache",
-          "%APPDATA%\\*\\DawnGraphiteCache",
-          "%APPDATA%\\*\\DawnWebGPUCache",
-          "%APPDATA%\\*\\CachedData",
-          "%APPDATA%\\*\\CachedExtensionVSIXs",
-          "%APPDATA%\\*\\CachedProfilesData",
-          "%APPDATA%\\*\\Crashpad\\reports",
-          "%APPDATA%\\*\\logs",
-          "%APPDATA%\\*\\Service Worker\\CacheStorage",
-          "%APPDATA%\\*\\Service Worker\\ScriptCache"
-        ]
-      },
-      "target": "self",
-      "why": "Temporary files that desktop apps built on web technology keep to start faster.",
-      "impact": "The app may start a little slower once. Your settings, logins and chat history are not here.",
-      "undo": "Rebuilt automatically when the app starts.",
-      "close_apps": [
-        "<detect-from-app-folder>"
-      ],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "ai.antigravity_history",
-      "title": "Antigravity chat history, plans & agent memory",
-      "category": "ai_tools",
-      "safety": "not_recommended",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.gemini\\antigravity\\conversations",
-          "%USERPROFILE%\\.gemini\\antigravity\\brain",
-          "%USERPROFILE%\\.gemini\\antigravity\\knowledge",
-          "%USERPROFILE%\\.gemini\\antigravity-ide\\conversations",
-          "%USERPROFILE%\\.gemini\\antigravity-ide\\brain",
-          "%USERPROFILE%\\.gemini\\antigravity-ide\\knowledge",
-          "%USERPROFILE%\\.gemini\\antigravity\\mcp_config.json"
-        ]
-      },
-      "target": "self",
-      "why": "Your Antigravity conversations, task plans, walkthroughs and agent memory. They are stored only on this PC.",
-      "impact": "All past Antigravity conversations and their context would be lost permanently. Your project code itself is not here.",
-      "undo": "Cannot be undone â€” not stored in the cloud.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "ai.antigravity_backup",
-      "title": "Antigravity migration backup",
-      "category": "ai_tools",
-      "safety": "review",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.gemini\\antigravity-backup"
-        ]
-      },
-      "target": "self",
-      "why": "A snapshot Antigravity created when it upgraded. It may hold the only complete copy of older conversations.",
-      "impact": "Older chat history might be lost if the live folder is incomplete.",
-      "undo": "Cannot be undone. Check your history in Antigravity first.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "ai.antigravity_app_state",
-      "title": "Antigravity settings & workspace state",
-      "category": "ai_tools",
-      "safety": "not_recommended",
-      "match": {
-        "paths": [
-          "%APPDATA%\\Antigravity\\User",
-          "%APPDATA%\\Antigravity IDE\\User",
-          "%USERPROFILE%\\.antigravity\\extensions"
-        ]
-      },
-      "target": "self",
-      "why": "Antigravity's settings, extensions and the index that lists your conversations per workspace.",
-      "impact": "Antigravity may lose settings, extensions, or stop showing your chat history.",
-      "undo": "Reinstall/reconfigure needed.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "ai.claude_code_config",
-      "title": "Claude Code settings, skills, agents & login",
-      "category": "ai_tools",
-      "safety": "not_recommended",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.claude\\settings.json",
-          "%USERPROFILE%\\.claude\\settings.local.json",
-          "%USERPROFILE%\\.claude\\CLAUDE.md",
-          "%USERPROFILE%\\.claude\\agents",
-          "%USERPROFILE%\\.claude\\commands",
-          "%USERPROFILE%\\.claude\\skills",
-          "%USERPROFILE%\\.claude\\plugins",
-          "%USERPROFILE%\\.claude\\hooks",
-          "%USERPROFILE%\\.claude.json"
-        ]
-      },
-      "target": "self",
-      "why": "Your Claude Code configuration, custom skills/agents/commands and account state.",
-      "impact": "Claude Code would forget your setup and custom tools; you may need to log in again.",
-      "undo": "Cannot be undone.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "ai.claude_code_sessions",
-      "title": "Claude Code past session transcripts",
-      "category": "ai_tools",
-      "safety": "review",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.claude\\projects"
-        ]
-      },
-      "target": "self",
-      "why": "Saved transcripts of past Claude Code sessions (used to resume old conversations).",
-      "impact": "You can't resume those old sessions. Your code is not affected.",
-      "undo": "Cannot be undone.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "ai.cursor_config",
-      "title": "Cursor settings & extensions",
-      "category": "ai_tools",
-      "safety": "not_recommended",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.cursor",
-          "%APPDATA%\\Cursor\\User"
-        ]
-      },
-      "target": "self",
-      "why": "Cursor's settings, extensions, MCP config and chat/workspace state.",
-      "impact": "Cursor would lose setup and history.",
-      "undo": "Cannot be undone.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "ai.vscode_config",
-      "title": "VS Code settings & extensions",
-      "category": "ai_tools",
-      "safety": "not_recommended",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.vscode\\extensions",
-          "%APPDATA%\\Code\\User"
-        ]
-      },
-      "target": "self",
-      "why": "VS Code settings, extensions and per-workspace state (some AI extensions keep chat history here).",
-      "impact": "VS Code would lose setup and extension data.",
-      "undo": "Reinstall extensions / reconfigure.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "ai.windsurf_config",
-      "title": "Windsurf / Codeium settings",
-      "category": "ai_tools",
-      "safety": "not_recommended",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.codeium",
-          "%APPDATA%\\Windsurf\\User"
-        ]
-      },
-      "target": "self",
-      "why": "Windsurf/Codeium settings and agent data.",
-      "impact": "Windsurf would lose setup and history.",
-      "undo": "Cannot be undone.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "ai.gemini_cli_config",
-      "title": "Gemini CLI settings & login",
-      "category": "ai_tools",
-      "safety": "not_recommended",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.gemini\\settings.json",
-          "%USERPROFILE%\\.gemini\\GEMINI.md",
-          "%USERPROFILE%\\.gemini\\oauth_creds.json"
-        ]
-      },
-      "target": "self",
-      "why": "Gemini CLI configuration and login.",
-      "impact": "You'd need to set up and log in again.",
-      "undo": "Cannot be undone.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "ai.codex_config",
-      "title": "Codex CLI settings & login",
-      "category": "ai_tools",
-      "safety": "not_recommended",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.codex\\config.toml",
-          "%USERPROFILE%\\.codex\\auth.json"
-        ]
-      },
-      "target": "self",
-      "why": "Codex CLI configuration and login.",
-      "impact": "You'd need to log in again.",
-      "undo": "Cannot be undone.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "ai.codex_sessions",
-      "title": "Codex CLI past sessions",
-      "category": "ai_tools",
-      "safety": "review",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.codex\\sessions"
-        ]
-      },
-      "target": "self",
-      "why": "Saved transcripts of past Codex sessions.",
-      "impact": "Old sessions can't be resumed.",
-      "undo": "Cannot be undone.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "ai.ollama_models",
-      "title": "Ollama AI models",
-      "category": "ai_tools",
-      "safety": "review",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.ollama\\models"
-        ]
-      },
-      "target": "self",
-      "why": "Local AI models you downloaded with Ollama. Usually several GB each.",
-      "impact": "Those models stop working until you download them again.",
-      "undo": "Run `ollama pull <model>` to download again.",
-      "close_apps": [],
-      "command": "ollama rm <model>",
-      "action": "command_only",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "ai.lmstudio_models",
-      "title": "LM Studio AI models",
-      "category": "ai_tools",
-      "safety": "review",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.lmstudio\\models",
-          "%USERPROFILE%\\.cache\\lm-studio\\models"
-        ]
-      },
-      "target": "self",
-      "why": "Local AI models downloaded in LM Studio.",
-      "impact": "Those models must be downloaded again.",
-      "undo": "Re-download in LM Studio.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "ai.huggingface_cache",
-      "title": "Hugging Face model cache",
-      "category": "ai_tools",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.cache\\huggingface\\hub"
-        ]
-      },
-      "target": "self",
-      "why": "Models and datasets downloaded by Python AI libraries.",
-      "impact": "The next run re-downloads what it needs (can be large).",
-      "undo": "Downloads again automatically.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.npm_cache",
-      "title": "npm cache",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\npm-cache\\_cacache"
-        ]
-      },
-      "target": "self",
-      "why": "Copies of npm packages kept to speed up future installs.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": "npm cache clean --force",
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.yarn_cache",
-      "title": "Yarn cache",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\Yarn\\Cache"
-        ]
-      },
-      "target": "self",
-      "why": "Copies of Yarn packages kept to speed up installs.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": "yarn cache clean",
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.pnpm_store",
-      "title": "pnpm store",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\pnpm\\store"
-        ]
-      },
-      "target": "self",
-      "why": "Shared package store used by pnpm projects. Deleting it directly frees little because projects link to it â€” use prune.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": "pnpm store prune",
-      "action": "command_only",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.pip_cache",
-      "title": "pip cache",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\pip\\Cache"
-        ]
-      },
-      "target": "self",
-      "why": "Copies of Python packages kept by pip.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": "pip cache purge",
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.uv_cache",
-      "title": "uv cache",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\uv\\cache"
-        ]
-      },
-      "target": "self",
-      "why": "Copies of Python packages kept by uv.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": "uv cache clean",
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.cargo_registry",
-      "title": "Rust (Cargo) download cache",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.cargo\\registry\\cache",
-          "%USERPROFILE%\\.cargo\\registry\\src",
-          "%USERPROFILE%\\.cargo\\git\\checkouts"
-        ]
-      },
-      "target": "self",
-      "why": "Downloaded Rust crates kept by Cargo.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.gradle_cache",
-      "title": "Gradle cache",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.gradle\\caches"
-        ]
-      },
-      "target": "self",
-      "why": "Downloaded Java/Android build dependencies.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.maven_repo",
-      "title": "Maven repository",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.m2\\repository"
-        ]
-      },
-      "target": "self",
-      "why": "Downloaded Java libraries kept by Maven.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.nuget_cache",
-      "title": "NuGet cache",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.nuget\\packages",
-          "%LOCALAPPDATA%\\NuGet\\v3-cache"
-        ]
-      },
-      "target": "self",
-      "why": "Downloaded .NET packages.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": "dotnet nuget locals all --clear",
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.go_cache",
-      "title": "Go build & module cache",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\go-build",
-          "%USERPROFILE%\\go\\pkg\\mod"
-        ]
-      },
-      "target": "self",
-      "why": "Go build cache and downloaded modules.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": "go clean -cache -modcache",
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.playwright",
-      "title": "Playwright browsers",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\ms-playwright"
-        ]
-      },
-      "target": "self",
-      "why": "Browsers downloaded for automated testing.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": "npx playwright install",
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.puppeteer",
-      "title": "Puppeteer browsers",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.cache\\puppeteer"
-        ]
-      },
-      "target": "self",
-      "why": "Chrome copies downloaded by Puppeteer.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.electron_cache",
-      "title": "Electron build cache",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\electron\\Cache",
-          "%LOCALAPPDATA%\\electron-builder\\Cache"
-        ]
-      },
-      "target": "self",
-      "why": "Electron binaries downloaded during builds.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.bun_cache",
-      "title": "Bun cache",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.bun\\install\\cache"
-        ]
-      },
-      "target": "self",
-      "why": "Copies of packages kept by Bun.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": "bun pm cache rm",
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.pub_cache",
-      "title": "Dart/Flutter pub cache",
-      "category": "dev_cache",
-      "safety": "rebuildable",
-      "match": {
-        "paths": [
-          "%LOCALAPPDATA%\\Pub\\Cache"
-        ]
-      },
-      "target": "self",
-      "why": "Downloaded Dart/Flutter packages.",
-      "impact": "The next install/build may take longer because packages download again. Your projects keep working.",
-      "undo": "Packages are downloaded again automatically when needed.",
-      "close_apps": [],
-      "command": "flutter pub cache clean",
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "dev.toolchains_and_keys",
-      "title": "Developer tools & credentials",
-      "category": "dev_cache",
-      "safety": "not_recommended",
-      "match": {
-        "paths": [
-          "%USERPROFILE%\\.cargo\\bin",
-          "%USERPROFILE%\\.rustup",
-          "%USERPROFILE%\\.nvm",
-          "%LOCALAPPDATA%\\nvm",
-          "%APPDATA%\\nvm",
-          "%USERPROFILE%\\.pyenv",
-          "%USERPROFILE%\\.ssh",
-          "%USERPROFILE%\\.gitconfig",
-          "%USERPROFILE%\\.npmrc",
-          "%USERPROFILE%\\.aws",
-          "%USERPROFILE%\\.azure",
-          "%USERPROFILE%\\.kube"
-        ]
-      },
-      "target": "self",
-      "why": "Installed developer tools, versions and your keys/credentials.",
-      "impact": "Commands like cargo, node or git may stop working, or you lose access to servers.",
-      "undo": "Reinstall / regenerate keys.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "vm.virtual_disks",
-      "title": "Docker / WSL / VM virtual disks",
-      "category": "virtual_disks",
-      "safety": "not_recommended",
-      "match": {
-        "extensions": [
-          "vhd",
-          "vhdx",
-          "vmdk",
-          "vdi",
-          "qcow2"
-        ]
-      },
-      "target": "self",
-      "why": "A whole Linux system or Docker data lives inside this single file.",
-      "impact": "Deleting it destroys every container, image or WSL distro inside it.",
-      "undo": "Cannot be undone. To shrink safely use `docker system prune` or WSL's own tools.",
-      "close_apps": [],
-      "command": "docker system prune",
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "proj.node_modules",
-      "title": "node_modules (installed JS packages)",
-      "category": "dev_artifacts",
-      "safety": "rebuildable",
-      "match": {
-        "dir_names": [
-          "node_modules"
-        ],
-        "requires_marker": [
-          "package.json"
-        ]
-      },
-      "target": "self",
-      "why": "Packages installed for a JavaScript project. Recreated with npm/pnpm/yarn install.",
-      "impact": "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
-      "undo": "Run the project's install/build command again.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "proj.js_framework_build",
-      "title": "JS framework build & cache folders",
-      "category": "dev_artifacts",
-      "safety": "rebuildable",
-      "match": {
-        "dir_names": [
-          ".next",
-          ".nuxt",
-          ".svelte-kit",
-          ".turbo",
-          ".parcel-cache",
-          ".vite",
-          ".angular",
-          ".expo",
-          "storybook-static",
-          ".vercel\\output"
-        ],
-        "requires_marker": [
-          "package.json"
-        ]
-      },
-      "target": "self",
-      "why": "Build output and caches created by Next.js, Nuxt, SvelteKit, Turbo, Vite and similar tools.",
-      "impact": "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
-      "undo": "Run the project's install/build command again.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "proj.js_coverage",
-      "title": "Test coverage reports",
-      "category": "dev_artifacts",
-      "safety": "rebuildable",
-      "match": {
-        "dir_names": [
-          "coverage",
-          ".nyc_output"
-        ],
-        "requires_marker": [
-          "package.json"
-        ]
-      },
-      "target": "self",
-      "why": "Reports generated by test runs.",
-      "impact": "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
-      "undo": "Run the project's install/build command again.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "proj.dist_build",
-      "title": "Build output (dist / build / out)",
-      "category": "dev_artifacts",
-      "safety": "rebuildable",
-      "match": {
-        "dir_names": [
-          "dist",
-          "build",
-          "out"
-        ],
-        "requires_marker": [
-          "package.json"
-        ],
-        "requires_gitignored": true
-      },
-      "target": "self",
-      "why": "Compiled output of the project. Only listed when your .gitignore says it's generated.",
-      "impact": "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
-      "undo": "Run the project's install/build command again.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "proj.python_caches",
-      "title": "Python caches",
-      "category": "dev_artifacts",
-      "safety": "rebuildable",
-      "match": {
-        "dir_names": [
-          "__pycache__",
-          ".pytest_cache",
-          ".mypy_cache",
-          ".ruff_cache",
-          ".tox"
-        ],
-        "requires_marker": []
-      },
-      "target": "self",
-      "why": "Bytecode and tool caches Python recreates automatically.",
-      "impact": "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
-      "undo": "Run the project's install/build command again.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "proj.python_venv",
-      "title": "Python virtual environment",
-      "category": "dev_artifacts",
-      "safety": "rebuildable",
-      "match": {
-        "dir_names": [
-          ".venv",
-          "venv",
-          "env"
-        ],
-        "requires_marker": [
-          "requirements*.txt",
-          "pyproject.toml",
-          "setup.py",
-          "Pipfile"
-        ],
-        "requires_inside": [
-          "pyvenv.cfg"
-        ]
-      },
-      "target": "self",
-      "why": "Installed Python packages for this project. Recreated with pip/uv install.",
-      "impact": "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
-      "undo": "Run the project's install/build command again.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "proj.rust_target",
-      "title": "Rust build folder (target)",
-      "category": "dev_artifacts",
-      "safety": "rebuildable",
-      "match": {
-        "dir_names": [
-          "target"
-        ],
-        "requires_marker": [
-          "Cargo.toml"
-        ]
-      },
-      "target": "self",
-      "why": "Compiled Rust output. Often 2â€“20 GB per project.",
-      "impact": "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
-      "undo": "Run the project's install/build command again.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "proj.dotnet_bin_obj",
-      "title": ".NET build folders (bin / obj)",
-      "category": "dev_artifacts",
-      "safety": "rebuildable",
-      "match": {
-        "dir_names": [
-          "bin",
-          "obj"
-        ],
-        "requires_marker": [
-          "*.csproj",
-          "*.fsproj",
-          "*.vbproj",
-          "*.sln"
-        ]
-      },
-      "target": "self",
-      "why": "Compiled .NET output.",
-      "impact": "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
-      "undo": "Run the project's install/build command again.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "proj.gradle_build",
-      "title": "Gradle build folders",
-      "category": "dev_artifacts",
-      "safety": "rebuildable",
-      "match": {
-        "dir_names": [
-          "build",
-          ".gradle"
-        ],
-        "requires_marker": [
-          "build.gradle",
-          "build.gradle.kts",
-          "settings.gradle",
-          "settings.gradle.kts"
-        ]
-      },
-      "target": "self",
-      "why": "Compiled Java/Kotlin/Android output.",
-      "impact": "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
-      "undo": "Run the project's install/build command again.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "proj.maven_target",
-      "title": "Maven build folder (target)",
-      "category": "dev_artifacts",
-      "safety": "rebuildable",
-      "match": {
-        "dir_names": [
-          "target"
-        ],
-        "requires_marker": [
-          "pom.xml"
-        ]
-      },
-      "target": "self",
-      "why": "Compiled Java output.",
-      "impact": "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
-      "undo": "Run the project's install/build command again.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "proj.flutter_build",
-      "title": "Flutter build folders",
-      "category": "dev_artifacts",
-      "safety": "rebuildable",
-      "match": {
-        "dir_names": [
-          "build",
-          ".dart_tool"
-        ],
-        "requires_marker": [
-          "pubspec.yaml"
-        ]
-      },
-      "target": "self",
-      "why": "Compiled Flutter/Dart output.",
-      "impact": "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
-      "undo": "Run the project's install/build command again.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "proj.unity_cache",
-      "title": "Unity generated folders",
-      "category": "dev_artifacts",
-      "safety": "rebuildable",
-      "match": {
-        "dir_names": [
-          "Library",
-          "Temp",
-          "Obj",
-          "Logs"
-        ],
-        "requires_marker": [
-          "ProjectSettings"
-        ]
-      },
-      "target": "self",
-      "why": "Unity's import cache; rebuilt when you open the project (can take a while).",
-      "impact": "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
-      "undo": "Run the project's install/build command again.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": true
-    },
-    {
-      "id": "proj.git_and_secrets",
-      "title": "Git history & secret files",
-      "category": "dev_artifacts",
-      "safety": "not_recommended",
-      "match": {
-        "dir_names": [
-          ".git"
-        ],
-        "file_globs": [
-          ".env",
-          ".env.*",
-          "*.pem",
-          "*.key",
-          "*.pfx",
-          "id_rsa*",
-          "id_ed25519*"
-        ]
-      },
-      "target": "self",
-      "why": "Your project's version history and secret keys/config.",
-      "impact": "You'd lose all commit history not pushed to GitHub, or break the app's configuration.",
-      "undo": "Cannot be undone.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "personal.screenshots",
-      "title": "Screenshots & screen recordings",
-      "category": "screenshots",
-      "safety": "review",
-      "match": {
-        "paths": [
-          "{Pictures}\\Screenshots",
-          "%ONEDRIVE%\\Pictures\\Screenshots",
-          "{Videos}\\Screen Recordings",
-          "{Videos}\\Captures"
-        ]
-      },
-      "target": "self",
-      "why": "Screenshots and screen recordings you've taken.",
-      "impact": "They're gone from this PC (check if any are important).",
-      "undo": "Restore from Recycle Bin.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "personal.downloads_installers",
-      "title": "Installers in Downloads",
-      "category": "installers",
-      "safety": "review",
-      "match": {
-        "paths": [
-          "{Downloads}\\**"
-        ],
-        "extensions": [
-          "exe",
-          "msi",
-          "msix",
-          "msixbundle",
-          "appx"
-        ]
-      },
-      "target": "self",
-      "why": "Setup files for apps â€” usually not needed after the app is installed.",
-      "impact": "You'd need to download the installer again to reinstall.",
-      "undo": "Restore from Recycle Bin or re-download.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "personal.downloads_archives",
-      "title": "Archives in Downloads (.zip, .rar, .7z)",
-      "category": "archives",
-      "safety": "review",
-      "match": {
-        "paths": [
-          "{Downloads}\\**"
-        ],
-        "extensions": [
-          "zip",
-          "rar",
-          "7z",
-          "tar",
-          "gz",
-          "tgz",
-          "xz"
-        ]
-      },
-      "target": "self",
-      "why": "Compressed files â€” often already extracted.",
-      "impact": "Check that you extracted what you need.",
-      "undo": "Restore from Recycle Bin.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "personal.disk_images",
-      "title": "Disk images (.iso, .img)",
-      "category": "disk_images",
-      "safety": "review",
-      "match": {
-        "extensions": [
-          "iso",
-          "img"
-        ]
-      },
-      "target": "self",
-      "why": "Large images of DVDs/USB installers (e.g. Windows or Linux setup).",
-      "impact": "You'd need to download them again.",
-      "undo": "Restore from Recycle Bin.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "personal.downloads_other",
-      "title": "Other files in Downloads",
-      "category": "downloads",
-      "safety": "review",
-      "match": {
-        "paths": [
-          "{Downloads}\\**"
-        ]
-      },
-      "target": "self",
-      "why": "Files you downloaded. Only you know if you still need them.",
-      "impact": "They're removed from this PC.",
-      "undo": "Restore from Recycle Bin.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    },
-    {
-      "id": "proj.project_root",
-      "title": "Project folder (your code)",
-      "category": "dev_artifacts",
-      "safety": "not_recommended",
-      "match": {
-        "special": "project_root"
-      },
-      "target": "self",
-      "why": "This folder contains your project's source code and settings.",
-      "impact": "The whole project is removed from this PC. If it isn't pushed to GitHub, your work is lost.",
-      "undo": "Restore from the Recycle Bin, or clone it again from GitHub if it was pushed.",
-      "close_apps": [],
-      "command": null,
-      "action": "delete",
-      "requires_admin": false,
-      "overrides_ancestor": false
-    }
-  ]
+    "schema_version":  1,
+    "note":  "Seed rules for SpaceWise. Copy to app/src-tauri/resources/rules/cleanup-rules.json. Verify paths on the real machine (Phase 3/6). Levels: safe | rebuildable | review | not_recommended. \u0027locked\u0027 is never set here â€” only guard.rs locks system paths. Nothing is pre-selected; not_recommended items need the user\u0027s override confirmation.",
+    "rules":  [
+                  {
+                      "id":  "win.user_temp",
+                      "title":  "Windows temporary files (your account)",
+                      "category":  "system_junk",
+                      "safety":  "safe",
+                      "match":  {
+                                    "paths":  [
+                                                  "%TEMP%"
+                                              ],
+                                    "min_age_days":  1
+                                },
+                      "target":  "contents",
+                      "why":  "Programs put short-lived working files here and usually forget to remove them.",
+                      "impact":  "Nothing noticeable. Files in use right now are skipped automatically.",
+                      "undo":  "Nothing to undo â€” programs recreate what they need.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "win.system_temp",
+                      "title":  "Windows temporary files (system)",
+                      "category":  "system_junk",
+                      "safety":  "safe",
+                      "match":  {
+                                    "paths":  [
+                                                  "%WINDIR%\\Temp"
+                                              ],
+                                    "min_age_days":  1
+                                },
+                      "target":  "contents",
+                      "why":  "Temporary files left by Windows installers and services.",
+                      "impact":  "Nothing noticeable.",
+                      "undo":  "Nothing to undo.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  true,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "win.thumbnail_cache",
+                      "title":  "Thumbnail \u0026 icon cache",
+                      "category":  "system_junk",
+                      "safety":  "safe",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer"
+                                              ],
+                                    "file_globs":  [
+                                                       "thumbcache_*.db",
+                                                       "iconcache_*.db"
+                                                   ]
+                                },
+                      "target":  "self",
+                      "why":  "Small preview pictures File Explorer saved so folders open faster.",
+                      "impact":  "Picture folders may show thumbnails a bit slower the first time.",
+                      "undo":  "Rebuilt automatically. Files locked by Explorer are skipped.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "win.crash_dumps_user",
+                      "title":  "App crash dumps",
+                      "category":  "system_junk",
+                      "safety":  "safe",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\CrashDumps"
+                                              ]
+                                },
+                      "target":  "contents",
+                      "why":  "Memory snapshots saved when an app crashed, only useful to developers debugging that crash.",
+                      "impact":  "None.",
+                      "undo":  "Not needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "win.crash_dumps_system",
+                      "title":  "Windows crash dumps",
+                      "category":  "system_junk",
+                      "safety":  "safe",
+                      "match":  {
+                                    "paths":  [
+                                                  "%WINDIR%\\Minidump",
+                                                  "%WINDIR%\\MEMORY.DMP"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Memory snapshots from past blue-screen crashes.",
+                      "impact":  "You lose the data a technician could use to diagnose old crashes.",
+                      "undo":  "Not needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  true,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "win.error_reports",
+                      "title":  "Windows error reports",
+                      "category":  "system_junk",
+                      "safety":  "safe",
+                      "match":  {
+                                    "paths":  [
+                                                  "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportArchive",
+                                                  "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportQueue",
+                                                  "%LOCALAPPDATA%\\Microsoft\\Windows\\WER"
+                                              ]
+                                },
+                      "target":  "contents",
+                      "why":  "Old problem reports that Windows already sent or no longer needs.",
+                      "impact":  "None.",
+                      "undo":  "Not needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  true,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "win.delivery_optimization",
+                      "title":  "Delivery Optimization cache",
+                      "category":  "system_junk",
+                      "safety":  "safe",
+                      "match":  {
+                                    "paths":  [
+                                                  "%WINDIR%\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache"
+                                              ]
+                                },
+                      "target":  "contents",
+                      "why":  "Copies of Windows updates kept to share with other PCs.",
+                      "impact":  "None for you.",
+                      "undo":  "Not needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "cleanmgr",
+                      "action":  "open_tool",
+                      "requires_admin":  true,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "win.update_downloads",
+                      "title":  "Windows Update download files",
+                      "category":  "system_junk",
+                      "safety":  "review",
+                      "match":  {
+                                    "paths":  [
+                                                  "%WINDIR%\\SoftwareDistribution\\Download"
+                                              ]
+                                },
+                      "target":  "contents",
+                      "why":  "Update packages Windows already downloaded. Windows manages this itself.",
+                      "impact":  "Usually none, but deleting during an update can cause the update to fail.",
+                      "undo":  "Windows re-downloads what it needs.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "cleanmgr",
+                      "action":  "open_tool",
+                      "requires_admin":  true,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "win.recycle_bin",
+                      "title":  "Recycle Bin",
+                      "category":  "system_junk",
+                      "safety":  "review",
+                      "match":  {
+                                    "special":  "recycle_bin"
+                                },
+                      "target":  "self",
+                      "why":  "Files you deleted earlier are still kept here and still use space.",
+                      "impact":  "Emptying it deletes them permanently.",
+                      "undo":  "Cannot be undone after emptying.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "win.windows_old",
+                      "title":  "Previous Windows installation (Windows.old)",
+                      "category":  "system_junk",
+                      "safety":  "review",
+                      "match":  {
+                                    "paths":  [
+                                                  "%SYSTEMDRIVE%\\Windows.old"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "A backup of your previous Windows version after an upgrade.",
+                      "impact":  "You can no longer roll back to the previous Windows version.",
+                      "undo":  "Cannot be undone.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "cleanmgr",
+                      "action":  "open_tool",
+                      "requires_admin":  true,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "browser.chrome_cache",
+                      "title":  "Google Chrome cache",
+                      "category":  "browser_cache",
+                      "safety":  "safe",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Cache",
+                                                  "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Code Cache",
+                                                  "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\GPUCache",
+                                                  "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Service Worker\\CacheStorage",
+                                                  "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Service Worker\\ScriptCache",
+                                                  "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\ShaderCache",
+                                                  "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\GrShaderCache",
+                                                  "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\GraphiteDawnCache"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Temporary copies of websites the browser saved to load pages faster.",
+                      "impact":  "Some sites load slightly slower the first time. You stay logged in; passwords and bookmarks are untouched.",
+                      "undo":  "Nothing to undo â€” the browser rebuilds it.",
+                      "close_apps":  [
+                                         "chrome.exe"
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "browser.edge_cache",
+                      "title":  "Microsoft Edge cache",
+                      "category":  "browser_cache",
+                      "safety":  "safe",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Cache",
+                                                  "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Code Cache",
+                                                  "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\GPUCache",
+                                                  "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Service Worker\\CacheStorage",
+                                                  "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Service Worker\\ScriptCache",
+                                                  "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\ShaderCache",
+                                                  "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\GrShaderCache",
+                                                  "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\GraphiteDawnCache"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Temporary copies of websites the browser saved to load pages faster.",
+                      "impact":  "Some sites load slightly slower the first time. You stay logged in; passwords and bookmarks are untouched.",
+                      "undo":  "Nothing to undo â€” the browser rebuilds it.",
+                      "close_apps":  [
+                                         "msedge.exe"
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "browser.brave_cache",
+                      "title":  "Brave cache",
+                      "category":  "browser_cache",
+                      "safety":  "safe",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Cache",
+                                                  "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Code Cache",
+                                                  "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\GPUCache",
+                                                  "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Service Worker\\CacheStorage",
+                                                  "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Service Worker\\ScriptCache",
+                                                  "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\ShaderCache",
+                                                  "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\GrShaderCache",
+                                                  "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\GraphiteDawnCache"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Temporary copies of websites the browser saved to load pages faster.",
+                      "impact":  "Some sites load slightly slower the first time. You stay logged in; passwords and bookmarks are untouched.",
+                      "undo":  "Nothing to undo â€” the browser rebuilds it.",
+                      "close_apps":  [
+                                         "brave.exe"
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "browser.firefox_cache",
+                      "title":  "Firefox cache",
+                      "category":  "browser_cache",
+                      "safety":  "safe",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\cache2"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Temporary copies of websites Firefox saved.",
+                      "impact":  "Pages may load slightly slower once.",
+                      "undo":  "Rebuilt automatically.",
+                      "close_apps":  [
+                                         "firefox.exe"
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "browser.profiles",
+                      "title":  "Browser profiles (logins, history, bookmarks)",
+                      "category":  "browser_cache",
+                      "safety":  "not_recommended",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\Google\\Chrome\\User Data",
+                                                  "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data",
+                                                  "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data",
+                                                  "%APPDATA%\\Mozilla\\Firefox\\Profiles"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Your saved passwords, cookies, history, bookmarks and extensions.",
+                      "impact":  "You would be logged out everywhere and lose bookmarks and saved passwords.",
+                      "undo":  "Cannot be undone.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "app.electron_caches",
+                      "title":  "App caches (VS Code, Discord, Slack, Teams, Antigravity, Cursor, Claudeâ€¦)",
+                      "category":  "app_cache",
+                      "safety":  "safe",
+                      "match":  {
+                                    "paths":  [
+                                                  "%APPDATA%\\*\\Cache",
+                                                  "%APPDATA%\\*\\Code Cache",
+                                                  "%APPDATA%\\*\\GPUCache",
+                                                  "%APPDATA%\\*\\DawnCache",
+                                                  "%APPDATA%\\*\\DawnGraphiteCache",
+                                                  "%APPDATA%\\*\\DawnWebGPUCache",
+                                                  "%APPDATA%\\*\\CachedData",
+                                                  "%APPDATA%\\*\\CachedExtensionVSIXs",
+                                                  "%APPDATA%\\*\\CachedProfilesData",
+                                                  "%APPDATA%\\*\\Crashpad\\reports",
+                                                  "%APPDATA%\\*\\logs",
+                                                  "%APPDATA%\\*\\Service Worker\\CacheStorage",
+                                                  "%APPDATA%\\*\\Service Worker\\ScriptCache"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Temporary files that desktop apps built on web technology keep to start faster.",
+                      "impact":  "The app may start a little slower once. Your settings, logins and chat history are not here.",
+                      "undo":  "Rebuilt automatically when the app starts.",
+                      "close_apps":  [
+                                         "\u003cdetect-from-app-folder\u003e"
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "ai.antigravity_history",
+                      "title":  "Antigravity chat history, plans \u0026 agent memory",
+                      "category":  "ai_tools",
+                      "safety":  "not_recommended",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.gemini\\antigravity\\conversations",
+                                                  "%USERPROFILE%\\.gemini\\antigravity\\brain",
+                                                  "%USERPROFILE%\\.gemini\\antigravity\\knowledge",
+                                                  "%USERPROFILE%\\.gemini\\antigravity-ide\\conversations",
+                                                  "%USERPROFILE%\\.gemini\\antigravity-ide\\brain",
+                                                  "%USERPROFILE%\\.gemini\\antigravity-ide\\knowledge",
+                                                  "%USERPROFILE%\\.gemini\\antigravity\\mcp_config.json"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Your Antigravity conversations, task plans, walkthroughs and agent memory. They are stored only on this PC.",
+                      "impact":  "All past Antigravity conversations and their context would be lost permanently. Your project code itself is not here.",
+                      "undo":  "Cannot be undone â€” not stored in the cloud.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.antigravity_backup",
+                      "title":  "Antigravity migration backup",
+                      "category":  "ai_tools",
+                      "safety":  "review",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.gemini\\antigravity-backup"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "A snapshot Antigravity created when it upgraded. It may hold the only complete copy of older conversations.",
+                      "impact":  "Older chat history might be lost if the live folder is incomplete.",
+                      "undo":  "Cannot be undone. Check your history in Antigravity first.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.antigravity_app_state",
+                      "title":  "Antigravity settings \u0026 workspace state",
+                      "category":  "ai_tools",
+                      "safety":  "not_recommended",
+                      "match":  {
+                                    "paths":  [
+                                                  "%APPDATA%\\Antigravity\\User",
+                                                  "%APPDATA%\\Antigravity IDE\\User",
+                                                  "%USERPROFILE%\\.antigravity\\extensions"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Antigravity\u0027s settings, extensions and the index that lists your conversations per workspace.",
+                      "impact":  "Antigravity may lose settings, extensions, or stop showing your chat history.",
+                      "undo":  "Reinstall/reconfigure needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.claude_code_config",
+                      "title":  "Claude Code settings, skills, agents \u0026 login",
+                      "category":  "ai_tools",
+                      "safety":  "not_recommended",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.claude\\settings.json",
+                                                  "%USERPROFILE%\\.claude\\settings.local.json",
+                                                  "%USERPROFILE%\\.claude\\CLAUDE.md",
+                                                  "%USERPROFILE%\\.claude\\agents",
+                                                  "%USERPROFILE%\\.claude\\commands",
+                                                  "%USERPROFILE%\\.claude\\skills",
+                                                  "%USERPROFILE%\\.claude\\plugins",
+                                                  "%USERPROFILE%\\.claude\\hooks",
+                                                  "%USERPROFILE%\\.claude.json"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Your Claude Code configuration, custom skills/agents/commands and account state.",
+                      "impact":  "Claude Code would forget your setup and custom tools; you may need to log in again.",
+                      "undo":  "Cannot be undone.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.claude_code_sessions",
+                      "title":  "Claude Code past session transcripts",
+                      "category":  "ai_tools",
+                      "safety":  "review",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.claude\\projects"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Saved transcripts of past Claude Code sessions (used to resume old conversations).",
+                      "impact":  "You can\u0027t resume those old sessions. Your code is not affected.",
+                      "undo":  "Cannot be undone.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.cursor_config",
+                      "title":  "Cursor settings \u0026 extensions",
+                      "category":  "ai_tools",
+                      "safety":  "not_recommended",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.cursor",
+                                                  "%APPDATA%\\Cursor\\User"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Cursor\u0027s settings, extensions, MCP config and chat/workspace state.",
+                      "impact":  "Cursor would lose setup and history.",
+                      "undo":  "Cannot be undone.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.vscode_config",
+                      "title":  "VS Code settings \u0026 extensions",
+                      "category":  "ai_tools",
+                      "safety":  "not_recommended",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.vscode\\extensions",
+                                                  "%APPDATA%\\Code\\User"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "VS Code settings, extensions and per-workspace state (some AI extensions keep chat history here).",
+                      "impact":  "VS Code would lose setup and extension data.",
+                      "undo":  "Reinstall extensions / reconfigure.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.windsurf_config",
+                      "title":  "Windsurf / Codeium settings",
+                      "category":  "ai_tools",
+                      "safety":  "not_recommended",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.codeium",
+                                                  "%APPDATA%\\Windsurf\\User"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Windsurf/Codeium settings and agent data.",
+                      "impact":  "Windsurf would lose setup and history.",
+                      "undo":  "Cannot be undone.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.gemini_cli_config",
+                      "title":  "Gemini CLI settings \u0026 login",
+                      "category":  "ai_tools",
+                      "safety":  "not_recommended",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.gemini\\settings.json",
+                                                  "%USERPROFILE%\\.gemini\\GEMINI.md",
+                                                  "%USERPROFILE%\\.gemini\\oauth_creds.json"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Gemini CLI configuration and login.",
+                      "impact":  "You\u0027d need to set up and log in again.",
+                      "undo":  "Cannot be undone.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.codex_config",
+                      "title":  "Codex CLI settings \u0026 login",
+                      "category":  "ai_tools",
+                      "safety":  "not_recommended",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.codex\\config.toml",
+                                                  "%USERPROFILE%\\.codex\\auth.json"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Codex CLI configuration and login.",
+                      "impact":  "You\u0027d need to log in again.",
+                      "undo":  "Cannot be undone.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.codex_sessions",
+                      "title":  "Codex CLI past sessions",
+                      "category":  "ai_tools",
+                      "safety":  "review",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.codex\\sessions"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Saved transcripts of past Codex sessions.",
+                      "impact":  "Old sessions can\u0027t be resumed.",
+                      "undo":  "Cannot be undone.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.ollama_models",
+                      "title":  "Ollama AI models",
+                      "category":  "ai_tools",
+                      "safety":  "review",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.ollama\\models"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Local AI models you downloaded with Ollama. Usually several GB each.",
+                      "impact":  "Those models stop working until you download them again.",
+                      "undo":  "Run `ollama pull \u003cmodel\u003e` to download again.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "ollama rm \u003cmodel\u003e",
+                      "action":  "command_only",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.lmstudio_models",
+                      "title":  "LM Studio AI models",
+                      "category":  "ai_tools",
+                      "safety":  "review",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.lmstudio\\models",
+                                                  "%USERPROFILE%\\.cache\\lm-studio\\models"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Local AI models downloaded in LM Studio.",
+                      "impact":  "Those models must be downloaded again.",
+                      "undo":  "Re-download in LM Studio.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.huggingface_cache",
+                      "title":  "Hugging Face model cache",
+                      "category":  "ai_tools",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.cache\\huggingface\\hub"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Models and datasets downloaded by Python AI libraries.",
+                      "impact":  "The next run re-downloads what it needs (can be large).",
+                      "undo":  "Downloads again automatically.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.npm_cache",
+                      "title":  "npm cache",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\npm-cache\\_cacache"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Copies of npm packages kept to speed up future installs.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "npm cache clean --force",
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.yarn_cache",
+                      "title":  "Yarn cache",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\Yarn\\Cache"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Copies of Yarn packages kept to speed up installs.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "yarn cache clean",
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.pnpm_store",
+                      "title":  "pnpm store",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\pnpm\\store"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Shared package store used by pnpm projects. Deleting it directly frees little because projects link to it â€” use prune.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "pnpm store prune",
+                      "action":  "command_only",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.pip_cache",
+                      "title":  "pip cache",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\pip\\Cache"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Copies of Python packages kept by pip.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "pip cache purge",
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.uv_cache",
+                      "title":  "uv cache",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\uv\\cache"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Copies of Python packages kept by uv.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "uv cache clean",
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.cargo_registry",
+                      "title":  "Rust (Cargo) download cache",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.cargo\\registry\\cache",
+                                                  "%USERPROFILE%\\.cargo\\registry\\src",
+                                                  "%USERPROFILE%\\.cargo\\git\\checkouts"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Downloaded Rust crates kept by Cargo.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.gradle_cache",
+                      "title":  "Gradle cache",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.gradle\\caches"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Downloaded Java/Android build dependencies.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.maven_repo",
+                      "title":  "Maven repository",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.m2\\repository"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Downloaded Java libraries kept by Maven.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.nuget_cache",
+                      "title":  "NuGet cache",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.nuget\\packages",
+                                                  "%LOCALAPPDATA%\\NuGet\\v3-cache"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Downloaded .NET packages.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "dotnet nuget locals all --clear",
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.go_cache",
+                      "title":  "Go build \u0026 module cache",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\go-build",
+                                                  "%USERPROFILE%\\go\\pkg\\mod"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Go build cache and downloaded modules.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "go clean -cache -modcache",
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.playwright",
+                      "title":  "Playwright browsers",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\ms-playwright"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Browsers downloaded for automated testing.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "npx playwright install",
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.puppeteer",
+                      "title":  "Puppeteer browsers",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.cache\\puppeteer"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Chrome copies downloaded by Puppeteer.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.electron_cache",
+                      "title":  "Electron build cache",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\electron\\Cache",
+                                                  "%LOCALAPPDATA%\\electron-builder\\Cache"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Electron binaries downloaded during builds.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.bun_cache",
+                      "title":  "Bun cache",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.bun\\install\\cache"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Copies of packages kept by Bun.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "bun pm cache rm",
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.pub_cache",
+                      "title":  "Dart/Flutter pub cache",
+                      "category":  "dev_cache",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "paths":  [
+                                                  "%LOCALAPPDATA%\\Pub\\Cache"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Downloaded Dart/Flutter packages.",
+                      "impact":  "The next install/build may take longer because packages download again. Your projects keep working.",
+                      "undo":  "Packages are downloaded again automatically when needed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "flutter pub cache clean",
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "dev.toolchains_and_keys",
+                      "title":  "Developer tools \u0026 credentials",
+                      "category":  "dev_cache",
+                      "safety":  "not_recommended",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.cargo\\bin",
+                                                  "%USERPROFILE%\\.rustup",
+                                                  "%USERPROFILE%\\.nvm",
+                                                  "%LOCALAPPDATA%\\nvm",
+                                                  "%APPDATA%\\nvm",
+                                                  "%USERPROFILE%\\.pyenv",
+                                                  "%USERPROFILE%\\.ssh",
+                                                  "%USERPROFILE%\\.gitconfig",
+                                                  "%USERPROFILE%\\.npmrc",
+                                                  "%USERPROFILE%\\.aws",
+                                                  "%USERPROFILE%\\.azure",
+                                                  "%USERPROFILE%\\.kube"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Installed developer tools, versions and your keys/credentials.",
+                      "impact":  "Commands like cargo, node or git may stop working, or you lose access to servers.",
+                      "undo":  "Reinstall / regenerate keys.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "vm.virtual_disks",
+                      "title":  "Docker / WSL / VM virtual disks",
+                      "category":  "virtual_disks",
+                      "safety":  "not_recommended",
+                      "match":  {
+                                    "extensions":  [
+                                                       "vhd",
+                                                       "vhdx",
+                                                       "vmdk",
+                                                       "vdi",
+                                                       "qcow2"
+                                                   ]
+                                },
+                      "target":  "self",
+                      "why":  "A whole Linux system or Docker data lives inside this single file.",
+                      "impact":  "Deleting it destroys every container, image or WSL distro inside it.",
+                      "undo":  "Cannot be undone. To shrink safely use `docker system prune` or WSL\u0027s own tools.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  "docker system prune",
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "proj.node_modules",
+                      "title":  "node_modules (installed JS packages)",
+                      "category":  "dev_artifacts",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "dir_names":  [
+                                                      "node_modules"
+                                                  ],
+                                    "requires_marker":  [
+                                                            "package.json"
+                                                        ]
+                                },
+                      "target":  "self",
+                      "why":  "Packages installed for a JavaScript project. Recreated with npm/pnpm/yarn install.",
+                      "impact":  "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
+                      "undo":  "Run the project\u0027s install/build command again.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "proj.js_framework_build",
+                      "title":  "JS framework build \u0026 cache folders",
+                      "category":  "dev_artifacts",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "dir_names":  [
+                                                      ".next",
+                                                      ".nuxt",
+                                                      ".svelte-kit",
+                                                      ".turbo",
+                                                      ".parcel-cache",
+                                                      ".vite",
+                                                      ".angular",
+                                                      ".expo",
+                                                      "storybook-static",
+                                                      ".vercel\\output"
+                                                  ],
+                                    "requires_marker":  [
+                                                            "package.json"
+                                                        ]
+                                },
+                      "target":  "self",
+                      "why":  "Build output and caches created by Next.js, Nuxt, SvelteKit, Turbo, Vite and similar tools.",
+                      "impact":  "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
+                      "undo":  "Run the project\u0027s install/build command again.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "proj.js_coverage",
+                      "title":  "Test coverage reports",
+                      "category":  "dev_artifacts",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "dir_names":  [
+                                                      "coverage",
+                                                      ".nyc_output"
+                                                  ],
+                                    "requires_marker":  [
+                                                            "package.json"
+                                                        ]
+                                },
+                      "target":  "self",
+                      "why":  "Reports generated by test runs.",
+                      "impact":  "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
+                      "undo":  "Run the project\u0027s install/build command again.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "proj.dist_build",
+                      "title":  "Build output (dist / build / out)",
+                      "category":  "dev_artifacts",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "dir_names":  [
+                                                      "dist",
+                                                      "build",
+                                                      "out"
+                                                  ],
+                                    "requires_marker":  [
+                                                            "package.json"
+                                                        ],
+                                    "requires_gitignored":  true
+                                },
+                      "target":  "self",
+                      "why":  "Compiled output of the project. Only listed when your .gitignore says it\u0027s generated.",
+                      "impact":  "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
+                      "undo":  "Run the project\u0027s install/build command again.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "proj.python_caches",
+                      "title":  "Python caches",
+                      "category":  "dev_artifacts",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "dir_names":  [
+                                                      "__pycache__",
+                                                      ".pytest_cache",
+                                                      ".mypy_cache",
+                                                      ".ruff_cache",
+                                                      ".tox"
+                                                  ],
+                                    "requires_marker":  [
+
+                                                        ]
+                                },
+                      "target":  "self",
+                      "why":  "Bytecode and tool caches Python recreates automatically.",
+                      "impact":  "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
+                      "undo":  "Run the project\u0027s install/build command again.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "proj.python_venv",
+                      "title":  "Python virtual environment",
+                      "category":  "dev_artifacts",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "dir_names":  [
+                                                      ".venv",
+                                                      "venv",
+                                                      "env"
+                                                  ],
+                                    "requires_marker":  [
+                                                            "requirements*.txt",
+                                                            "pyproject.toml",
+                                                            "setup.py",
+                                                            "Pipfile"
+                                                        ],
+                                    "requires_inside":  [
+                                                            "pyvenv.cfg"
+                                                        ]
+                                },
+                      "target":  "self",
+                      "why":  "Installed Python packages for this project. Recreated with pip/uv install.",
+                      "impact":  "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
+                      "undo":  "Run the project\u0027s install/build command again.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "proj.rust_target",
+                      "title":  "Rust build folder (target)",
+                      "category":  "dev_artifacts",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "dir_names":  [
+                                                      "target"
+                                                  ],
+                                    "requires_marker":  [
+                                                            "Cargo.toml"
+                                                        ]
+                                },
+                      "target":  "self",
+                      "why":  "Compiled Rust output. Often 2â€“20 GB per project.",
+                      "impact":  "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
+                      "undo":  "Run the project\u0027s install/build command again.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "proj.dotnet_bin_obj",
+                      "title":  ".NET build folders (bin / obj)",
+                      "category":  "dev_artifacts",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "dir_names":  [
+                                                      "bin",
+                                                      "obj"
+                                                  ],
+                                    "requires_marker":  [
+                                                            "*.csproj",
+                                                            "*.fsproj",
+                                                            "*.vbproj",
+                                                            "*.sln"
+                                                        ]
+                                },
+                      "target":  "self",
+                      "why":  "Compiled .NET output.",
+                      "impact":  "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
+                      "undo":  "Run the project\u0027s install/build command again.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "proj.gradle_build",
+                      "title":  "Gradle build folders",
+                      "category":  "dev_artifacts",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "dir_names":  [
+                                                      "build",
+                                                      ".gradle"
+                                                  ],
+                                    "requires_marker":  [
+                                                            "build.gradle",
+                                                            "build.gradle.kts",
+                                                            "settings.gradle",
+                                                            "settings.gradle.kts"
+                                                        ]
+                                },
+                      "target":  "self",
+                      "why":  "Compiled Java/Kotlin/Android output.",
+                      "impact":  "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
+                      "undo":  "Run the project\u0027s install/build command again.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "proj.maven_target",
+                      "title":  "Maven build folder (target)",
+                      "category":  "dev_artifacts",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "dir_names":  [
+                                                      "target"
+                                                  ],
+                                    "requires_marker":  [
+                                                            "pom.xml"
+                                                        ]
+                                },
+                      "target":  "self",
+                      "why":  "Compiled Java output.",
+                      "impact":  "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
+                      "undo":  "Run the project\u0027s install/build command again.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "proj.flutter_build",
+                      "title":  "Flutter build folders",
+                      "category":  "dev_artifacts",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "dir_names":  [
+                                                      "build",
+                                                      ".dart_tool"
+                                                  ],
+                                    "requires_marker":  [
+                                                            "pubspec.yaml"
+                                                        ]
+                                },
+                      "target":  "self",
+                      "why":  "Compiled Flutter/Dart output.",
+                      "impact":  "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
+                      "undo":  "Run the project\u0027s install/build command again.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "proj.unity_cache",
+                      "title":  "Unity generated folders",
+                      "category":  "dev_artifacts",
+                      "safety":  "rebuildable",
+                      "match":  {
+                                    "dir_names":  [
+                                                      "Library",
+                                                      "Temp",
+                                                      "Obj",
+                                                      "Logs"
+                                                  ],
+                                    "requires_marker":  [
+                                                            "ProjectSettings"
+                                                        ]
+                                },
+                      "target":  "self",
+                      "why":  "Unity\u0027s import cache; rebuilt when you open the project (can take a while).",
+                      "impact":  "The project needs a reinstall/rebuild before its next run (e.g. `npm install`, `cargo build`). Your source code is not touched.",
+                      "undo":  "Run the project\u0027s install/build command again.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  true
+                  },
+                  {
+                      "id":  "proj.git_and_secrets",
+                      "title":  "Git history \u0026 secret files",
+                      "category":  "dev_artifacts",
+                      "safety":  "not_recommended",
+                      "match":  {
+                                    "dir_names":  [
+                                                      ".git"
+                                                  ],
+                                    "file_globs":  [
+                                                       ".env",
+                                                       ".env.*",
+                                                       "*.pem",
+                                                       "*.key",
+                                                       "*.pfx",
+                                                       "id_rsa*",
+                                                       "id_ed25519*"
+                                                   ]
+                                },
+                      "target":  "self",
+                      "why":  "Your project\u0027s version history and secret keys/config.",
+                      "impact":  "You\u0027d lose all commit history not pushed to GitHub, or break the app\u0027s configuration.",
+                      "undo":  "Cannot be undone.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "personal.screenshots",
+                      "title":  "Screenshots \u0026 screen recordings",
+                      "category":  "screenshots",
+                      "safety":  "review",
+                      "match":  {
+                                    "paths":  [
+                                                  "{Pictures}\\Screenshots",
+                                                  "%ONEDRIVE%\\Pictures\\Screenshots",
+                                                  "{Videos}\\Screen Recordings",
+                                                  "{Videos}\\Captures"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Screenshots and screen recordings you\u0027ve taken.",
+                      "impact":  "They\u0027re gone from this PC (check if any are important).",
+                      "undo":  "Restore from Recycle Bin.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "personal.downloads_installers",
+                      "title":  "Installers in Downloads",
+                      "category":  "installers",
+                      "safety":  "review",
+                      "match":  {
+                                    "paths":  [
+                                                  "{Downloads}\\**"
+                                              ],
+                                    "extensions":  [
+                                                       "exe",
+                                                       "msi",
+                                                       "msix",
+                                                       "msixbundle",
+                                                       "appx"
+                                                   ]
+                                },
+                      "target":  "self",
+                      "why":  "Setup files for apps â€” usually not needed after the app is installed.",
+                      "impact":  "You\u0027d need to download the installer again to reinstall.",
+                      "undo":  "Restore from Recycle Bin or re-download.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "personal.downloads_archives",
+                      "title":  "Archives in Downloads (.zip, .rar, .7z)",
+                      "category":  "archives",
+                      "safety":  "review",
+                      "match":  {
+                                    "paths":  [
+                                                  "{Downloads}\\**"
+                                              ],
+                                    "extensions":  [
+                                                       "zip",
+                                                       "rar",
+                                                       "7z",
+                                                       "tar",
+                                                       "gz",
+                                                       "tgz",
+                                                       "xz"
+                                                   ]
+                                },
+                      "target":  "self",
+                      "why":  "Compressed files â€” often already extracted.",
+                      "impact":  "Check that you extracted what you need.",
+                      "undo":  "Restore from Recycle Bin.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "personal.disk_images",
+                      "title":  "Disk images (.iso, .img)",
+                      "category":  "disk_images",
+                      "safety":  "review",
+                      "match":  {
+                                    "extensions":  [
+                                                       "iso",
+                                                       "img"
+                                                   ]
+                                },
+                      "target":  "self",
+                      "why":  "Large images of DVDs/USB installers (e.g. Windows or Linux setup).",
+                      "impact":  "You\u0027d need to download them again.",
+                      "undo":  "Restore from Recycle Bin.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "personal.downloads_other",
+                      "title":  "Other files in Downloads",
+                      "category":  "downloads",
+                      "safety":  "review",
+                      "match":  {
+                                    "paths":  [
+                                                  "{Downloads}\\**"
+                                              ]
+                                },
+                      "target":  "self",
+                      "why":  "Files you downloaded. Only you know if you still need them.",
+                      "impact":  "They\u0027re removed from this PC.",
+                      "undo":  "Restore from Recycle Bin.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "proj.project_root",
+                      "title":  "Project folder (your code)",
+                      "category":  "dev_artifacts",
+                      "safety":  "not_recommended",
+                      "match":  {
+                                    "special":  "project_root"
+                                },
+                      "target":  "self",
+                      "why":  "This folder contains your project\u0027s source code and settings.",
+                      "impact":  "The whole project is removed from this PC. If it isn\u0027t pushed to GitHub, your work is lost.",
+                      "undo":  "Restore from the Recycle Bin, or clone it again from GitHub if it was pushed.",
+                      "close_apps":  [
+
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  },
+                  {
+                      "id":  "ai.codex_cache",
+                      "title":  "Codex CLI cache",
+                      "category":  "ai_tools",
+                      "safety":  "safe",
+                      "match":  {
+                                    "paths":  [
+                                                  "%USERPROFILE%\\.codex\\cache"
+                                              ]
+                                },
+                      "target":  "contents",
+                      "why":  "Temporary cache files stored by Codex CLI.",
+                      "impact":  "Codex may re-fetch small cached metadata next run.",
+                      "undo":  "Recreated automatically.",
+                      "close_apps":  [
+                                         "codex.exe"
+                                     ],
+                      "command":  null,
+                      "action":  "delete",
+                      "requires_admin":  false,
+                      "overrides_ancestor":  false
+                  }
+              ]
 }

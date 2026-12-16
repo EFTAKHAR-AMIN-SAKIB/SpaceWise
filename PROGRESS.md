@@ -11,7 +11,7 @@
 | 3 | Rules engine + hard guard + sandbox | ✅ | |
 | 4 | Smart Clean screen (safety groups, explanations, selection cart) | ✅ | |
 | 5 | Categories, Large & Old files, Big folders, Treemap explorer | ✅ | |
-| 6 | Dev Projects + AI Tools views (git status, running-app checks) | ⬜ | |
+| 6 | Dev Projects + AI Tools views (git status, running-app checks) | ✅ | |
 | 7 | Cleaning pipeline (preflight, Recycle Bin, history, results) | ⬜ | |
 | 8 | Duplicate finder | ⬜ | |
 | 9 | Settings, Bangla language, admin mode, exclusions | ⬜ | |
@@ -54,8 +54,13 @@
   - Upgraded `Explorer`, `Categories` (with Downloads sub-groups & "Select visible" skipping files < 7 days), and `LargeOld` (with `?tab=` deep links, sort controls, pagination, InfoDrawer, and `@tanstack/react-virtual` lists).
   - Verified: `npm run test` (6/6), `typecheck`, `lint`, `build`, `cargo test` (29/29), `cargo clippy -- -D warnings`.
 
+- **Phase 6 (Dev Projects + AI Tools — done):**
+  - Implemented project detection (`projects/detect.rs`, monorepo `.git` rule, stack markers, last-activity excluding artifacts/`.git`) and lazy parallel `git` CLI backup check (`projects/git.rs` with `CREATE_NO_WINDOW` and 3s timeout).
+  - Implemented live AI tools breakdown + running-process check (`commands/ai_tools.rs` + `platform::windows::get_running_process_names`), plus read-only real PC calibration (added `ai.codex_cache` for `%USERPROFILE%\.codex\cache`, confirmed `.gemini\antigravity`, `.claude`, `.cache\huggingface`, `%APPDATA%\Antigravity`, running processes `Antigravity` / `codex` / `chrome`).
+  - Wired `DevProjects.tsx` and `AiTools.tsx` to live scan data, verified `npm run test` (6/6), `typecheck`, `lint`, `build`, `cargo test` (35/35), `cargo clippy -- -D warnings`.
+
 ## Known issues / TODO
-- Phase 6 next: Dev Projects + AI Tools views (git status, running-app checks, real machine AI folder calibration).
+- Phase 7 next: Cleaning pipeline (preflight, Recycle Bin, zip backup, SQLite history, Review & Clean + Result screens).
 
 ## Decisions log
 - Stack: Tauri 2 + React + TypeScript + Rust (see CLAUDE.md).

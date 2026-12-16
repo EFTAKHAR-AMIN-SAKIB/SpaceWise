@@ -1,38 +1,89 @@
-import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { AlertTriangle, Cpu, Play, RefreshCw } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { EmptyState } from '@/components/EmptyState';
 import { SafetyBadge } from '@/components/SafetyBadge';
 import { SizeText } from '@/components/SizeText';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { MOCK_AI_TOOLS } from '@/data/mockData';
+import { getAiTools } from '@/lib/api';
+import { useScanStore } from '@/stores/scanStore';
 import { useSelectionStore } from '@/stores/selectionStore';
+import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { AiToolBucket } from '@/types/models';
+import type { AiToolBucket, AiToolSummary } from '@/types/generated';
 
 export function AiTools() {
   const { t } = useTranslation();
+  const sandboxMode = useSettingsStore((s) => s.sandboxMode);
+  const summary = useScanStore((s) => s.summary);
+  const startScan = useScanStore((s) => s.startScan);
+  const startSandboxScan = useScanStore((s) => s.startSandboxScan);
   const selectItems = useSelectionStore((s) => s.selectItems);
   const openOverride = useUiStore((s) => s.openOverride);
-  const [checkedAt, setCheckedAt] = useState(0);
 
-  const runningTool = MOCK_AI_TOOLS.find((tool) => tool.running);
+  const [tools, setTools] = useState<AiToolSummary[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  const handleSelectBucket = (toolName: string, bucket: AiToolBucket) => {
+  const fetchTools = async (scanId: string) => {
+    setLoading(true);
+    try {
+      const res = await getAiTools(scanId);
+      setTools(res);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!summary) {
+      setTools([]);
+      return;
+    }
+    void fetchTools(summary.scan_id);
+  }, [summary]);
+
+  if (!summary) {
+    return (
+      <EmptyState
+        icon={<Cpu className="w-6 h-6" />}
+        title={t('app.noScanTitle')}
+        description={t('app.noScanDesc')}
+        action={
+          <div className="flex gap-2.5">
+            <Button variant="primary" onClick={() => void startScan('quick')}>
+              <Play className="w-4 h-4" />
+              {t('app.runQuickScan')}
+            </Button>
+            {sandboxMode ? (
+              <Button variant="secondary" onClick={() => void startSandboxScan()}>
+                {t('app.scanSandboxBtn')}
+              </Button>
+            ) : null}
+          </div>
+        }
+      />
+    );
+  }
+
+  const runningTools = tools.filter((tool) => tool.running);
+
+  const handleSelectBucket = (tool: AiToolSummary, bucket: AiToolBucket) => {
+    if (bucket.safety === 'locked') return;
     if (bucket.safety === 'not_recommended') {
       openOverride({
-        title: `${toolName} · ${bucket.label}`,
+        title: `${tool.name} · ${bucket.label}`,
         impact: `Deleting ${bucket.label} will remove local data stored only on this PC.`,
         undo: 'Only from the Recycle Bin.',
-        runningApp: runningTool?.name,
+        runningApp: tool.running ? tool.name : undefined,
         items: [
           {
-            id: bucket.itemId,
+            id: bucket.item_id,
             path: bucket.path,
-            name: `${toolName} · ${bucket.label}`,
+            name: `${tool.name} · ${bucket.label}`,
             isDir: true,
-            size: bucket.sizeOnDisk,
-            sizeOnDisk: bucket.sizeOnDisk,
+            size: bucket.size_on_disk,
+            sizeOnDisk: bucket.size_on_disk,
             fileCount: 1,
             modified: Date.now(),
             accessed: Date.now(),
@@ -53,35 +104,48 @@ export function AiTools() {
 
     selectItems([
       {
-        id: bucket.itemId,
-        name: `${toolName} · ${bucket.label}`,
+        id: bucket.item_id,
+        name: `${tool.name} · ${bucket.label}`,
         path: bucket.path,
-        sizeOnDisk: bucket.sizeOnDisk,
+        sizeOnDisk: bucket.size_on_disk,
         safety: bucket.safety,
       },
     ]);
   };
 
+  if (!loading && tools.length === 0) {
+    return (
+      <EmptyState
+        icon={<Cpu className="w-6 h-6" />}
+        title={t('aiTools.emptyTitle')}
+        description={t('aiTools.emptyDesc')}
+      />
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {runningTool ? (
-        <div className="flex items-center gap-2.5 px-4 py-3 rounded-[10px] bg-review/10 border border-review/35 text-[13px]">
+      {runningTools.map((rt) => (
+        <div
+          key={rt.id}
+          className="flex items-center gap-2.5 px-4 py-3 rounded-[10px] bg-review/10 border border-review/35 text-[13px]"
+        >
           <AlertTriangle className="w-4 h-4 text-review shrink-0" />
-          <span>{t('aiTools.runningBanner', { app: runningTool.name })}</span>
+          <span>{t('aiTools.runningBanner', { app: rt.name })}</span>
           <Button
             size="sm"
             className="ml-auto"
-            onClick={() => setCheckedAt((n) => n + 1)}
-            data-rechecked={checkedAt}
+            disabled={loading}
+            onClick={() => void fetchTools(summary.scan_id)}
           >
             <RefreshCw className="w-3.5 h-3.5" />
             {t('aiTools.recheck')}
           </Button>
         </div>
-      ) : null}
+      ))}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {MOCK_AI_TOOLS.map((tool) => {
+        {tools.map((tool) => {
           const total = Math.max(1, tool.total);
           return (
             <Card key={tool.id}>
@@ -89,8 +153,8 @@ export function AiTools() {
                 <div
                   className="w-[38px] h-[38px] rounded-[10px] grid place-items-center font-extrabold text-base shrink-0"
                   style={{
-                    backgroundColor: `${tool.accentColor}26`,
-                    color: tool.accentColor,
+                    backgroundColor: `${tool.accent_color}26`,
+                    color: tool.accent_color,
                   }}
                 >
                   {tool.initial}
@@ -125,14 +189,16 @@ export function AiTools() {
                   const color =
                     b.safety === 'safe'
                       ? 'var(--safe)'
-                      : b.safety === 'review'
-                        ? 'var(--review)'
-                        : 'var(--notrec)';
+                      : b.safety === 'rebuildable'
+                        ? 'var(--rebuildable)'
+                        : b.safety === 'review'
+                          ? 'var(--review)'
+                          : 'var(--notrec)';
                   return (
                     <div
-                      key={b.itemId}
+                      key={b.item_id}
                       style={{
-                        width: `${Math.max(8, (b.sizeOnDisk / total) * 100)}%`,
+                        width: `${Math.max(8, (b.size_on_disk / total) * 100)}%`,
                         backgroundColor: color,
                       }}
                     />
@@ -143,11 +209,13 @@ export function AiTools() {
               <div className="divide-y divide-border">
                 {tool.buckets.map((bucket) => (
                   <div
-                    key={bucket.itemId}
-                    onClick={() => handleSelectBucket(tool.name, bucket)}
+                    key={bucket.item_id}
+                    onClick={() => handleSelectBucket(tool, bucket)}
                     className="flex items-center gap-2.5 py-2.5 cursor-pointer hover:bg-surface-2/40 rounded px-1 -mx-1 transition-colors"
                   >
-                    <span className="flex-1 text-[13px] truncate">{bucket.label}</span>
+                    <span className="flex-1 text-[13px] truncate" title={bucket.path}>
+                      {bucket.label}
+                    </span>
                     <SafetyBadge
                       safety={bucket.safety}
                       labelOverride={
@@ -158,14 +226,17 @@ export function AiTools() {
                             : undefined
                       }
                     />
-                    <SizeText bytes={bucket.sizeOnDisk} className="min-w-[68px] text-right text-sm" />
+                    <SizeText bytes={bucket.size_on_disk} className="min-w-[68px] text-right text-sm" />
                   </div>
                 ))}
               </div>
 
-              {tool.commandTip ? (
+              {tool.command_tip ? (
                 <p className="text-xs text-muted mt-2.5">
-                  Tip: <code className="bg-bg border border-border px-1.5 py-0.5 rounded">{tool.commandTip}</code>
+                  Tip:{' '}
+                  <code className="bg-bg border border-border px-1.5 py-0.5 rounded">
+                    {tool.command_tip}
+                  </code>
                 </p>
               ) : null}
             </Card>

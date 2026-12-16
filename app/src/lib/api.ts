@@ -1,9 +1,11 @@
 import { invoke } from '@tauri-apps/api/core';
 import { MOCK_DRIVES } from '@/data/mockData';
 import type {
+  AiToolSummary,
   DriveInfo,
   ItemsFilter,
   ItemsPage,
+  Project,
   RuleGroup,
   Safety,
   ScanMode,
@@ -89,4 +91,12 @@ export async function getRuleGroups(
 
 export async function scanSandbox(): Promise<string> {
   return invoke<string>('scan_sandbox');
+}
+
+export async function getProjects(scanId: string): Promise<Project[]> {
+  return invoke<Project[]>('get_projects', { scanId });
+}
+
+export async function getAiTools(scanId: string): Promise<AiToolSummary[]> {
+  return invoke<AiToolSummary[]>('get_ai_tools', { scanId });
 }

@@ -1,11 +1,16 @@
+export type { AiToolBucket } from './AiToolBucket';
+export type { AiToolSummary } from './AiToolSummary';
 export type { BigFolderEntry } from './BigFolderEntry';
 export type { Category } from './Category';
 export type { CategoryBreakdown } from './CategoryBreakdown';
 export type { DriveInfo } from './DriveInfo';
+export type { GitState } from './GitState';
 export type { Item } from './Item';
 export type { ItemFlags } from './ItemFlags';
 export type { ItemsFilter } from './ItemsFilter';
 export type { ItemsPage } from './ItemsPage';
+export type { Project } from './Project';
+export type { ProjectArtifact } from './ProjectArtifact';
 export type { RuleGroup } from './RuleGroup';
 export type { Safety } from './Safety';
 export type { SafetyBreakdown } from './SafetyBreakdown';

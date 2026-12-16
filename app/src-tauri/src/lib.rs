@@ -2,6 +2,7 @@ pub mod commands;
 pub mod error;
 pub mod models;
 pub mod platform;
+pub mod projects;
 pub mod rules;
 pub mod sandbox;
 pub mod scanner;
@@ -41,6 +42,8 @@ pub fn run() {
             commands::results::get_tree_children,
             commands::results::get_items,
             commands::results::get_rule_groups,
+            commands::projects::get_projects,
+            commands::ai_tools::get_ai_tools,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SpaceWise application");
@@ -222,6 +225,28 @@ mod tests {
                 "Mismatch for fixture '{suffix}': expected {expected:?}, got {actual:?}"
             );
         }
+
+        // Phase 6 check: projects and AI tools detected in sandbox scan
+        let detected_projects = res.projects.lock().expect("projects lock");
+        assert!(
+            detected_projects.iter().any(|p| p.name == "web-app" && p.rebuildable > 0),
+            "Expected web-app project with rebuildable artifacts"
+        );
+        assert!(
+            detected_projects.iter().any(|p| p.name == "rust-tool"),
+            "Expected rust-tool project"
+        );
+        drop(detected_projects);
+
+        let ai_tools = crate::commands::ai_tools::build_ai_tools(&res);
+        assert!(
+            ai_tools.iter().any(|t| t.id == "antigravity"),
+            "Expected Antigravity detected in AI tools"
+        );
+        assert!(
+            ai_tools.iter().any(|t| t.id == "claude-code"),
+            "Expected Claude Code detected in AI tools"
+        );
 
         let _ = fs::remove_dir_all(&root);
     }

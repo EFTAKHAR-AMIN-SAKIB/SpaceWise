@@ -159,7 +159,17 @@
       "no_remote": "No online backup",
       "not_git": "Not a git repo",
       "unknown": "Unknown"
-    }
+    },
+    "gitTip": {
+      "synced": "Your code is backed up on GitHub (or another remote).",
+      "uncommitted": "You have changes that aren't saved in git yet.",
+      "unpushed": "You have commits that are only on this PC.",
+      "no_remote": "This project isn't backed up online.",
+      "not_git": "This project isn't tracked with git.",
+      "unknown": "Git status could not be checked."
+    },
+    "emptyTitle": "No dev projects found in this scan",
+    "emptyDesc": "Try running a Full Scan on the drive where your coding projects live."
   },
   "aiTools": {
     "runningBanner": "{{app}} is open. Close it to clean its cache.",
@@ -172,7 +182,9 @@
     "notRecLocal": "Not recommended · only on this PC",
     "notRec": "Not recommended",
     "reviewRedownload": "Review · re-download needed",
-    "addSafeToCart": "Select safe cache"
+    "addSafeToCart": "Select safe cache",
+    "emptyTitle": "No AI tool folders found in this scan",
+    "emptyDesc": "Run a Quick Scan or Full Scan on C: to inspect Antigravity, Claude Code, Codex, Ollama, or VS Code."
   },
   "categoriesPage": {
     "searchPlaceholder": "Filter files by name or path...",

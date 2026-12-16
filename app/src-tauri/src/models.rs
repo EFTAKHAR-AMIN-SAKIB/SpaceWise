@@ -245,3 +245,77 @@ pub struct RuleGroup {
     pub action: String,
     pub requires_admin: bool,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub enum GitState {
+    Synced,
+    Uncommitted,
+    Unpushed,
+    NoRemote,
+    NotGit,
+    Unknown,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct ProjectArtifact {
+    #[ts(type = "number")]
+    pub item_id: u64,
+    pub folder_name: String,
+    pub path: String,
+    #[ts(type = "number")]
+    pub size_on_disk: u64,
+    #[ts(type = "number")]
+    pub modified: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct Project {
+    #[ts(type = "number")]
+    pub id: u64,
+    pub root: String,
+    pub name: String,
+    pub stacks: Vec<String>,
+    #[ts(type = "number")]
+    pub total: u64,
+    #[ts(type = "number")]
+    pub rebuildable: u64,
+    #[ts(type = "number")]
+    pub last_activity: i64,
+    pub git: GitState,
+    #[ts(type = "Array<number>")]
+    pub artifact_item_ids: Vec<u64>,
+    pub artifacts: Vec<ProjectArtifact>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct AiToolBucket {
+    #[ts(type = "number")]
+    pub item_id: u64,
+    pub label: String,
+    pub safety: Safety,
+    #[ts(type = "number")]
+    pub size_on_disk: u64,
+    pub note: Option<String>,
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct AiToolSummary {
+    pub id: String,
+    pub name: String,
+    pub initial: String,
+    pub accent_color: String,
+    pub running: bool,
+    pub process_name: Option<String>,
+    pub subtitle: Option<String>,
+    #[ts(type = "number")]
+    pub total: u64,
+    pub command_tip: Option<String>,
+    pub buckets: Vec<AiToolBucket>,
+}

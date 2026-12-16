@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use jwalk::WalkDir;
@@ -14,6 +14,7 @@ use crate::models::{
 use crate::platform::windows::{
     detect_cloud_roots, inspect_file, is_dir_reparse_point, is_path_cloud_synced,
 };
+use crate::projects::detect::detect_projects;
 use crate::rules::classify::Classifier;
 use crate::rules::loader::load_default_rules;
 use crate::rules::model::RuleTarget;
@@ -625,6 +626,8 @@ where
         large_files_bytes,
     };
 
+    let detected_projects = detect_projects(&nodes, &items);
+
     Ok(Some(ScanResult {
         summary,
         nodes,
@@ -632,5 +635,7 @@ where
         items,
         items_by_id,
         rule_groups,
+        projects: Mutex::new(detected_projects),
+        git_checked: AtomicBool::new(false),
     }))
 }
