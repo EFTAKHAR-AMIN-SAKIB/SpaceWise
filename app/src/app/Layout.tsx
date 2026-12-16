@@ -1,6 +1,8 @@
 import {
   BarChart3,
+  Boxes,
   Clock,
+  Code2,
   Copy,
   Cpu,
   FolderTree,
@@ -8,9 +10,7 @@ import {
   Moon,
   Settings,
   ShieldCheck,
-  Code2,
   Sun,
-  Boxes,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,10 +20,10 @@ import { OverrideDialog } from '@/components/OverrideDialog';
 import { ReviewCleanPreviewModal } from '@/components/ReviewCleanPreviewModal';
 import { ScanPreviewModal } from '@/components/ScanPreviewModal';
 import { SelectionCart } from '@/components/SelectionCart';
-import { MOCK_DRIVES } from '@/data/mockData';
+import { formatCount, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useScanStore } from '@/stores/scanStore';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { useUiStore } from '@/stores/uiStore';
 
 interface NavEntry {
   to: string;
@@ -54,11 +54,15 @@ export function Layout({ children }: { children: ReactNode }) {
   const toggleTheme = useSettingsStore((s) => s.toggleTheme);
   const toggleLanguage = useSettingsStore((s) => s.toggleLanguage);
   const toggleDrive = useSettingsStore((s) => s.toggleDrive);
-  const setScanModalOpen = useUiStore((s) => s.setScanModalOpen);
+
+  const drives = useScanStore((s) => s.drives);
+  const summary = useScanStore((s) => s.summary);
+  const startScan = useScanStore((s) => s.startScan);
 
   const currentNav =
-    NAV_ITEMS.find((n) => (n.to === '/' ? location.pathname === '/' : location.pathname.startsWith(n.to))) ??
-    NAV_ITEMS[0];
+    NAV_ITEMS.find((n) =>
+      n.to === '/' ? location.pathname === '/' : location.pathname.startsWith(n.to)
+    ) ?? NAV_ITEMS[0];
 
   return (
     <div className="h-screen flex overflow-hidden bg-bg text-text">
@@ -98,15 +102,37 @@ export function Layout({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="mt-3 p-3 border border-border rounded-card text-xs text-muted">
-          <div>{t('app.lastScan', { time: '4 min ago' })}</div>
-          <div className="mt-0.5">{t('app.scanSummary')}</div>
-          <button
-            type="button"
-            onClick={() => setScanModalOpen(true)}
-            className="mt-2 w-full py-2 rounded-btn bg-surface-2 text-text font-medium hover:opacity-90 transition-opacity"
-          >
-            {t('app.scanAgain')}
-          </button>
+          {summary ? (
+            <>
+              <div>{t('app.lastScan', { time: formatRelativeTime(summary.finished_at, language) })}</div>
+              <div className="mt-0.5 truncate">
+                {t('app.scanSummaryReal', {
+                  roots: summary.roots.join(', '),
+                  formattedCount: formatCount(summary.total_files, language),
+                })}
+              </div>
+            </>
+          ) : (
+            <div>{t('app.notScannedYet')}</div>
+          )}
+
+          <div className="mt-2 flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => void startScan('quick')}
+              className="flex-1 py-1.5 px-2 rounded-btn bg-surface-2 text-text font-medium hover:opacity-90 transition-opacity"
+            >
+              {t('app.runQuickScan')}
+            </button>
+            <button
+              type="button"
+              onClick={() => void startScan('full')}
+              className="py-1.5 px-2 rounded-btn border border-border text-muted hover:text-text"
+            >
+              Full
+            </button>
+          </div>
+
           {sandboxMode ? (
             <div className="mt-2 text-[11px] text-brand text-center font-medium">
               {t('app.sandboxMode')}
@@ -120,7 +146,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <h1 className="text-[18px] font-semibold mr-auto truncate">{t(currentNav.labelKey)}</h1>
 
           <div className="flex items-center gap-2">
-            {MOCK_DRIVES.map((d) => {
+            {drives.map((d) => {
               const active = selectedDrives.includes(d.letter);
               return (
                 <button

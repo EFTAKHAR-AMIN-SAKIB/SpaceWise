@@ -1,0 +1,172 @@
+use std::ffi::OsStr;
+use std::os::windows::ffi::OsStrExt;
+use std::path::Path;
+use std::process::Command;
+
+use windows::core::PCWSTR;
+use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_SUCCESS};
+use windows::Win32::Storage::FileSystem::{
+    CreateFileW, GetCompressedFileSizeW, GetFileAttributesW, GetFileInformationByHandle,
+    BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS,
+    FILE_ATTRIBUTE_RECALL_ON_OPEN, FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS,
+    FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, INVALID_FILE_ATTRIBUTES,
+    INVALID_FILE_SIZE, OPEN_EXISTING,
+};
+
+use crate::error::AppError;
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct FileWinMeta {
+    pub size_on_disk: u64,
+    pub is_reparse_point: bool,
+    pub is_cloud_placeholder: bool,
+    pub hardlink_key: Option<(u32, u64)>,
+}
+
+fn to_wide_path(path: &Path) -> Vec<u16> {
+    let raw = path.as_os_str();
+    let len_chars = raw.len();
+    let s = path.to_string_lossy();
+    if len_chars >= 248 && !s.starts_with(r"\\?\") && !s.starts_with(r"\\.\") {
+        let prefixed = if let Some(rest) = s.strip_prefix(r"\\") {
+            format!(r"\\?\UNC\{rest}")
+        } else {
+            format!(r"\\?\{s}")
+        };
+        return OsStr::new(&prefixed)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+    }
+    raw.encode_wide().chain(std::iter::once(0)).collect()
+}
+
+pub fn is_dir_reparse_point(path: &Path) -> bool {
+    let wide = to_wide_path(path);
+    // SAFETY: wide is null-terminated UTF-16 path.
+    let attrs = unsafe { GetFileAttributesW(PCWSTR(wide.as_ptr())) };
+    if attrs == INVALID_FILE_ATTRIBUTES {
+        return false;
+    }
+    (attrs & FILE_ATTRIBUTE_REPARSE_POINT.0) != 0
+}
+
+pub fn inspect_file(path: &Path, logical_size: u64, check_hardlinks: bool) -> FileWinMeta {
+    let wide = to_wide_path(path);
+    // SAFETY: wide is null-terminated UTF-16 path.
+    let attrs = unsafe { GetFileAttributesW(PCWSTR(wide.as_ptr())) };
+    if attrs == INVALID_FILE_ATTRIBUTES {
+        return FileWinMeta {
+            size_on_disk: logical_size,
+            ..Default::default()
+        };
+    }
+
+    let is_reparse_point = (attrs & FILE_ATTRIBUTE_REPARSE_POINT.0) != 0;
+    let placeholder_mask = FILE_ATTRIBUTE_OFFLINE.0
+        | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS.0
+        | FILE_ATTRIBUTE_RECALL_ON_OPEN.0;
+    let is_cloud_placeholder = (attrs & placeholder_mask) != 0;
+
+    let size_on_disk = if is_cloud_placeholder {
+        0
+    } else {
+        let mut high: u32 = 0;
+        // SAFETY: wide is null-terminated and high points to a valid u32.
+        let low = unsafe { GetCompressedFileSizeW(PCWSTR(wide.as_ptr()), Some(&mut high)) };
+        if low == INVALID_FILE_SIZE {
+            // SAFETY: thread-local last error check immediately after GetCompressedFileSizeW.
+            let err = unsafe { GetLastError() };
+            if err != ERROR_SUCCESS {
+                logical_size
+            } else {
+                ((high as u64) << 32) | (low as u64)
+            }
+        } else {
+            ((high as u64) << 32) | (low as u64)
+        }
+    };
+
+    let hardlink_key = if check_hardlinks && !is_cloud_placeholder {
+        query_hardlink_key(&wide)
+    } else {
+        None
+    };
+
+    FileWinMeta {
+        size_on_disk,
+        is_reparse_point,
+        is_cloud_placeholder,
+        hardlink_key,
+    }
+}
+
+fn query_hardlink_key(wide: &[u16]) -> Option<(u32, u64)> {
+    // SAFETY: wide is null-terminated; opening metadata-only handle (0 desired access).
+    let handle = unsafe {
+        CreateFileW(
+            PCWSTR(wide.as_ptr()),
+            0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            None,
+            OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS,
+            None,
+        )
+    }
+    .ok()?;
+
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: handle is valid and info is initialized.
+    let res = unsafe { GetFileInformationByHandle(handle, &mut info) };
+    // SAFETY: handle must be closed once after query.
+    let _ = unsafe { CloseHandle(handle) };
+
+    if res.is_ok() && info.nNumberOfLinks > 1 {
+        let file_index = ((info.nFileIndexHigh as u64) << 32) | (info.nFileIndexLow as u64);
+        Some((info.dwVolumeSerialNumber, file_index))
+    } else {
+        None
+    }
+}
+
+pub fn detect_cloud_roots() -> Vec<String> {
+    let mut roots = Vec::new();
+    for var in ["OneDrive", "OneDriveCommercial", "OneDriveConsumer"] {
+        if let Ok(val) = std::env::var(var) {
+            push_if_exists(&mut roots, Path::new(&val));
+        }
+    }
+    if let Ok(profile) = std::env::var("USERPROFILE") {
+        let base = Path::new(&profile);
+        for folder in ["OneDrive", "Dropbox", "Google Drive"] {
+            push_if_exists(&mut roots, &base.join(folder));
+        }
+    }
+    roots
+}
+
+fn push_if_exists(out: &mut Vec<String>, p: &Path) {
+    if p.exists() {
+        let norm = p.to_string_lossy().to_lowercase();
+        if !out.contains(&norm) {
+            out.push(norm);
+        }
+    }
+}
+
+pub fn is_path_cloud_synced(path_lower: &str, cloud_roots: &[String]) -> bool {
+    cloud_roots.iter().any(|root| path_lower.starts_with(root))
+}
+
+pub fn open_path_in_explorer(path: &Path) -> Result<(), AppError> {
+    let path_str = path.to_string_lossy();
+    if path.is_dir() && path_str.len() <= 3 {
+        Command::new("explorer.exe").arg(path).spawn()?;
+    } else {
+        Command::new("explorer.exe")
+            .arg(format!("/select,{path_str}"))
+            .spawn()?;
+    }
+    Ok(())
+}

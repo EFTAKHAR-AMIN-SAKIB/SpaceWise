@@ -1,0 +1,227 @@
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub enum Safety {
+    Safe,
+    Rebuildable,
+    Review,
+    NotRecommended,
+    Locked,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub enum Category {
+    SystemJunk,
+    BrowserCache,
+    AppCache,
+    AiTools,
+    DevCache,
+    DevArtifacts,
+    Screenshots,
+    Downloads,
+    Videos,
+    Photos,
+    Audio,
+    Documents,
+    Archives,
+    Installers,
+    DiskImages,
+    VirtualDisks,
+    Other,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub enum ScanMode {
+    Quick,
+    Full,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct DriveInfo {
+    pub letter: String,
+    pub label: String,
+    pub kind: String,
+    pub fs: String,
+    #[ts(type = "number")]
+    pub total: u64,
+    #[ts(type = "number")]
+    pub free: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct ScanProgress {
+    pub scan_id: String,
+    #[ts(type = "number")]
+    pub files: u64,
+    #[ts(type = "number")]
+    pub dirs: u64,
+    #[ts(type = "number")]
+    pub bytes: u64,
+    pub current_path: String,
+    #[ts(type = "number")]
+    pub errors: u64,
+    #[ts(type = "number")]
+    pub elapsed_ms: u64,
+    pub phase: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct ItemFlags {
+    pub cloud_synced: bool,
+    pub cloud_placeholder: bool,
+    pub requires_admin: bool,
+    pub app_running: Option<String>,
+    #[ts(type = "number | null")]
+    pub in_project: Option<u64>,
+    pub locked: bool,
+    pub reparse_point: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct Item {
+    #[ts(type = "number")]
+    pub id: u64,
+    pub path: String,
+    pub name: String,
+    pub is_dir: bool,
+    #[ts(type = "number")]
+    pub size: u64,
+    #[ts(type = "number")]
+    pub size_on_disk: u64,
+    #[ts(type = "number")]
+    pub file_count: u64,
+    #[ts(type = "number")]
+    pub modified: i64,
+    #[ts(type = "number")]
+    pub accessed: i64,
+    pub safety: Safety,
+    pub category: Category,
+    pub rule_id: Option<String>,
+    pub flags: ItemFlags,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct CategoryBreakdown {
+    pub category: Category,
+    #[ts(type = "number")]
+    pub bytes: u64,
+    #[ts(type = "number")]
+    pub count: u64,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct SafetyBreakdown {
+    #[ts(type = "number")]
+    pub safe: u64,
+    #[ts(type = "number")]
+    pub rebuildable: u64,
+    #[ts(type = "number")]
+    pub review: u64,
+    #[ts(type = "number")]
+    pub not_recommended: u64,
+    #[ts(type = "number")]
+    pub locked: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct BigFolderEntry {
+    #[ts(type = "number")]
+    pub node_id: u64,
+    pub name: String,
+    pub path: String,
+    #[ts(type = "number")]
+    pub size_on_disk: u64,
+    #[ts(type = "number")]
+    pub file_count: u64,
+    pub safety: Safety,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct ScanSummary {
+    pub scan_id: String,
+    pub roots: Vec<String>,
+    pub mode: ScanMode,
+    #[ts(type = "number")]
+    pub total_files: u64,
+    #[ts(type = "number")]
+    pub total_dirs: u64,
+    #[ts(type = "number")]
+    pub total_bytes: u64,
+    #[ts(type = "number")]
+    pub total_on_disk: u64,
+    #[ts(type = "number")]
+    pub access_denied_count: u64,
+    #[ts(type = "number")]
+    pub elapsed_ms: u64,
+    #[ts(type = "number")]
+    pub finished_at: i64,
+    #[ts(type = "number")]
+    pub reclaimable_bytes: u64,
+    pub by_safety: SafetyBreakdown,
+    pub by_category: Vec<CategoryBreakdown>,
+    pub top_folders: Vec<BigFolderEntry>,
+    #[ts(type = "number")]
+    pub large_files_count: u64,
+    #[ts(type = "number")]
+    pub large_files_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct TreeNodeDto {
+    #[ts(type = "number")]
+    pub id: u64,
+    #[ts(type = "number | null")]
+    pub parent_id: Option<u64>,
+    pub name: String,
+    pub path: String,
+    pub is_dir: bool,
+    #[ts(type = "number")]
+    pub size: u64,
+    #[ts(type = "number")]
+    pub size_on_disk: u64,
+    #[ts(type = "number")]
+    pub file_count: u64,
+    #[ts(type = "number")]
+    pub modified: i64,
+    pub safety: Safety,
+    pub category: Category,
+    pub has_children: bool,
+    pub flags: ItemFlags,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct ItemsFilter {
+    pub rule_id: Option<String>,
+    pub category: Option<Category>,
+    pub safety: Option<Safety>,
+    #[ts(type = "number | null")]
+    pub min_size: Option<u64>,
+    #[ts(type = "number | null")]
+    pub older_than_days: Option<u64>,
+    pub path_prefix: Option<String>,
+    pub search: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct ItemsPage {
+    pub items: Vec<Item>,
+    #[ts(type = "number")]
+    pub total: u64,
+}

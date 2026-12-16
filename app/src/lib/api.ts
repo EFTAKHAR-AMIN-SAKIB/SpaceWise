@@ -1,4 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
+import { MOCK_DRIVES } from '@/data/mockData';
+import type {
+  DriveInfo,
+  ItemsFilter,
+  ItemsPage,
+  ScanMode,
+  ScanSummary,
+  TreeNodeDto,
+} from '@/types/generated';
 
 export interface AppInfo {
   version: string;
@@ -20,4 +29,51 @@ export async function getAppInfo(): Promise<AppInfo> {
     return { version: '0.1.0', sandbox_mode: true };
   }
   return invoke<AppInfo>('get_app_info');
+}
+
+export async function listDrives(): Promise<DriveInfo[]> {
+  if (!isTauriRuntime()) {
+    return MOCK_DRIVES;
+  }
+  return invoke<DriveInfo[]>('list_drives');
+}
+
+export async function startScan(mode: ScanMode, roots: string[]): Promise<string> {
+  return invoke<string>('start_scan', { mode, roots });
+}
+
+export async function cancelScan(scanId: string): Promise<void> {
+  return invoke<void>('cancel_scan', { scanId });
+}
+
+export async function getSummary(scanId: string): Promise<ScanSummary> {
+  return invoke<ScanSummary>('get_summary', { scanId });
+}
+
+export async function getTreeChildren(
+  scanId: string,
+  nodeId: number | null
+): Promise<TreeNodeDto[]> {
+  return invoke<TreeNodeDto[]>('get_tree_children', { scanId, nodeId });
+}
+
+export async function getItems(
+  scanId: string,
+  filter: ItemsFilter,
+  sort: string | null,
+  page: number,
+  pageSize: number
+): Promise<ItemsPage> {
+  return invoke<ItemsPage>('get_items', {
+    scanId,
+    filter,
+    sort,
+    page,
+    pageSize,
+  });
+}
+
+export async function openInExplorer(scanId: string, itemId: number): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('open_in_explorer', { scanId, itemId });
 }

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
 import { formatBytes } from '@/lib/format';
-import type { DriveInfo } from '@/types/models';
+import type { DriveInfo } from '@/types/generated';
 import { cn } from '@/lib/utils';
 
 interface DriveCardProps {

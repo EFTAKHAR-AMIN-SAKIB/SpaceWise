@@ -2,6 +2,18 @@ use serde::Serialize;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
+    #[error("Scan not found: {0}")]
+    ScanNotFound(String),
+
+    #[error("Item not found: {0}")]
+    ItemNotFound(u64),
+
+    #[error("Invalid input: {0}")]
+    InvalidInput(String),
+
+    #[error("I/O error: {0}")]
+    Io(#[from] std::io::Error),
+
     #[error("Internal error: {0}")]
     Internal(String),
 }

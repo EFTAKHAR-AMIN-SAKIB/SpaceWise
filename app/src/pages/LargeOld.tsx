@@ -1,14 +1,19 @@
-import { useState } from 'react';
+import { BarChart3, ExternalLink, Play } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { EmptyState } from '@/components/EmptyState';
 import { SafetyBadge } from '@/components/SafetyBadge';
 import { SizeText } from '@/components/SizeText';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Checkbox } from '@/components/ui/Checkbox';
-import { MOCK_CATEGORY_FILES } from '@/data/mockData';
+import { getItems, openInExplorer } from '@/lib/api';
 import { formatRelativeTime, truncateMiddle } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useScanStore } from '@/stores/scanStore';
 import { useSelectionStore } from '@/stores/selectionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
+import type { Item } from '@/types/generated';
 
 export function LargeOld() {
   const { t } = useTranslation();
@@ -17,18 +22,56 @@ export function LargeOld() {
   const oldFileDays = useSettingsStore((s) => s.oldFileDays);
   const setLargeFileMinMb = useSettingsStore((s) => s.setLargeFileMinMb);
   const setOldFileDays = useSettingsStore((s) => s.setOldFileDays);
+  const summary = useScanStore((s) => s.summary);
+  const startScan = useScanStore((s) => s.startScan);
   const selectedItems = useSelectionStore((s) => s.selectedItems);
   const toggleItem = useSelectionStore((s) => s.toggleItem);
 
   const [tab, setTab] = useState<'large' | 'old'>('large');
-  const now = Date.now();
+  const [items, setItems] = useState<Item[]>([]);
 
-  const items = MOCK_CATEGORY_FILES.filter((file) => {
-    if (tab === 'large') {
-      return file.sizeOnDisk >= largeFileMinMb * 1024 * 1024;
-    }
-    return now - file.modified >= oldFileDays * 86_400_000;
-  });
+  useEffect(() => {
+    if (!summary) return;
+    let cancelled = false;
+    void getItems(
+      summary.scan_id,
+      {
+        rule_id: null,
+        category: null,
+        safety: null,
+        min_size: tab === 'large' ? largeFileMinMb * 1024 * 1024 : null,
+        older_than_days: tab === 'old' ? oldFileDays : null,
+        path_prefix: null,
+        search: null,
+      },
+      'size_desc',
+      0,
+      100
+    )
+      .then((res) => {
+        if (!cancelled) setItems(res.items);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [summary, tab, largeFileMinMb, oldFileDays]);
+
+  if (!summary) {
+    return (
+      <EmptyState
+        icon={<BarChart3 className="w-6 h-6" />}
+        title={t('app.noScanTitle')}
+        description={t('app.noScanDesc')}
+        action={
+          <Button variant="primary" onClick={() => void startScan('full')}>
+            <Play className="w-4 h-4" />
+            {t('app.runFullScan')}
+          </Button>
+        }
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -98,7 +141,7 @@ export function LargeOld() {
                   id: item.id,
                   name: item.name,
                   path: item.path,
-                  sizeOnDisk: item.sizeOnDisk,
+                  sizeOnDisk: item.size_on_disk,
                   safety: item.safety,
                 })
               }
@@ -111,7 +154,14 @@ export function LargeOld() {
               {formatRelativeTime(item.modified, lang)}
             </span>
             <SafetyBadge safety={item.safety} />
-            <SizeText bytes={item.sizeOnDisk} className="min-w-[78px] text-right text-sm" />
+            <SizeText bytes={item.size_on_disk} className="min-w-[78px] text-right text-sm" />
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => void openInExplorer(summary.scan_id, item.id)}
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Button>
           </div>
         ))}
       </Card>
