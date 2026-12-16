@@ -15,6 +15,7 @@ import {
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, useLocation } from 'react-router-dom';
+import { BrandMark } from '@/components/BrandMark';
 import { InfoDrawer } from '@/components/InfoDrawer';
 import { OverrideDialog } from '@/components/OverrideDialog';
 import { ReviewCleanPreviewModal } from '@/components/ReviewCleanPreviewModal';
@@ -68,14 +69,8 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="h-screen flex overflow-hidden bg-bg text-text">
       <aside className="w-[232px] shrink-0 bg-surface border-r border-border flex flex-col px-3 py-4">
-        <div className="flex items-center gap-2.5 font-bold text-[17px] px-2 pb-5">
-          <div
-            className="w-[30px] h-[30px] rounded-[9px] grid place-items-center shrink-0"
-            style={{ background: 'linear-gradient(135deg, var(--brand), #3B82F6)' }}
-          >
-            <ShieldCheck className="w-4 h-4 text-[#06201c]" strokeWidth={2.5} />
-          </div>
-          <span>{t('app.name')}</span>
+        <div className="px-2 pb-5">
+          <BrandMark size="sm" />
         </div>
 
         <nav className="flex-1 overflow-y-auto space-y-0.5">

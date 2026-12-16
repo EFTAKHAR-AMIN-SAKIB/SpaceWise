@@ -4,13 +4,18 @@ import {
   AlertTriangle,
   Archive,
   Camera,
+  Clock,
   Copy,
   Download,
+  Eye,
   Film,
   HardDrive,
   Image,
   Package,
   Play,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
 import { DriveCard } from '@/components/DriveCard';
 import { ErrorState } from '@/components/ErrorState';
@@ -95,6 +100,34 @@ export function Dashboard() {
             ))}
       </div>
 
+      {!drivesLoading && drives.length > 0 ? (
+        <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted">{t('dashboard.selectedDrivesLabel')}</span>
+              {selectedDrives.map((d) => (
+                <span
+                  key={d}
+                  className="px-2 py-0.5 rounded-md bg-brand/15 text-brand font-semibold text-xs border border-brand/30"
+                >
+                  {d}
+                </span>
+              ))}
+            </div>
+            <p className="text-xs text-muted mt-0.5">{t('dashboard.clickDriveHint')}</p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Button variant="primary" size="sm" onClick={() => void startScan('quick')}>
+              <Play className="w-3.5 h-3.5" />
+              {t('app.runQuickScan')}
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => void startScan('full')}>
+              {t('app.runFullScan')}
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
       {!summary ? (
         <Card
           className="flex flex-col md:flex-row items-start md:items-center gap-6"
@@ -162,6 +195,134 @@ export function Dashboard() {
               </span>
             </div>
           ) : null}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <Card
+              onClick={() => navigate('/smart-clean?tab=safe')}
+              className="cursor-pointer border-safe/30 hover:border-safe/70 transition-colors"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-safe">
+                  <ShieldCheck className="w-4 h-4" />
+                  {t('dashboard.impactCards.safeTitle')}
+                </span>
+                <span className="w-2.5 h-2.5 rounded-full bg-safe" />
+              </div>
+              <div className="text-xl font-bold tabular-nums mt-1.5">
+                {formatBytes(summary.by_safety.safe)}
+              </div>
+              <p className="text-xs text-muted mt-1 leading-relaxed">
+                {t('dashboard.impactCards.safeDesc')}
+              </p>
+            </Card>
+
+            <Card
+              onClick={() => navigate('/smart-clean?tab=rebuildable')}
+              className="cursor-pointer border-rebuildable/30 hover:border-rebuildable/70 transition-colors"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7FB0FF]">
+                  <RefreshCw className="w-4 h-4" />
+                  {t('dashboard.impactCards.rebuildableTitle')}
+                </span>
+                <span className="w-2.5 h-2.5 rounded-full bg-rebuildable" />
+              </div>
+              <div className="text-xl font-bold tabular-nums mt-1.5">
+                {formatBytes(summary.by_safety.rebuildable)}
+              </div>
+              <p className="text-xs text-muted mt-1 leading-relaxed">
+                {t('dashboard.impactCards.rebuildableDesc')}
+              </p>
+            </Card>
+
+            <Card
+              onClick={() => navigate('/smart-clean?tab=review')}
+              className="cursor-pointer border-review/30 hover:border-review/70 transition-colors"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-review">
+                  <Eye className="w-4 h-4" />
+                  {t('dashboard.impactCards.reviewTitle')}
+                </span>
+                <span className="w-2.5 h-2.5 rounded-full bg-review" />
+              </div>
+              <div className="text-xl font-bold tabular-nums mt-1.5">
+                {formatBytes(summary.by_safety.review)}
+              </div>
+              <p className="text-xs text-muted mt-1 leading-relaxed">
+                {t('dashboard.impactCards.reviewDesc')}
+              </p>
+            </Card>
+
+            <Card
+              onClick={() => navigate('/smart-clean?tab=not_recommended')}
+              className="cursor-pointer border-notrec/30 hover:border-notrec/70 transition-colors"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A8A]">
+                  <ShieldAlert className="w-4 h-4" />
+                  {t('dashboard.impactCards.notRecTitle')}
+                </span>
+                <span className="w-2.5 h-2.5 rounded-full bg-notrec" />
+              </div>
+              <div className="text-xl font-bold tabular-nums mt-1.5">
+                {formatBytes(summary.by_safety.not_recommended)}
+              </div>
+              <p className="text-xs text-muted mt-1 leading-relaxed">
+                {t('dashboard.impactCards.notRecDesc')}
+              </p>
+            </Card>
+          </div>
+
+          <div>
+            <h2 className="text-[15px] font-semibold mb-3">
+              {t('dashboard.quickCleanupTitle')}
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <Card
+                onClick={() => navigate('/large-old?tab=old')}
+                className="flex items-center gap-3 cursor-pointer hover:border-brand/50 transition-colors"
+              >
+                <div className="w-9 h-9 rounded-[9px] bg-review/15 text-review grid place-items-center shrink-0">
+                  <Clock className="w-[18px] h-[18px]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold">{t('dashboard.quickOldFiles')}</div>
+                  <div className="text-xs text-muted truncate">{t('dashboard.quickOldDesc')}</div>
+                </div>
+              </Card>
+
+              <Card
+                onClick={() => navigate('/categories?cat=Screenshots')}
+                className="flex items-center gap-3 cursor-pointer hover:border-brand/50 transition-colors"
+              >
+                <div className="w-9 h-9 rounded-[9px] bg-brand/15 text-brand grid place-items-center shrink-0">
+                  <Camera className="w-[18px] h-[18px]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold">{t('dashboard.quickScreenshots')}</div>
+                  <div className="text-xs text-muted truncate">
+                    {t('dashboard.quickScreenshotsDesc')}
+                  </div>
+                </div>
+              </Card>
+
+              <Card
+                onClick={() => navigate('/categories?cat=Downloads')}
+                className="flex items-center gap-3 cursor-pointer hover:border-brand/50 transition-colors"
+              >
+                <div className="w-9 h-9 rounded-[9px] bg-rebuildable/15 text-[#7FB0FF] grid place-items-center shrink-0">
+                  <Download className="w-[18px] h-[18px]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold">{t('dashboard.quickDownloads')}</div>
+                  <div className="text-xs text-muted truncate">
+                    {t('dashboard.quickDownloadsDesc')}
+                  </div>
+                </div>
+              </Card>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2">

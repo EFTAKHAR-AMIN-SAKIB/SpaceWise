@@ -201,12 +201,36 @@ export function DevProjects() {
                 <th className="py-2.5 px-3 text-left font-medium">{t('projects.colRebuildable')}</th>
                 <th className="py-2.5 px-3 text-left font-medium">{t('projects.colActivity')}</th>
                 <th className="py-2.5 px-3 text-left font-medium">{t('projects.colBackup')}</th>
+                <th className="py-2.5 px-3 text-left font-medium">{t('projects.colImpact')}</th>
                 <th className="py-2.5 px-3 text-right font-medium" />
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {filtered.map((p) => {
                 const expanded = Boolean(expandedIds[p.id]);
+                const isInactive = p.last_activity > 0 && Date.now() - p.last_activity >= NINETY_DAYS_MS;
+                const impactBadge =
+                  p.rebuildable === 0 ? (
+                    <span className="text-xs text-muted">{t('projects.impactNone')}</span>
+                  ) : isInactive ? (
+                    <div title={t('projects.impactLowDesc')}>
+                      <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-safe/15 text-safe">
+                        {t('projects.impactLow')}
+                      </span>
+                      <div className="text-[11px] text-muted mt-0.5 max-w-[210px] leading-snug">
+                        {t('projects.impactLowDesc')}
+                      </div>
+                    </div>
+                  ) : (
+                    <div title={t('projects.impactMedDesc')}>
+                      <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-review/15 text-review">
+                        {t('projects.impactMed')}
+                      </span>
+                      <div className="text-[11px] text-muted mt-0.5 max-w-[210px] leading-snug">
+                        {t('projects.impactMedDesc')}
+                      </div>
+                    </div>
+                  );
                 return (
                   <Fragment key={p.id}>
                     <tr className="hover:bg-surface-2/40">
@@ -256,6 +280,7 @@ export function DevProjects() {
                       <td className="py-3 px-3">
                         <GitStatusBadge git={p.git} />
                       </td>
+                      <td className="py-3 px-3 align-top">{impactBadge}</td>
                       <td className="py-3 px-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
                           <Button
@@ -285,7 +310,7 @@ export function DevProjects() {
                             <td className="py-2 px-3">
                               <SizeText bytes={art.size_on_disk} className="text-[#7FB0FF]" />
                             </td>
-                            <td colSpan={3} className="py-2 px-3 text-muted">
+                            <td colSpan={4} className="py-2 px-3 text-muted">
                               {formatRelativeTime(art.modified, lang)}
                             </td>
                           </tr>

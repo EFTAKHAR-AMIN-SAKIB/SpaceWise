@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { AppRouter } from '@/app/router';
+import { SplashScreen } from '@/components/SplashScreen';
 import { getAppInfo, getSettings, isAdmin as fetchIsAdmin, isTauriRuntime } from '@/lib/api';
 import { subscribeScanEvents } from '@/lib/events';
 import { useScanStore } from '@/stores/scanStore';
@@ -63,6 +64,7 @@ export function App() {
 
   return (
     <BrowserRouter>
+      <SplashScreen />
       <AppRouter />
     </BrowserRouter>
   );
