@@ -4,14 +4,15 @@ import {
   ChevronDown,
   ChevronRight,
   Code2,
+  Loader2,
   ExternalLink,
-  Play,
-  Shield,
   XCircle,
 } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/EmptyState';
+import { NoScanState } from '@/components/NoScanState';
+import { Notice } from '@/components/Notice';
 import { SizeText } from '@/components/SizeText';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -35,7 +36,7 @@ function GitStatusBadge({ git }: { git: GitState }) {
     return (
       <span
         title={tip}
-        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-safe/15 text-safe"
+        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-safe/12 text-safe"
       >
         <Check className="w-3 h-3" /> {label}
       </span>
@@ -45,7 +46,7 @@ function GitStatusBadge({ git }: { git: GitState }) {
     return (
       <span
         title={tip}
-        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-review/15 text-review"
+        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-review/12 text-review"
       >
         <AlertTriangle className="w-3 h-3" /> {label}
       </span>
@@ -54,7 +55,7 @@ function GitStatusBadge({ git }: { git: GitState }) {
   return (
     <span
       title={tip}
-      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-notrec/15 text-[#FF8A8A]"
+      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-notrec/12 text-notrec"
     >
       <XCircle className="w-3 h-3" /> {label}
     </span>
@@ -64,11 +65,8 @@ function GitStatusBadge({ git }: { git: GitState }) {
 export function DevProjects() {
   const { t } = useTranslation();
   const lang = useSettingsStore((s) => s.language);
-  const sandboxMode = useSettingsStore((s) => s.sandboxMode);
   const summary = useScanStore((s) => s.summary);
   const scanRevision = useScanStore((s) => s.scanRevision);
-  const startScan = useScanStore((s) => s.startScan);
-  const startSandboxScan = useScanStore((s) => s.startSandboxScan);
   const selectedItems = useSelectionStore((s) => s.selectedItems);
   const selectItems = useSelectionStore((s) => s.selectItems);
   const deselectItems = useSelectionStore((s) => s.deselectItems);
@@ -100,28 +98,7 @@ export function DevProjects() {
     };
   }, [summary, scanRevision]);
 
-  if (!summary) {
-    return (
-      <EmptyState
-        icon={<Code2 className="w-6 h-6" />}
-        title={t('app.noScanTitle')}
-        description={t('app.noScanDesc')}
-        action={
-          <div className="flex gap-2.5">
-            <Button variant="primary" onClick={() => void startScan('full')}>
-              <Play className="w-4 h-4" />
-              {t('app.runFullScan')}
-            </Button>
-            {sandboxMode ? (
-              <Button variant="secondary" onClick={() => void startSandboxScan()}>
-                {t('app.scanSandboxBtn')}
-              </Button>
-            ) : null}
-          </div>
-        }
-      />
-    );
-  }
+  if (!summary) return <NoScanState icon={<Code2 className="w-6 h-6" />} />;
 
   const now = Date.now();
   const filtered = projects.filter((p) => {
@@ -154,10 +131,7 @@ export function DevProjects() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2.5 px-4 py-3 rounded-[10px] bg-rebuildable/10 border border-rebuildable/30 text-[13px]">
-        <Shield className="w-4 h-4 text-[#7FB0FF] shrink-0" />
-        <span>{t('projects.banner')}</span>
-      </div>
+      <Notice tone="calm">{t('projects.banner')}</Notice>
 
       <div className="flex flex-wrap gap-2 items-center">
         {(
@@ -171,17 +145,17 @@ export function DevProjects() {
             key={id}
             type="button"
             onClick={() => setFilter(id)}
-            className={cn(
-              'px-3 py-1 rounded-full border text-xs transition-colors',
-              filter === id
-                ? 'border-brand text-brand bg-brand/10'
-                : 'border-border text-muted hover:text-text'
-            )}
+            className={cn('chip', filter === id && 'chip-active')}
           >
             {t(key)}
           </button>
         ))}
-        {loading ? <span className="text-xs text-muted ml-auto">Checking git…</span> : null}
+        {loading ? (
+          <span className="text-xs text-muted ml-auto inline-flex items-center gap-1.5">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            {t('projects.checkingGit')}
+          </span>
+        ) : null}
       </div>
 
       {!loading && filtered.length === 0 ? (
@@ -194,7 +168,7 @@ export function DevProjects() {
         <Card className="p-0 overflow-hidden">
           <table className="w-full border-collapse text-[13px]">
             <thead>
-              <tr className="border-b border-border text-xs text-muted">
+              <tr className="border-b border-border text-[11px] uppercase tracking-[0.06em] text-faint">
                 <th className="py-2.5 px-3 w-9" />
                 <th className="py-2.5 px-3 text-left font-medium">{t('projects.colProject')}</th>
                 <th className="py-2.5 px-3 text-left font-medium">{t('projects.colStack')}</th>
@@ -215,7 +189,7 @@ export function DevProjects() {
                     <span className="text-xs text-muted">{t('projects.impactNone')}</span>
                   ) : isInactive ? (
                     <div title={t('projects.impactLowDesc')}>
-                      <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-safe/15 text-safe">
+                      <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-safe/12 text-safe">
                         {t('projects.impactLow')}
                       </span>
                       <div className="text-[11px] text-muted mt-0.5 max-w-[210px] leading-snug">
@@ -224,7 +198,7 @@ export function DevProjects() {
                     </div>
                   ) : (
                     <div title={t('projects.impactMedDesc')}>
-                      <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-review/15 text-review">
+                      <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-review/12 text-review">
                         {t('projects.impactMed')}
                       </span>
                       <div className="text-[11px] text-muted mt-0.5 max-w-[210px] leading-snug">
@@ -234,7 +208,7 @@ export function DevProjects() {
                   );
                 return (
                   <Fragment key={p.id}>
-                    <tr className="hover:bg-surface-2/40">
+                    <tr className="hover:bg-surface-2/50">
                       <td className="py-3 px-3">
                         <Checkbox
                           checked={isProjectSelected(p)}
@@ -273,7 +247,7 @@ export function DevProjects() {
                         <SizeText bytes={p.total} className="font-normal" />
                       </td>
                       <td className="py-3 px-3">
-                        <SizeText bytes={p.rebuildable} className="text-[#7FB0FF]" />
+                        <SizeText bytes={p.rebuildable} className="text-rebuildable" />
                       </td>
                       <td className="py-3 px-3 text-muted">
                         {p.last_activity > 0 ? formatRelativeTime(p.last_activity, lang) : '—'}
@@ -303,13 +277,13 @@ export function DevProjects() {
                     </tr>
                     {expanded
                       ? p.artifacts.map((art) => (
-                          <tr key={art.item_id} className="bg-black/15 text-xs">
+                          <tr key={art.item_id} className="bg-bg/50 text-xs">
                             <td />
                             <td colSpan={3} className="py-2 px-8 text-muted">
                               <b className="text-text">{art.folder_name}</b> · {art.path}
                             </td>
                             <td className="py-2 px-3">
-                              <SizeText bytes={art.size_on_disk} className="text-[#7FB0FF]" />
+                              <SizeText bytes={art.size_on_disk} className="text-rebuildable" />
                             </td>
                             <td colSpan={4} className="py-2 px-3 text-muted">
                               {formatRelativeTime(art.modified, lang)}

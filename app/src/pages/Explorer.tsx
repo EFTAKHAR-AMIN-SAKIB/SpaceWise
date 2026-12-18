@@ -1,18 +1,17 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ChevronRight, Copy, ExternalLink, File, Folder, FolderOpen, Play } from 'lucide-react';
+import { Check, ChevronRight, Copy, ExternalLink, File, Folder, FolderOpen, Loader2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EmptyState } from '@/components/EmptyState';
+import { NoScanState } from '@/components/NoScanState';
 import { SafetyBadge } from '@/components/SafetyBadge';
 import { SizeText } from '@/components/SizeText';
 import { Treemap } from '@/components/Treemap';
-import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { getTreeChildren, openInExplorer } from '@/lib/api';
 import { useScanStore } from '@/stores/scanStore';
-import { useSelectionStore } from '@/stores/selectionStore';
-import { useUiStore } from '@/stores/uiStore';
+import { useItemSelect } from '@/hooks/useItemSelect';
+import { cn } from '@/lib/utils';
 import type { TreeNodeDto } from '@/types/generated';
 
 type ExplorerSort = 'size_desc' | 'name_asc' | 'modified_desc';
@@ -21,11 +20,7 @@ export function Explorer() {
   const { t } = useTranslation();
   const summary = useScanStore((s) => s.summary);
   const scanRevision = useScanStore((s) => s.scanRevision);
-  const startScan = useScanStore((s) => s.startScan);
-  const selectedItems = useSelectionStore((s) => s.selectedItems);
-  const confirmedOverrides = useSelectionStore((s) => s.confirmedOverrides);
-  const toggleItem = useSelectionStore((s) => s.toggleItem);
-  const openOverride = useUiStore((s) => s.openOverride);
+  const { toggle, selectedItems } = useItemSelect();
 
   const [trail, setTrail] = useState<{ id: number | null; name: string }[]>([
     { id: null, name: t('explorer.breadcrumbRoot') },
@@ -80,21 +75,7 @@ export function Explorer() {
     overscan: 8,
   });
 
-  if (!summary) {
-    return (
-      <EmptyState
-        icon={<FolderOpen className="w-6 h-6" />}
-        title={t('app.noScanTitle')}
-        description={t('app.noScanDesc')}
-        action={
-          <Button variant="primary" onClick={() => void startScan('full')}>
-            <Play className="w-4 h-4" />
-            {t('app.runFullScan')}
-          </Button>
-        }
-      />
-    );
-  }
+  if (!summary) return <NoScanState icon={<FolderOpen className="w-6 h-6" />} />;
 
   const drillInto = (node: TreeNodeDto) => {
     if (!node.is_dir || !node.has_children) return;
@@ -107,74 +88,38 @@ export function Explorer() {
     setTimeout(() => setCopiedPath(null), 1800);
   };
 
-  const handleSelectNode = (node: TreeNodeDto) => {
-    if (node.flags.locked || node.safety === 'locked') return;
-    if (
-      node.safety === 'not_recommended' &&
-      !confirmedOverrides[node.id] &&
-      !selectedItems[node.id]
-    ) {
-      openOverride({
-        title: node.name,
-        impact: 'Deleting this folder or file may break an app or remove important data.',
-        undo: 'Only from the Recycle Bin.',
-        cloudSynced: node.flags.cloud_synced,
-        items: [
-          {
-            id: node.id,
-            path: node.path,
-            name: node.name,
-            isDir: node.is_dir,
-            size: node.size,
-            sizeOnDisk: node.size_on_disk,
-            fileCount: node.file_count,
-            modified: node.modified,
-            accessed: node.modified,
-            safety: node.safety,
-            category: node.category,
-            flags: {
-              cloudSynced: node.flags.cloud_synced,
-              cloudPlaceholder: node.flags.cloud_placeholder,
-              requiresAdmin: node.flags.requires_admin,
-              appRunning: node.flags.app_running ?? undefined,
-              inProject: node.flags.in_project ?? undefined,
-              locked: node.flags.locked,
-              reparsePoint: node.flags.reparse_point,
-            },
-          },
-        ],
-      });
-      return;
-    }
-
-    toggleItem({
-      id: node.id,
-      name: node.name,
-      path: node.path,
-      sizeOnDisk: node.size_on_disk,
-      safety: node.safety,
-    });
-  };
+  const handleSelectNode = (node: TreeNodeDto) =>
+    toggle(node, { impact: t('explorer.overrideImpact'), undo: t('override.genericUndo') });
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-1.5 text-sm flex-wrap">
-        {trail.map((crumb, index) => (
-          <div key={`${crumb.id ?? 'root'}-${index}`} className="flex items-center gap-1.5">
-            {index > 0 ? <ChevronRight className="w-4 h-4 text-muted" /> : null}
-            <button
-              type="button"
-              onClick={() => setTrail(trail.slice(0, index + 1))}
-              className="px-2.5 py-1 rounded-btn bg-surface border border-border hover:border-brand text-xs font-medium"
-            >
-              {crumb.name}
-            </button>
-          </div>
-        ))}
-      </div>
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm flex-wrap">
+        {trail.map((crumb, index) => {
+          const last = index === trail.length - 1;
+          return (
+            <div key={`${crumb.id ?? 'root'}-${index}`} className="flex items-center gap-1">
+              {index > 0 ? <ChevronRight className="w-3.5 h-3.5 text-faint" /> : null}
+              <button
+                type="button"
+                disabled={last}
+                onClick={() => setTrail(trail.slice(0, index + 1))}
+                className={cn(
+                  'px-2 h-7 rounded-[7px] text-[13px] transition-colors',
+                  last ? 'font-semibold text-text cursor-default' : 'text-muted hover:text-text hover:bg-surface-2'
+                )}
+              >
+                {crumb.name}
+              </button>
+            </div>
+          );
+        })}
+      </nav>
 
       <Card>
-        <h2 className="text-sm font-semibold mb-3">{t('explorer.visualMap')}</h2>
+        <div className="flex items-baseline justify-between gap-3 mb-3">
+          <h2 className="font-display text-[15px] font-semibold">{t('explorer.visualMap')}</h2>
+          <span className="text-xs text-muted">{t('explorer.mapHint')}</span>
+        </div>
         <Treemap
           nodes={sortedChildren}
           onDrill={drillInto}
@@ -192,11 +137,11 @@ export function Explorer() {
             {t('explorer.folderContents')} ({sortedChildren.length})
           </span>
           <div className="flex items-center gap-2">
-            {loading ? <span className="text-xs text-muted">Loading…</span> : null}
+            {loading ? <Loader2 className="w-3.5 h-3.5 text-muted animate-spin" /> : null}
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as ExplorerSort)}
-              className="px-2.5 py-1 rounded-btn bg-bg border border-border text-xs font-normal text-text"
+              className="field text-xs h-8 font-normal"
             >
               <option value="size_desc">{t('categoriesPage.sortSizeDesc')}</option>
               <option value="name_asc">{t('categoriesPage.sortNameAsc')}</option>
@@ -227,7 +172,7 @@ export function Explorer() {
                     height: `${vRow.size}px`,
                     transform: `translateY(${vRow.start}px)`,
                   }}
-                  className="flex items-center gap-3 px-4 border-b border-border hover:bg-surface-2/40"
+                  className="group flex items-center gap-3 px-4 border-b border-border/70 hover:bg-surface-2/50"
                 >
                   <Checkbox
                     checked={Boolean(selectedItems[node.id])}
@@ -244,13 +189,13 @@ export function Explorer() {
                     className="flex items-center gap-2.5 flex-1 min-w-0 text-left"
                   >
                     {node.is_dir ? (
-                      <Folder className="w-4 h-4 text-brand shrink-0" />
+                      <Folder className="w-4 h-4 text-review shrink-0" fill="currentColor" fillOpacity={0.18} />
                     ) : (
                       <File className="w-4 h-4 text-muted shrink-0" />
                     )}
                     <div className="min-w-0">
-                      <div className="font-semibold text-sm truncate">{node.name}</div>
-                      <div className="text-xs text-muted truncate">
+                      <div className="font-medium text-[13.5px] truncate">{node.name}</div>
+                      <div className="text-xs text-faint truncate">
                         {isLocked ? t('smartClean.lockedTooltip') : node.path}
                       </div>
                     </div>
@@ -259,24 +204,26 @@ export function Explorer() {
                   <SafetyBadge safety={node.safety} />
                   <SizeText bytes={node.size_on_disk} className="min-w-[78px] text-right text-sm" />
 
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => void openInExplorer(summary.scan_id, node.id)}
-                    title={t('explorer.openInExplorer')}
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </Button>
-
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => handleCopy(node.path)}
-                    title={t('explorer.copyPath')}
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    {copiedPath === node.path ? t('explorer.copied') : null}
-                  </Button>
+                  <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity">
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => void openInExplorer(summary.scan_id, node.id)}
+                      title={t('explorer.openInExplorer')}
+                      aria-label={t('explorer.openInExplorer')}
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => handleCopy(node.path)}
+                      title={t('explorer.copyPath')}
+                      aria-label={t('explorer.copyPath')}
+                    >
+                      {copiedPath === node.path ? <Check className="w-3.5 h-3.5 text-safe" /> : <Copy className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                 </div>
               );
             })}

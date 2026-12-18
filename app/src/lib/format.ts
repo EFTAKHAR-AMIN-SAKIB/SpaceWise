@@ -19,6 +19,7 @@ export function formatCount(count: number, lang: 'en' | 'bn' = 'en'): string {
 }
 
 export function formatRelativeTime(timestampMs: number, lang: 'en' | 'bn' = 'en'): string {
+  if (!Number.isFinite(timestampMs) || timestampMs <= 0) return '—';
   const diffMs = Math.max(0, Date.now() - timestampMs);
   const minutes = Math.floor(diffMs / 60_000);
   const hours = Math.floor(diffMs / 3_600_000);
@@ -38,7 +39,7 @@ export function formatRelativeTime(timestampMs: number, lang: 'en' | 'bn' = 'en'
 
   if (minutes < 1) return 'just now';
   if (minutes < 60) return `${minutes} min ago`;
-  if (hours < 24) return 'today';
+  if (hours < 24) return hours === 1 ? '1 hour ago' : `${hours} hours ago`;
   if (days === 1) return 'yesterday';
   if (days < 30) return `${days} days ago`;
   if (months === 1) return '1 month ago';
@@ -53,4 +54,12 @@ export function truncateMiddle(input: string, maxLength = 52): string {
   }
   const keep = Math.max(8, Math.floor((maxLength - 3) / 2));
   return `${input.slice(0, keep)}...${input.slice(input.length - keep)}`;
+}
+
+export function formatDateTime(timestampMs: number, lang: 'en' | 'bn' = 'en'): string {
+  if (!Number.isFinite(timestampMs) || timestampMs <= 0) return '—';
+  return new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(timestampMs));
 }

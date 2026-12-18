@@ -98,11 +98,30 @@ export const useSelectionStore = create<SelectionState>((set, get) => ({
   clearSelection: () => set({ selectedItems: {}, confirmedOverrides: {} }),
 }));
 
+const normPath = (p: string) => p.replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase();
+
+/**
+ * Drops entries that live inside another selected folder, so a folder and a
+ * file inside it are not counted (or deleted) twice.
+ */
+export function topLevelEntries(entries: SelectedItemEntry[]): SelectedItemEntry[] {
+  const sorted = [...entries].sort((a, b) => a.path.length - b.path.length);
+  const kept: SelectedItemEntry[] = [];
+  const keptPaths: string[] = [];
+  for (const entry of sorted) {
+    const p = normPath(entry.path);
+    if (keptPaths.some((k) => p === k || p.startsWith(`${k}\\`))) continue;
+    kept.push(entry);
+    keptPaths.push(p);
+  }
+  return kept;
+}
+
 export function computeSelectionStats(
   selectedItems: Record<number, SelectedItemEntry>,
   confirmedOverrides: Record<number, boolean>
 ) {
-  const entries = Object.values(selectedItems);
+  const entries = topLevelEntries(Object.values(selectedItems));
   let totalBytes = 0;
   let safeBytes = 0;
   let rebuildableBytes = 0;

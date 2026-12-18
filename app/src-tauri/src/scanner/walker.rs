@@ -8,8 +8,8 @@ use jwalk::WalkDir;
 
 use crate::error::AppError;
 use crate::models::{
-    BigFolderEntry, Category, CategoryBreakdown, Item, ItemFlags, RuleGroup, Safety,
-    SafetyBreakdown, ScanMode, ScanProgress, ScanSummary,
+    Category, CategoryBreakdown, Item, ItemFlags, RuleGroup, Safety, ScanMode, ScanProgress,
+    ScanSummary,
 };
 use crate::platform::windows::{
     detect_cloud_roots, inspect_file, is_dir_reparse_point, is_path_cloud_synced,
@@ -21,7 +21,7 @@ use crate::rules::model::RuleTarget;
 use crate::rules::paths::{normalize_path, PathResolver};
 use crate::sandbox::{default_sandbox_root, is_inside_sandbox};
 use crate::scanner::categories::classify_category;
-use crate::scanner::tree::{ScanResult, TreeNode};
+use crate::scanner::tree::{compute_top_folders, tally_by_safety, ScanResult, TreeNode};
 
 const ONE_MB: u64 = 1024 * 1024;
 const LARGE_FILE_THRESHOLD: u64 = 500 * 1024 * 1024;
@@ -113,21 +113,27 @@ where
     let loaded_rules = load_default_rules()?;
     let classifier = Classifier::new(resolver, loaded_rules);
 
+    // Quick scan only walks known junk/cache locations. A selected drive with no such locations
+    // contributes nothing (it must never silently turn into a full scan of that drive).
     let scan_roots: Vec<PathBuf> = match mode {
-        ScanMode::Quick => {
-            let qr = classifier.quick_scan_roots(&roots);
-            if qr.is_empty() {
-                raw_roots
-            } else {
-                qr
-            }
-        }
-        ScanMode::Full => raw_roots,
+        ScanMode::Quick => classifier.quick_scan_roots(&roots),
+        ScanMode::Full => raw_roots.clone(),
     };
 
-    if scan_roots.is_empty() {
+    if mode == ScanMode::Full && scan_roots.is_empty() {
         return Err(AppError::InvalidInput("No scan roots provided".to_string()));
     }
+    let summary_roots: Vec<String> = if scan_roots.is_empty() {
+        raw_roots
+            .iter()
+            .map(|p| p.to_string_lossy().to_string())
+            .collect()
+    } else {
+        scan_roots
+            .iter()
+            .map(|p| p.to_string_lossy().to_string())
+            .collect()
+    };
 
     let started = Instant::now();
     let mut last_emit = Instant::now();
@@ -490,6 +496,20 @@ where
         }
     }
 
+    if cancel.load(Ordering::Relaxed) {
+        return Ok(None);
+    }
+    on_progress(ScanProgress {
+        scan_id: scan_id.clone(),
+        files: total_files,
+        dirs: total_dirs,
+        bytes: total_on_disk,
+        current_path: String::new(),
+        errors: access_denied_count,
+        elapsed_ms: started.elapsed().as_millis() as u64,
+        phase: "finalizing".to_string(),
+    });
+
     // Bottom-up roll-up of directory totals by descending depth.
     let mut dir_indices: Vec<usize> = nodes
         .iter()
@@ -507,6 +527,9 @@ where
             nodes[parent_idx].size_on_disk += sod;
             nodes[parent_idx].file_count += fc;
         }
+    }
+    if cancel.load(Ordering::Relaxed) {
+        return Ok(None);
     }
 
     // Emit directory-level Items for `target: "self"` matched directories (after roll-up).
@@ -548,44 +571,19 @@ where
         .collect();
 
     let mut group_agg: HashMap<String, (u64, u64)> = HashMap::new();
-    let mut by_safety = SafetyBreakdown::default();
-    let mut accounted_bytes: u64 = 0;
-
-    // Tally non-overlapping items for by_safety + RuleGroups
     for item in &items {
         if let Some(ref rid) = item.rule_id {
             let entry = group_agg.entry(rid.clone()).or_insert((0, 0));
             entry.0 += 1;
-            entry.1 += item.size_on_disk;
-        }
-        // Only count top-level non-dir items OR self-claimed dir items whose parent isn't also a counted dir item
-        let is_nested_under_notrec_dir = !item.is_dir
-            && item.rule_id.is_some()
-            && items.iter().any(|other| {
-                other.is_dir
-                    && other.id != item.id
-                    && item
-                        .path
-                        .to_lowercase()
-                        .starts_with(&format!(r"{}\", other.path.to_lowercase()))
-            });
-
-        if !is_nested_under_notrec_dir {
-            let add_bytes = item.size_on_disk;
-            accounted_bytes = accounted_bytes.saturating_add(add_bytes);
-            match item.safety {
-                Safety::Safe => by_safety.safe += add_bytes,
-                Safety::Rebuildable => by_safety.rebuildable += add_bytes,
-                Safety::Review => by_safety.review += add_bytes,
-                Safety::NotRecommended => by_safety.not_recommended += add_bytes,
-                Safety::Locked => by_safety.locked += add_bytes,
-            }
+            entry.1 = entry.1.saturating_add(item.size_on_disk);
         }
     }
 
-    // Any remaining bytes not covered by items default to Review (Unknown = Review)
-    if total_on_disk > accounted_bytes {
-        by_safety.review += total_on_disk - accounted_bytes;
+    // Non-overlapping safety tally (HashSet ancestor lookup, not items x items); any bytes not
+    // covered by items default to Review (Unknown = Review).
+    let by_safety = tally_by_safety(&items, total_on_disk);
+    if cancel.load(Ordering::Relaxed) {
+        return Ok(None);
     }
 
     let mut rule_groups: Vec<RuleGroup> = group_agg
@@ -611,20 +609,7 @@ where
         .collect();
     rule_groups.sort_by_key(|g| std::cmp::Reverse(g.total_on_disk));
 
-    let mut top_candidates: Vec<BigFolderEntry> = nodes
-        .iter()
-        .filter(|n| n.is_dir && n.depth >= 1 && n.depth <= 3 && n.size_on_disk > 0)
-        .map(|n| BigFolderEntry {
-            node_id: n.id,
-            name: n.name.clone(),
-            path: n.path.clone(),
-            size_on_disk: n.size_on_disk,
-            file_count: n.file_count,
-            safety: n.safety,
-        })
-        .collect();
-    top_candidates.sort_by_key(|a| std::cmp::Reverse(a.size_on_disk));
-    top_candidates.truncate(8);
+    let top_candidates = compute_top_folders(&nodes);
 
     let mut by_category: Vec<CategoryBreakdown> = category_totals
         .into_iter()
@@ -645,10 +630,7 @@ where
 
     let summary = ScanSummary {
         scan_id,
-        roots: scan_roots
-            .iter()
-            .map(|p| p.to_string_lossy().to_string())
-            .collect(),
+        roots: summary_roots,
         mode,
         total_files,
         total_dirs,
@@ -665,7 +647,13 @@ where
         large_files_bytes,
     };
 
+    if cancel.load(Ordering::Relaxed) {
+        return Ok(None);
+    }
     let detected_projects = detect_projects(&nodes, &items);
+    if cancel.load(Ordering::Relaxed) {
+        return Ok(None);
+    }
 
     Ok(Some(ScanResult {
         summary,

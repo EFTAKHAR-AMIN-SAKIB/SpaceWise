@@ -7,17 +7,34 @@ interface SafetyBadgeProps {
   safety: Safety;
   labelOverride?: string;
   className?: string;
+  size?: 'sm' | 'md';
 }
 
-const SAFETY_STYLES: Record<Safety, string> = {
-  safe: 'bg-safe/15 text-safe',
-  rebuildable: 'bg-rebuildable/15 text-[#7FB0FF] dark:text-[#7FB0FF]',
-  review: 'bg-review/15 text-review',
-  not_recommended: 'bg-notrec/15 text-[#FF8A8A] light:text-notrec',
-  locked: 'bg-locked/20 text-muted',
+export const SAFETY_TEXT: Record<Safety, string> = {
+  safe: 'text-safe',
+  rebuildable: 'text-rebuildable',
+  review: 'text-review',
+  not_recommended: 'text-notrec',
+  locked: 'text-locked',
 };
 
-const SAFETY_ICONS: Record<Safety, typeof CheckCircle2> = {
+export const SAFETY_COLOR_VAR: Record<Safety, string> = {
+  safe: 'var(--safe)',
+  rebuildable: 'var(--rebuildable)',
+  review: 'var(--review)',
+  not_recommended: 'var(--notrec)',
+  locked: 'var(--locked)',
+};
+
+const SAFETY_STYLES: Record<Safety, string> = {
+  safe: 'bg-safe/12 text-safe border-safe/25',
+  rebuildable: 'bg-rebuildable/12 text-rebuildable border-rebuildable/25',
+  review: 'bg-review/12 text-review border-review/25',
+  not_recommended: 'bg-notrec/12 text-notrec border-notrec/30',
+  locked: 'bg-locked/12 text-locked border-locked/25',
+};
+
+export const SAFETY_ICONS: Record<Safety, typeof CheckCircle2> = {
   safe: CheckCircle2,
   rebuildable: RefreshCw,
   review: Eye,
@@ -25,7 +42,7 @@ const SAFETY_ICONS: Record<Safety, typeof CheckCircle2> = {
   locked: Lock,
 };
 
-export function SafetyBadge({ safety, labelOverride, className }: SafetyBadgeProps) {
+export function SafetyBadge({ safety, labelOverride, className, size = 'sm' }: SafetyBadgeProps) {
   const { t } = useTranslation();
   const Icon = SAFETY_ICONS[safety];
   const label = labelOverride ?? t(`safety.${safety}`);
@@ -33,7 +50,8 @@ export function SafetyBadge({ safety, labelOverride, className }: SafetyBadgePro
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-full border font-semibold whitespace-nowrap',
+        size === 'sm' ? 'px-2 py-[1px] text-[11px]' : 'px-2.5 py-0.5 text-xs',
         SAFETY_STYLES[safety],
         className
       )}

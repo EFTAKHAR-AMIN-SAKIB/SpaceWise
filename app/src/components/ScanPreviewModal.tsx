@@ -1,6 +1,7 @@
-import { Loader2 } from 'lucide-react';
+import { ScanSearch } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 import { formatBytes, formatCount, truncateMiddle } from '@/lib/format';
 import { useScanStore } from '@/stores/scanStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -19,51 +20,54 @@ export function ScanPreviewModal() {
   const cancelScan = useScanStore((s) => s.cancelScan);
   const lang = useSettingsStore((s) => s.language);
 
-  if (!scanning) return null;
+  const stats = [
+    { label: t('app.filesFound'), value: formatCount(progress?.files ?? 0, lang) },
+    { label: t('app.foldersFound'), value: formatCount(progress?.dirs ?? 0, lang) },
+    { label: t('app.sizeFound'), value: formatBytes(progress?.bytes ?? 0) },
+    { label: t('app.elapsed'), value: formatElapsed(progress?.elapsed_ms ?? 0) },
+  ];
 
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center bg-black/65 p-4">
-      <div className="w-[520px] max-w-full bg-surface border border-border rounded-[14px] p-6 text-center shadow-2xl">
-        <div className="w-14 h-14 rounded-full bg-brand/15 text-brand grid place-items-center mx-auto mb-4">
-          <Loader2 className="w-7 h-7 animate-spin" />
+    <Modal open={scanning} dismissible={false} className="w-[540px]" labelledBy="scan-title">
+      <div className="flex items-center gap-3">
+        <div className="relative w-11 h-11 rounded-[12px] bg-brand/12 text-brand grid place-items-center shrink-0">
+          <ScanSearch className="w-[22px] h-[22px]" strokeWidth={1.8} />
+          <span className="absolute -right-0.5 -top-0.5 w-2.5 h-2.5 rounded-full bg-brand animate-pulse" />
         </div>
-        <h2 className="text-lg font-semibold">{t('app.scanningTitle')}</h2>
-
-        <div className="grid grid-cols-4 gap-2 mt-5 p-3 rounded-[10px] bg-surface-2 text-xs">
-          <div>
-            <div className="text-muted">{t('app.filesFound')}</div>
-            <b className="text-sm tabular-nums">
-              {formatCount(progress?.files ?? 0, lang)}
-            </b>
-          </div>
-          <div>
-            <div className="text-muted">{t('app.foldersFound')}</div>
-            <b className="text-sm tabular-nums">
-              {formatCount(progress?.dirs ?? 0, lang)}
-            </b>
-          </div>
-          <div>
-            <div className="text-muted">{t('app.sizeFound')}</div>
-            <b className="text-sm tabular-nums">{formatBytes(progress?.bytes ?? 0)}</b>
-          </div>
-          <div>
-            <div className="text-muted">{t('app.elapsed')}</div>
-            <b className="text-sm tabular-nums">
-              {formatElapsed(progress?.elapsed_ms ?? 0)}
-            </b>
-          </div>
-        </div>
-
-        <div className="mt-3 text-xs text-muted truncate min-h-[18px]">
-          {progress?.current_path ? truncateMiddle(progress.current_path, 62) : '…'}
-        </div>
-
-        <div className="mt-5 flex justify-center">
-          <Button variant="secondary" onClick={() => void cancelScan()}>
-            {t('app.cancel')}
-          </Button>
+        <div>
+          <h2 id="scan-title" className="font-display text-lg font-semibold leading-tight">
+            {t('app.scanningTitle')}
+          </h2>
+          <p className="text-xs text-muted">{t('app.scanningReadOnly')}</p>
         </div>
       </div>
-    </div>
+
+      <div className="mt-5 h-1 rounded-full bg-surface-2 overflow-hidden">
+        <div
+          className="h-full w-[38%] rounded-full bg-brand"
+          style={{ animation: 'spacewise-indeterminate 1.4s ease-in-out infinite' }}
+        />
+      </div>
+
+      <div className="grid grid-cols-4 gap-2 mt-4">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-[10px] bg-surface-2 px-3 py-2.5">
+            <div className="text-[11px] text-muted">{s.label}</div>
+            <b className="font-display text-[15px] font-semibold tabular-nums">{s.value}</b>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3 font-mono text-[11px] text-faint truncate min-h-[16px]" title={progress?.current_path}>
+        {progress?.current_path ? truncateMiddle(progress.current_path, 72) : '…'}
+      </div>
+
+      <div className="mt-5 flex items-center justify-between gap-3">
+        <span className="text-[11.5px] text-muted">{t('app.scanCancelHint')}</span>
+        <Button variant="secondary" onClick={() => void cancelScan()}>
+          {t('app.cancel')}
+        </Button>
+      </div>
+    </Modal>
   );
 }

@@ -95,8 +95,44 @@
   - Simplified `Dashboard` (removed duplicate pre-scan banner, highlighted drive selection bar with `Select all drives`), added Top Bar `Refresh` & `New scan` reset buttons, and refined the Midnight Aurora color palette + kinetic wordmark splash screen.
   - Verified: `vitest` (8/8), `tsc --noEmit` (0), `eslint --max-warnings 0` (0), `cargo test` (57/57), `cargo clippy -- -D warnings` (0), release launch (`29.2 MB` RAM), NSIS installer `SpaceWise_1.0.1_x64-setup.exe` (`3.53 MiB`).
 
+- **v1.1.0 Update (UX audit, "Graphite & Mint" redesign, bug fixes — done):**
+  - **Design:** replaced the navy/neon "Midnight Aurora" look with warm graphite (dark) / paper (light) neutrals, one mint
+    accent from the new icon, and earthy safety colors. Segoe UI Variable Display for headings/numbers. No glows or
+    gradients. Tokens documented in `docs/04-ui-design.md` §1. New shared UI: `Modal` (Escape closes top-most dialog),
+    `Notice`, `NumberField`, `ItemRow`, `NoScanState`; hooks `useItemSelect`, `usePagedItems`.
+  - **UX:** sidebar grouped into sections, page subtitles, first-run welcome screen with a 3-step "how it works", honest
+    hero ("already tidy" state instead of showing total disk use as "can be freed"), Rescan scans the same drives again,
+    Duplicates keeps results between pages and warns when every copy is selected, Settings uses switches/segmented
+    controls, all new text in English + Bangla.
+  - **Frontend bugs fixed:** 101 Tailwind opacity classes (`bg-brand/10` etc.) generated no CSS (colors were plain `var()`)
+    → tinted badges/backgrounds were invisible; selection bar was dark-on-dark in light mode; ticking a Not-recommended
+    file in Categories / Large & Old / Explorer silently did nothing (now opens the override dialog); number inputs
+    jumped while typing ("2" → "10"); "Select all Safe" only selected the first 500 items; a folder + a file inside it
+    were counted twice in the cart; stale search results could overwrite newer ones; InfoDrawer kept the previous
+    item's command output; starting a second scan while one was running; stale `scan://done` events; unknown dates
+    showed "56 years ago"; many hard-coded English strings.
+  - **Backend bugs fixed (`src-tauri`):** heavy commands (preflight, clean, backup, projects, items, AI tools, close app,
+    empty bin) are now `async` + `spawn_blocking` so the window no longer freezes; scan finalization was O(n²) and is now
+    linear with extra cancel points and a `finalizing` progress phase; after a clean the totals are subtracted instead of
+    collapsing (tree, categories, projects, top folders updated); Quick Scan dedupes nested rule roots and no longer turns
+    into a Full Scan on drives without junk locations; OneDrive/cloud placeholder files are no longer treated as
+    junctions (were wrongly Locked); preflight uses the **stricter** of scan-time and fresh safety, so an inherited
+    Not-recommended item still needs the override; nested selections are dropped before cleaning; backup zip supports
+    >4 GB, skips unreadable files (listed inside the zip), writes `.partial` then renames, no name collisions; git
+    state reports `Unknown` instead of wrong answers; Close App waits for a graceful exit and reports honestly if the
+    app is still running; backend forces Recycle Bin unless the saved "permanent delete Safe junk" setting is ON;
+    history writes are transactional and runs are never truncated; `AppSettings` tolerates missing fields; plain-English
+    error messages; duplicates ignore hard-link twins and cancel works during full hashing. `guard.rs` unchanged.
+  - **Verified:** `cargo test` 72 passed, `cargo clippy -D warnings` clean, typecheck + lint clean, vitest 9/9, app starts
+    with `npm run tauri dev` (v1.1.0, sandbox mode ON). UI checked in the browser preview (dark/light/Bangla, dialogs).
+
 ## Known issues / TODO
-- None — v1.0.1 complete.
+- `design/ui-mockup.html` still shows the old v1.0 palette — use it for layout only; colors live in `docs/04-ui-design.md`.
+- `scanner/tree.rs` (~650 lines incl. tests) and `scanner/walker.rs` (~680) exceed the ~400-line guideline; split later.
+- Project detection still lists each scanned folder once more (`detect_stacks` → `read_dir`); slower on full-drive scans.
+- The frontend does not yet show the backend's `finalizing` scan phase.
+- `by_safety` (`tally_by_safety`) can still double-count when a rule matches a folder and also another *folder* inside
+  it (display only; cleaning is protected by nested-selection dropping).
 
 ## Dependencies added (justified)
 - `zip = "2"` (deflate): required by `docs/02 §5 & §7` (`backup_items` zip archive before deleting `Not recommended` items).

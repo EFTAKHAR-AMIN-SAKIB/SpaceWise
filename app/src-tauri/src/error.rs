@@ -2,7 +2,8 @@ use serde::Serialize;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
-    #[error("Scan not found: {0}")]
+    /// The scan id is unknown (expired, replaced by a newer scan, or the app restarted).
+    #[error("This scan result has expired. Please run a new scan.")]
     ScanNotFound(String),
 
     #[error("Item not found: {0}")]
@@ -16,6 +17,13 @@ pub enum AppError {
 
     #[error("Internal error: {0}")]
     Internal(String),
+}
+
+impl AppError {
+    /// Maps a background worker join failure (panic or cancellation) into an `AppError`.
+    pub fn from_join<E: std::fmt::Display>(err: E) -> Self {
+        AppError::Internal(format!("Background task failed: {err}"))
+    }
 }
 
 impl Serialize for AppError {

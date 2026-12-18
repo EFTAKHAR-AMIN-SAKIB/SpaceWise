@@ -33,6 +33,11 @@ interface ScanState {
   handleError: (scanId: string, message: string) => void;
 }
 
+/** True when the summary came from the dev sandbox scan (not a real drive). */
+export function isSandboxSummary(summary: ScanSummary): boolean {
+  return summary.roots.some((r) => r.toLowerCase().includes('spacewise-sandbox'));
+}
+
 export const useScanStore = create<ScanState>((set, get) => ({
   drives: [],
   drivesLoading: true,
@@ -65,7 +70,7 @@ export const useScanStore = create<ScanState>((set, get) => ({
   },
 
   startScan: async (mode, customRoots) => {
-    if (!isTauriRuntime()) return;
+    if (!isTauriRuntime() || get().scanning) return;
     const roots =
       customRoots && customRoots.length > 0
         ? customRoots
@@ -84,7 +89,7 @@ export const useScanStore = create<ScanState>((set, get) => ({
   },
 
   startSandboxScan: async () => {
-    if (!isTauriRuntime()) return;
+    if (!isTauriRuntime() || get().scanning) return;
     set({ scanning: true, scanError: null, progress: null });
     try {
       const scanId = await scanSandboxCmd();
@@ -138,6 +143,8 @@ export const useScanStore = create<ScanState>((set, get) => ({
   },
 
   handleDone: (summary) => {
+    const active = get().activeScanId;
+    if (active && summary.scan_id !== active) return;
     useSelectionStore.getState().clearSelection();
     set((s) => ({
       scanning: false,

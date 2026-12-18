@@ -1,3 +1,4 @@
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
@@ -163,10 +164,26 @@ fn detect_stacks(dir: &Path) -> (Vec<String>, bool) {
     (stacks, has_git)
 }
 
-fn is_under_artifact_or_git(rel_lower: &str) -> bool {
-    rel_lower.split('\\').any(|seg| {
-        seg == ".git" || ARTIFACT_DIR_NAMES.contains(&seg)
-    })
+fn is_artifact_or_git_name(name_lower: &str) -> bool {
+    name_lower == ".git" || ARTIFACT_DIR_NAMES.contains(&name_lower)
+}
+
+/// Latest modification time in the project's subtree, ignoring artifact folders and `.git`.
+/// Walks the tree's child links (no nodes × items scan).
+fn subtree_last_activity(nodes: &[TreeNode], root_idx: usize) -> i64 {
+    let mut last = nodes[root_idx].modified;
+    let mut stack: Vec<usize> = nodes[root_idx].children.clone();
+    while let Some(i) = stack.pop() {
+        let n = &nodes[i];
+        if is_artifact_or_git_name(&n.name.to_lowercase()) {
+            continue;
+        }
+        if n.modified > last {
+            last = n.modified;
+        }
+        stack.extend(n.children.iter().copied());
+    }
+    last
 }
 
 pub fn detect_projects(nodes: &[TreeNode], items: &[Item]) -> Vec<Project> {
@@ -177,7 +194,27 @@ pub fn detect_projects(nodes: &[TreeNode], items: &[Item]) -> Vec<Project> {
         .collect();
     dir_indices.sort_by_key(|&i| nodes[i].depth);
 
-    let mut git_roots_lower: Vec<String> = Vec::new();
+    // Index rebuildable dev-artifact items by every ancestor folder (lowercase path), so each
+    // project looks up its artifacts directly instead of scanning all items.
+    let mut artifacts_by_ancestor: HashMap<String, Vec<usize>> = HashMap::new();
+    for (i, it) in items.iter().enumerate() {
+        if it.safety != Safety::Rebuildable || it.category != Category::DevArtifacts {
+            continue;
+        }
+        let lower = it.path.to_lowercase();
+        for anc in Path::new(&lower).ancestors().skip(1) {
+            if let Some(s) = anc.to_str() {
+                if !s.is_empty() {
+                    artifacts_by_ancestor
+                        .entry(s.trim_end_matches('\\').to_string())
+                        .or_default()
+                        .push(i);
+                }
+            }
+        }
+    }
+
+    let mut git_roots_lower: HashSet<String> = HashSet::new();
     let mut projects: Vec<Project> = Vec::new();
 
     for idx in dir_indices {
@@ -187,9 +224,12 @@ pub fn detect_projects(nodes: &[TreeNode], items: &[Item]) -> Vec<Project> {
             continue;
         }
         // Monorepo rule: outermost folder with .git owns nested packages
-        if git_roots_lower
-            .iter()
-            .any(|gr| root_lower.starts_with(&format!(r"{gr}\")))
+        if !git_roots_lower.is_empty()
+            && Path::new(&root_lower)
+                .ancestors()
+                .skip(1)
+                .filter_map(|a| a.to_str())
+                .any(|a| git_roots_lower.contains(a.trim_end_matches('\\')))
         {
             continue;
         }
@@ -199,50 +239,34 @@ pub fn detect_projects(nodes: &[TreeNode], items: &[Item]) -> Vec<Project> {
         if stacks.is_empty() {
             continue;
         }
+        let root_key = root_lower.trim_end_matches('\\').to_string();
         if has_git {
-            git_roots_lower.push(root_lower.clone());
+            git_roots_lower.insert(root_key.clone());
         }
 
-        let prefix = format!(r"{root_lower}\");
-
-        let mut artifacts: Vec<ProjectArtifact> = items
-            .iter()
-            .filter(|it| {
-                it.safety == Safety::Rebuildable
-                    && it.category == Category::DevArtifacts
-                    && it.path.to_lowercase().starts_with(&prefix)
+        let mut artifacts: Vec<ProjectArtifact> = artifacts_by_ancestor
+            .get(&root_key)
+            .map(|list| {
+                list.iter()
+                    .map(|&i| {
+                        let it = &items[i];
+                        ProjectArtifact {
+                            item_id: it.id,
+                            folder_name: it.name.clone(),
+                            path: it.path.clone(),
+                            size_on_disk: it.size_on_disk,
+                            modified: it.modified,
+                        }
+                    })
+                    .collect()
             })
-            .map(|it| ProjectArtifact {
-                item_id: it.id,
-                folder_name: it.name.clone(),
-                path: it.path.clone(),
-                size_on_disk: it.size_on_disk,
-                modified: it.modified,
-            })
-            .collect();
+            .unwrap_or_default();
         artifacts.sort_by_key(|a| std::cmp::Reverse(a.size_on_disk));
 
         let rebuildable: u64 = artifacts.iter().map(|a| a.size_on_disk).sum();
         let artifact_item_ids: Vec<u64> = artifacts.iter().map(|a| a.item_id).collect();
 
-        // Compute last activity excluding artifact folders and .git
-        let mut last_activity = node.modified;
-        for child in nodes {
-            let cp = child.path.to_lowercase();
-            if let Some(rel) = cp.strip_prefix(&prefix) {
-                if !is_under_artifact_or_git(rel) && child.modified > last_activity {
-                    last_activity = child.modified;
-                }
-            }
-        }
-        for item in items {
-            let ip = item.path.to_lowercase();
-            if let Some(rel) = ip.strip_prefix(&prefix) {
-                if !is_under_artifact_or_git(rel) && item.modified > last_activity {
-                    last_activity = item.modified;
-                }
-            }
-        }
+        let last_activity = subtree_last_activity(nodes, idx);
 
         projects.push(Project {
             id: node.id,

@@ -1,6 +1,5 @@
-import { Check } from 'lucide-react';
+import { Check, HardDrive } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Card } from '@/components/ui/Card';
 import { formatBytes } from '@/lib/format';
 import type { DriveInfo } from '@/types/generated';
 import { cn } from '@/lib/utils';
@@ -15,75 +14,72 @@ export function DriveCard({ drive, selected = false, onClick }: DriveCardProps) 
   const { t } = useTranslation();
   const used = Math.max(0, drive.total - drive.free);
   const usedPct = drive.total > 0 ? Math.round((used / drive.total) * 100) : 0;
-
-  const ringColor =
-    usedPct > 95
-      ? 'var(--notrec)'
-      : usedPct > 85
-        ? 'var(--review)'
-        : 'var(--brand)';
+  const tone = usedPct > 92 ? 'notrec' : usedPct > 82 ? 'review' : 'brand';
+  const barColor = tone === 'notrec' ? 'var(--notrec)' : tone === 'review' ? 'var(--review)' : 'var(--brand)';
 
   return (
-    <Card
+    <button
+      type="button"
       onClick={onClick}
+      aria-pressed={selected}
       className={cn(
-        'relative flex items-center gap-4 transition-all duration-150',
-        onClick && 'cursor-pointer hover:border-brand/50',
-        selected ? 'border-brand ring-1 ring-brand/40 bg-brand/[0.04]' : 'opacity-85 hover:opacity-100'
+        'relative w-full text-left rounded-card border p-4 transition-[border-color,background-color,transform] duration-150',
+        selected
+          ? 'border-brand/60 bg-brand/[0.05] shadow-[inset_0_0_0_1px_rgb(var(--brand-rgb)/0.35)]'
+          : 'border-border bg-surface hover:border-[var(--border-strong)] hover:-translate-y-px'
       )}
     >
-      <div
-        className="w-[72px] h-[72px] rounded-full grid place-items-center shrink-0"
-        style={{
-          background: `conic-gradient(${ringColor} 0 ${usedPct}%, var(--surface-2) 0)`,
-        }}
-      >
-        <span className="w-[56px] h-[56px] rounded-full bg-surface grid place-items-center font-bold text-[13px] tabular-nums">
-          {usedPct}%
+      <div className="flex items-start gap-3">
+        <div
+          className={cn(
+            'w-10 h-10 rounded-[11px] grid place-items-center shrink-0 border',
+            selected ? 'bg-brand/12 border-brand/30 text-brand' : 'bg-surface-2 border-border text-muted'
+          )}
+        >
+          <HardDrive className="w-[18px] h-[18px]" strokeWidth={1.8} />
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="font-display font-semibold text-[15px] truncate">
+              {drive.letter} <span className="font-normal text-muted">{drive.label}</span>
+            </span>
+          </div>
+          <div className="text-[11.5px] text-faint mt-0.5">
+            {drive.kind} · {drive.fs}
+          </div>
+        </div>
+
+        <span
+          className={cn(
+            'w-[20px] h-[20px] rounded-full border-[1.5px] grid place-items-center shrink-0 transition-colors',
+            selected ? 'bg-brand border-brand text-[var(--brand-fg)]' : 'border-[var(--border-strong)]'
+          )}
+          aria-hidden="true"
+        >
+          {selected ? <Check className="w-3 h-3" strokeWidth={3} /> : null}
         </span>
       </div>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <b className="text-sm font-semibold truncate block">
-              {drive.letter} {drive.label}
-            </b>
-            <span className="text-xs text-muted whitespace-nowrap">
-              {drive.kind} · {drive.fs}
-            </span>
-          </div>
+      <div className="mt-4 h-1.5 rounded-full bg-surface-2 overflow-hidden">
+        <div className="h-full rounded-full" style={{ width: `${usedPct}%`, backgroundColor: barColor }} />
+      </div>
 
-          <span
-            className={cn(
-              'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0',
-              selected
-                ? 'bg-brand/15 text-brand border border-brand/40'
-                : 'bg-surface-2 text-muted border border-border'
-            )}
-          >
-            {selected ? <Check className="w-3 h-3" /> : null}
-            {selected ? t('dashboard.driveSelected') : t('dashboard.driveClickToSelect')}
-          </span>
-        </div>
-
-        <div className="text-xs text-muted mt-1">
-          {t('dashboard.usedOf', {
-            used: formatBytes(used),
-            total: formatBytes(drive.total),
-          })}
-        </div>
-        <div
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+        <span className="text-muted">
+          {t('dashboard.usedOf', { used: formatBytes(used), total: formatBytes(drive.total) })}
+        </span>
+        <span
           className={cn(
-            'text-xs mt-1 font-medium',
-            usedPct > 85 ? 'text-review' : 'text-safe'
+            'font-semibold tabular-nums',
+            tone === 'notrec' ? 'text-notrec' : tone === 'review' ? 'text-review' : 'text-text'
           )}
         >
-          {usedPct > 85
-            ? t('dashboard.gettingFull', { free: formatBytes(drive.free) })
-            : t('dashboard.freeSpace', { free: formatBytes(drive.free) })}
-        </div>
+          {tone === 'brand'
+            ? t('dashboard.freeSpace', { free: formatBytes(drive.free) })
+            : t('dashboard.gettingFull', { free: formatBytes(drive.free) })}
+        </span>
       </div>
-    </Card>
+    </button>
   );
 }

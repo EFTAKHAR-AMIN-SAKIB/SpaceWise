@@ -1,7 +1,10 @@
-import { AlertTriangle, Cpu, Play, Power, RefreshCw } from 'lucide-react';
+import { Cpu, Power, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/EmptyState';
+import { NoScanState } from '@/components/NoScanState';
+import { Notice } from '@/components/Notice';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { SafetyBadge } from '@/components/SafetyBadge';
 import { SizeText } from '@/components/SizeText';
 import { Button } from '@/components/ui/Button';
@@ -9,18 +12,16 @@ import { Card } from '@/components/ui/Card';
 import { closeApp, getAiTools, isAutoClosableApp } from '@/lib/api';
 import { useScanStore } from '@/stores/scanStore';
 import { useSelectionStore } from '@/stores/selectionStore';
-import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { AiToolBucket, AiToolSummary } from '@/types/generated';
 
 export function AiTools() {
   const { t } = useTranslation();
-  const sandboxMode = useSettingsStore((s) => s.sandboxMode);
   const summary = useScanStore((s) => s.summary);
   const scanRevision = useScanStore((s) => s.scanRevision);
-  const startScan = useScanStore((s) => s.startScan);
-  const startSandboxScan = useScanStore((s) => s.startSandboxScan);
   const selectItems = useSelectionStore((s) => s.selectItems);
+  const deselectItems = useSelectionStore((s) => s.deselectItems);
+  const selectedItems = useSelectionStore((s) => s.selectedItems);
   const openOverride = useUiStore((s) => s.openOverride);
   const openActionConfirm = useUiStore((s) => s.openActionConfirm);
 
@@ -32,6 +33,8 @@ export function AiTools() {
     try {
       const res = await getAiTools(scanId);
       setTools(res);
+    } catch {
+      setTools([]);
     } finally {
       setLoading(false);
     }
@@ -45,38 +48,21 @@ export function AiTools() {
     void fetchTools(summary.scan_id);
   }, [summary, scanRevision]);
 
-  if (!summary) {
-    return (
-      <EmptyState
-        icon={<Cpu className="w-6 h-6" />}
-        title={t('app.noScanTitle')}
-        description={t('app.noScanDesc')}
-        action={
-          <div className="flex gap-2.5">
-            <Button variant="primary" onClick={() => void startScan('quick')}>
-              <Play className="w-4 h-4" />
-              {t('app.runQuickScan')}
-            </Button>
-            {sandboxMode ? (
-              <Button variant="secondary" onClick={() => void startSandboxScan()}>
-                {t('app.scanSandboxBtn')}
-              </Button>
-            ) : null}
-          </div>
-        }
-      />
-    );
-  }
+  if (!summary) return <NoScanState icon={<Cpu className="w-6 h-6" />} />;
 
   const runningTools = tools.filter((tool) => tool.running);
 
   const handleSelectBucket = (tool: AiToolSummary, bucket: AiToolBucket) => {
     if (bucket.safety === 'locked') return;
+    if (selectedItems[bucket.item_id]) {
+      deselectItems([bucket.item_id]);
+      return;
+    }
     if (bucket.safety === 'not_recommended') {
       openOverride({
         title: `${tool.name} · ${bucket.label}`,
-        impact: `Deleting ${bucket.label} will remove local data stored only on this PC.`,
-        undo: 'Only from the Recycle Bin.',
+        impact: t('aiTools.overrideImpact', { label: bucket.label }),
+        undo: t('override.genericUndo'),
         runningApp: tool.running ? tool.name : undefined,
         items: [
           {
@@ -128,13 +114,11 @@ export function AiTools() {
   return (
     <div className="space-y-4">
       {runningTools.map((rt) => (
-        <div
+        <Notice
           key={rt.id}
-          className="flex items-center gap-2.5 px-4 py-3 rounded-[10px] bg-review/10 border border-review/35 text-[13px]"
-        >
-          <AlertTriangle className="w-4 h-4 text-review shrink-0" />
-          <span className="flex-1">{t('aiTools.runningBanner', { app: rt.name })}</span>
-          <div className="flex items-center gap-2 ml-auto">
+          tone="warn"
+          action={
+            <>
             {isAutoClosableApp(rt.name) ? (
               <Button
                 size="sm"
@@ -164,8 +148,11 @@ export function AiTools() {
               <RefreshCw className="w-3.5 h-3.5" />
               {t('aiTools.recheck')}
             </Button>
-          </div>
-        </div>
+            </>
+          }
+        >
+          {t('aiTools.runningBanner', { app: rt.name })}
+        </Notice>
       ))}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -175,7 +162,7 @@ export function AiTools() {
             <Card key={tool.id}>
               <div className="flex items-center gap-3 mb-3">
                 <div
-                  className="w-[38px] h-[38px] rounded-[10px] grid place-items-center font-extrabold text-base shrink-0"
+                  className="w-[38px] h-[38px] rounded-[11px] grid place-items-center font-display font-bold text-base shrink-0"
                   style={{
                     backgroundColor: `${tool.accent_color}26`,
                     color: tool.accent_color,
@@ -185,7 +172,7 @@ export function AiTools() {
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-sm">{tool.name}</div>
+                  <div className="font-display font-semibold text-[15px]">{tool.name}</div>
                   <div className="text-xs text-muted flex items-center gap-1.5">
                     {tool.subtitle ? (
                       <span>{tool.subtitle}</span>
@@ -208,7 +195,7 @@ export function AiTools() {
                 <SizeText bytes={tool.total} className="text-base" />
               </div>
 
-              <div className="flex h-2.5 rounded-full overflow-hidden bg-surface-2 mb-3">
+              <div className="flex gap-[2px] h-2 rounded-full overflow-hidden bg-surface-2 mb-3">
                 {tool.buckets.map((b) => {
                   const color =
                     b.safety === 'safe'
@@ -222,7 +209,8 @@ export function AiTools() {
                     <div
                       key={b.item_id}
                       style={{
-                        width: `${Math.max(8, (b.size_on_disk / total) * 100)}%`,
+                        flexGrow: Math.max(0.03, b.size_on_disk / total),
+                        flexBasis: 0,
                         backgroundColor: color,
                       }}
                     />
@@ -235,8 +223,15 @@ export function AiTools() {
                   <div
                     key={bucket.item_id}
                     onClick={() => handleSelectBucket(tool, bucket)}
-                    className="flex items-center gap-2.5 py-2.5 cursor-pointer hover:bg-surface-2/40 rounded px-1 -mx-1 transition-colors"
+                    className="flex items-center gap-2.5 py-2.5 cursor-pointer hover:bg-surface-2/50 rounded-[8px] px-1.5 -mx-1.5 transition-colors"
                   >
+                    <Checkbox
+                      checked={Boolean(selectedItems[bucket.item_id])}
+                      locked={bucket.safety === 'locked'}
+                      danger={bucket.safety === 'not_recommended'}
+                      ariaLabel={bucket.label}
+                      onToggle={() => handleSelectBucket(tool, bucket)}
+                    />
                     <span className="flex-1 text-[13px] truncate" title={bucket.path}>
                       {bucket.label}
                     </span>
@@ -257,8 +252,8 @@ export function AiTools() {
 
               {tool.command_tip ? (
                 <p className="text-xs text-muted mt-2.5">
-                  Tip:{' '}
-                  <code className="bg-bg border border-border px-1.5 py-0.5 rounded">
+                  {t('aiTools.tip')}{' '}
+                  <code className="font-mono bg-bg border border-border px-1.5 py-0.5 rounded-[6px]">
                     {tool.command_tip}
                   </code>
                 </p>

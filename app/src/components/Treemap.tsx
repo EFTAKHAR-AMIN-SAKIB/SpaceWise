@@ -20,21 +20,16 @@ interface TreemapProps {
   onContextAction: (action: 'explorer' | 'cart' | 'copy', node: TreeNodeDto) => void;
 }
 
-const TILE_FILL: Record<Safety, string> = {
-  safe: 'rgba(34, 197, 94, 0.25)',
-  rebuildable: 'rgba(59, 130, 246, 0.25)',
-  review: 'rgba(245, 158, 11, 0.22)',
-  not_recommended: 'rgba(239, 68, 68, 0.24)',
-  locked: 'rgba(100, 116, 139, 0.24)',
+const TILE_VAR: Record<Safety, string> = {
+  safe: 'var(--safe)',
+  rebuildable: 'var(--rebuildable)',
+  review: 'var(--review)',
+  not_recommended: 'var(--notrec)',
+  locked: 'var(--locked)',
 };
 
-const TILE_BORDER: Record<Safety, string> = {
-  safe: 'rgba(34, 197, 94, 0.50)',
-  rebuildable: 'rgba(59, 130, 246, 0.50)',
-  review: 'rgba(245, 158, 11, 0.45)',
-  not_recommended: 'rgba(239, 68, 68, 0.50)',
-  locked: 'rgba(100, 116, 139, 0.45)',
-};
+const tileFill = (s: Safety) => `color-mix(in srgb, ${TILE_VAR[s]} 20%, var(--surface))`;
+const tileBorder = (s: Safety) => `color-mix(in srgb, ${TILE_VAR[s]} 45%, transparent)`;
 
 const HEIGHT = 290;
 
@@ -97,9 +92,14 @@ export function Treemap({ nodes, onDrill, onContextAction }: TreemapProps) {
     <div className="space-y-2.5">
       <div
         ref={containerRef}
-        className="relative w-full rounded-[10px] overflow-hidden bg-surface-2/40"
+        className="relative w-full rounded-[12px] overflow-hidden bg-surface-2/50"
         style={{ height: `${HEIGHT}px` }}
       >
+        {leaves.length === 0 ? (
+          <div className="absolute inset-0 grid place-items-center text-xs text-muted">
+            {t('explorer.emptyFolder')}
+          </div>
+        ) : null}
         {leaves.map((leaf) => {
           const node = leaf.data.node;
           if (!node) return null;
@@ -130,10 +130,10 @@ export function Treemap({ nodes, onDrill, onContextAction }: TreemapProps) {
                 top: `${leaf.y0}px`,
                 width: `${w}px`,
                 height: `${h}px`,
-                backgroundColor: TILE_FILL[node.safety],
-                borderColor: TILE_BORDER[node.safety],
+                backgroundColor: tileFill(node.safety),
+                borderColor: tileBorder(node.safety),
               }}
-              className="absolute border rounded-[7px] p-2 text-left overflow-hidden hover:ring-1 hover:ring-brand transition-shadow"
+              className="absolute border rounded-[8px] p-2 text-left overflow-hidden hover:brightness-110 hover:ring-1 hover:ring-text/30 transition"
             >
               {showLabel ? (
                 <div className="flex flex-col justify-between h-full">
@@ -149,7 +149,7 @@ export function Treemap({ nodes, onDrill, onContextAction }: TreemapProps) {
 
         {menu ? (
           <div
-            className="absolute z-30 w-[184px] bg-surface border border-border rounded-btn shadow-xl py-1 text-xs"
+            className="absolute z-30 w-[190px] bg-raised border border-[var(--border-strong)] rounded-[10px] shadow-float p-1 text-xs"
             style={{ left: `${menu.x}px`, top: `${menu.y}px` }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -159,7 +159,7 @@ export function Treemap({ nodes, onDrill, onContextAction }: TreemapProps) {
                 onContextAction('explorer', menu.node);
                 setMenu(null);
               }}
-              className="w-full text-left px-3 py-1.5 hover:bg-surface-2"
+              className="w-full text-left px-2.5 py-1.5 rounded-[7px] hover:bg-surface-2"
             >
               {t('explorer.openInExplorer')}
             </button>
@@ -170,7 +170,7 @@ export function Treemap({ nodes, onDrill, onContextAction }: TreemapProps) {
                 onContextAction('cart', menu.node);
                 setMenu(null);
               }}
-              className="w-full text-left px-3 py-1.5 hover:bg-surface-2 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-full text-left px-2.5 py-1.5 rounded-[7px] hover:bg-surface-2 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {t('explorer.addToCart')}
             </button>
@@ -180,7 +180,7 @@ export function Treemap({ nodes, onDrill, onContextAction }: TreemapProps) {
                 onContextAction('copy', menu.node);
                 setMenu(null);
               }}
-              className="w-full text-left px-3 py-1.5 hover:bg-surface-2"
+              className="w-full text-left px-2.5 py-1.5 rounded-[7px] hover:bg-surface-2"
             >
               {t('explorer.copyPath')}
             </button>
@@ -195,11 +195,11 @@ export function Treemap({ nodes, onDrill, onContextAction }: TreemapProps) {
             <span className="font-semibold text-text truncate">{hovered.name}</span>
             <span className="truncate flex-1">{truncateMiddle(hovered.path, 68)}</span>
             <span className="tabular-nums whitespace-nowrap">
-              {formatBytes(hovered.size_on_disk)} · {formatCount(hovered.file_count, lang)} files
+              {formatBytes(hovered.size_on_disk)} · {t('app.filesShort', { formattedCount: formatCount(hovered.file_count, lang) })}
             </span>
           </>
         ) : (
-          <span>{t('explorer.folderContents')}</span>
+          <span>{t('explorer.hoverHint')}</span>
         )}
       </div>
     </div>

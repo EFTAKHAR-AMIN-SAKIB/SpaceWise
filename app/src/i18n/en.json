@@ -3,16 +3,16 @@
     "name": "SpaceWise",
     "tagline": "Know before you delete",
     "sandboxMode": "Sandbox mode (dev)",
-    "sandboxBanner": "SANDBOX MODE — Safe dev mode (deletions restricted to %TEMP%\\spacewise-sandbox)",
+    "sandboxBanner": "This is a developer build. Deleting only works inside %TEMP%\\spacewise-sandbox.",
     "scanSandboxBtn": "Scan Sandbox",
     "lastScan": "Last scan: {{time}}",
     "scanSummary": "C: full scan · 1.2M files",
     "scanSummaryReal": "{{roots}} · {{formattedCount}} files",
-    "notScannedYet": "No scan run yet",
+    "notScannedYet": "No scan yet. A quick scan takes about a minute.",
     "scanAgain": "Run Quick Scan",
     "runFullScan": "Run Full Scan",
     "runQuickScan": "Run Quick Scan",
-    "scanningTitle": "Scanning drive...",
+    "scanningTitle": "Looking through your drive…",
     "cancel": "Cancel",
     "beforeScanPromise": "We never delete anything without showing you first. Everything goes to the Recycle Bin.",
     "accessDeniedNote": "{{count}} protected system folders couldn't be read (run as administrator to include).",
@@ -20,12 +20,22 @@
     "foldersFound": "Folders",
     "sizeFound": "Size found",
     "elapsed": "Elapsed",
-    "noScanTitle": "Scan a drive to see real files",
-    "noScanDesc": "Run a Quick Scan or Full Scan from the Dashboard to inspect real folders and files on your PC.",
+    "noScanTitle": "Nothing to show yet",
+    "noScanDesc": "Run a scan first. Quick Scan checks the usual junk spots in about a minute; Full Scan looks at everything.",
     "loadMore": "Load more",
-    "refreshBtn": "Refresh",
+    "refreshBtn": "Rescan",
     "resetHomeBtn": "New scan",
-    "mockPreviewNotice": "Phase 1 preview with sample data — real drive scanning starts in Phase 2."
+    "mockPreviewNotice": "Phase 1 preview with sample data — real drive scanning starts in Phase 2.",
+    "filesShort": "{{formattedCount}} files",
+    "sidebarReclaim": "{{size}} safe junk found",
+    "quickScanShort": "Quick scan",
+    "fullScanShort": "Full",
+    "rescanHint": "Scan the same drives again",
+    "resetHint": "Clear these results and pick drives again",
+    "sandboxTitle": "Sandbox mode.",
+    "scanningReadOnly": "Read-only. Nothing is changed or deleted while scanning.",
+    "scanCancelHint": "You can cancel any time. Nothing is lost.",
+    "loading": "Loading…"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -53,13 +63,13 @@
     "gettingFull": "{{free}} free — getting full",
     "driveSelected": "Selected",
     "driveClickToSelect": "Click to select",
-    "selectedDrivesLabel": "Selected to scan:",
+    "selectedDrivesLabel": "Drives to scan:",
     "selectAllDrives": "Select all drives",
-    "clickDriveHint": "Click any drive card above to include or exclude it — select one or multiple drives.",
-    "heroSubtitle": "You can safely free up",
+    "clickDriveHint": "Select one or more drives, then run a scan.",
+    "heroSubtitle": "you can free up",
     "reviewSafeBtn": "Review safe items · {{size}}",
-    "seeEverythingBtn": "See everything",
-    "weExplain": "We explain · you decide",
+    "seeEverythingBtn": "Browse everything",
+    "weExplain": "We explain. You decide.",
     "categories": "Categories",
     "biggestUsers": "Biggest space users",
     "filesCount": "{{formattedCount}} files",
@@ -71,13 +81,13 @@
     "legendNotRec": "Not recommended",
     "impactCards": {
       "safeTitle": "Safe to delete",
-      "safeDesc": "Zero risk. Temp, cache & logs — won't affect your apps or projects.",
-      "rebuildableTitle": "Selective · Rebuildable",
-      "rebuildableDesc": "Safe to clear; projects or tools will rebuild or re-download when needed.",
+      "safeDesc": "Temp files, caches and logs. Apps recreate them on their own.",
+      "rebuildableTitle": "Rebuildable",
+      "rebuildableDesc": "Build folders and downloads that come back with one command or a re-download.",
       "reviewTitle": "Check before deleting",
-      "reviewDesc": "Personal or active files — read the short impact note before picking.",
-      "notRecTitle": "Do not delete · High risk",
-      "notRecDesc": "Red dot: deleting may break app functionality, logins, or system files."
+      "reviewDesc": "Your own files. Only you know if you still need them.",
+      "notRecTitle": "Not recommended",
+      "notRecDesc": "Deleting these may sign you out, break an app or lose data. We will warn you first."
     },
     "quickCleanupTitle": "Old files, screenshots & downloads",
     "quickOldFiles": "Old files (> 1 year)",
@@ -85,7 +95,17 @@
     "quickScreenshots": "Old Screenshots",
     "quickScreenshotsDesc": "Review and clear old screen captures easily",
     "quickDownloads": "Downloads & Installers",
-    "quickDownloadsDesc": "Old setup .exe files, ZIP archives, and disk images"
+    "quickDownloadsDesc": "Old setup .exe files, ZIP archives, and disk images",
+    "scanModesHint": "Quick Scan checks caches and temp files (about a minute). Full Scan looks at every folder.",
+    "heroEyebrow": "Scan of {{roots}}",
+    "heroBreakdown": "{{safe}} is safe junk, {{rebuild}} can be rebuilt or re-downloaded later.",
+    "tidyTitle": "Your drive is already tidy",
+    "tidyDesc": "We did not find junk worth cleaning. Check Large & Old files if you still need space.",
+    "byLevelTitle": "By safety level",
+    "findDuplicates": "Find copies",
+    "findDuplicatesDesc": "Compare identical files",
+    "noFolders": "No folders to show.",
+    "drivesTitle": "Your drives"
   },
   "cat": {
     "Screenshots": "Screenshots",
@@ -122,7 +142,11 @@
     "oneDriveSynced": "Synced to OneDrive",
     "lockedNotice": "Locked items (shown in Explorer, never deletable)",
     "lockedTooltip": "Windows needs this to run. SpaceWise never deletes it.",
-    "emptyTab": "No items found in this safety level."
+    "emptyTab": "Nothing here",
+    "itemsCount": "{{formattedCount}} items",
+    "moreInfo": "What is this?",
+    "cloudTag": "Cloud",
+    "emptyTabDesc": "No items at this safety level in this scan. That is good news."
   },
   "drawer": {
     "whySafe": "Why it's safe",
@@ -132,7 +156,14 @@
     "location": "Location",
     "officialCommand": "Official cleanup command",
     "openExplorer": "Open in File Explorer",
-    "explorerPreviewToast": "File Explorer integration is wired in Phase 4+."
+    "explorerPreviewToast": "File Explorer integration is wired in Phase 4+.",
+    "onDisk": "on disk",
+    "officialCommandHint": "The tool’s own cleanup command. It is the cleanest way to clear this cache.",
+    "copy": "Copy",
+    "cmdDone": "Done.",
+    "cmdFailed": "The command did not finish successfully.",
+    "cmdRunning": "Running…",
+    "cmdRun": "Run command"
   },
   "cart": {
     "selected": "{{count}} items · {{size}}",
@@ -140,7 +171,8 @@
     "permanentSafeNote": "Safe junk: permanent · everything else: Recycle Bin",
     "overrideCount": "{{count}} override",
     "clear": "Clear",
-    "reviewClean": "Review & Clean →"
+    "reviewClean": "Review & clean",
+    "regionLabel": "Selected items"
   },
   "override": {
     "title": "Delete {{name}}? We don't recommend it.",
@@ -152,7 +184,14 @@
     "understandCheckbox": "I understand this may break things and can't be fully undone.",
     "typeDelete": "Type DELETE to confirm",
     "keepIt": "Keep it",
-    "allowDeleting": "Allow deleting"
+    "allowDeleting": "Allow deleting",
+    "genericImpact": "Deleting this may break an app or remove data that only exists on this PC.",
+    "genericUndo": "You can restore it from the Recycle Bin, unless it is too large to fit there.",
+    "itemsSize": "{{count}} item(s) · {{size}}",
+    "backupHint": "We save a zip copy in your Documents folder before anything is deleted.",
+    "backupLargeHint": "This is large, so a backup may take a while and needs free space.",
+    "backupFailed": "Backup failed, so nothing was selected: {{error}}",
+    "backingUp": "Making a backup…"
   },
   "reviewModal": {
     "title": "Review & Clean",
@@ -219,7 +258,8 @@
       "unknown": "Git status could not be checked."
     },
     "emptyTitle": "No dev projects found in this scan",
-    "emptyDesc": "Try running a Full Scan on the drive where your coding projects live."
+    "emptyDesc": "Try running a Full Scan on the drive where your coding projects live.",
+    "checkingGit": "Checking git backups…"
   },
   "aiTools": {
     "runningBanner": "{{app}} is open. Close it to clean its cache.",
@@ -234,7 +274,9 @@
     "reviewRedownload": "Review · re-download needed",
     "addSafeToCart": "Select safe cache",
     "emptyTitle": "No AI tool folders found in this scan",
-    "emptyDesc": "Run a Quick Scan or Full Scan on C: to inspect Antigravity, Claude Code, Codex, Ollama, or VS Code."
+    "emptyDesc": "Run a Quick Scan or Full Scan on C: to inspect Antigravity, Claude Code, Codex, Ollama, or VS Code.",
+    "overrideImpact": "Deleting {{label}} removes data that is stored only on this PC.",
+    "tip": "Tip:"
   },
   "categoriesPage": {
     "searchPlaceholder": "Filter files by name or path...",
@@ -246,7 +288,7 @@
     "colSize": "Size on disk",
     "colModified": "Modified",
     "colSafety": "Safety",
-    "selectVisible": "Select visible",
+    "selectVisible": "Select shown ({{count}})",
     "sortSizeDesc": "Largest first",
     "sortSizeAsc": "Smallest first",
     "sortDateDesc": "Newest first",
@@ -256,7 +298,16 @@
     "downloadsArchives": "Archives",
     "downloadsDiskImages": "Disk images",
     "downloadsOther": "Other downloads",
-    "skipNewHint": "Skips files newer than 7 days"
+    "skipNewHint": "Skips files newer than 7 days",
+    "drawerWhy": "A personal file found on your drive. We cannot know if you still need it, so you decide.",
+    "drawerImpact": "It moves to the Recycle Bin. Apps and Windows are not affected.",
+    "drawerUndo": "Open the Recycle Bin, right-click the file and choose Restore.",
+    "filterLabel": "Filter",
+    "sortLabel": "Sort",
+    "sortDateAsc": "Oldest first",
+    "emptyTitle": "No files match",
+    "emptyDesc": "Try another category, clear the search, or change the filter.",
+    "showing": "Showing {{shown}} of {{total}}"
   },
   "explorer": {
     "breadcrumbRoot": "This PC",
@@ -265,13 +316,25 @@
     "openInExplorer": "Open in Explorer",
     "addToCart": "Add to selection cart",
     "copyPath": "Copy path",
-    "copied": "Path copied"
+    "copied": "Path copied",
+    "overrideImpact": "Deleting this folder or file may break an app or remove important data.",
+    "mapHint": "Click a block to open it · right-click for actions",
+    "hoverHint": "Hover a block to see details",
+    "emptyFolder": "This folder is empty."
   },
   "largeOld": {
     "tabLarge": "Large files",
     "tabOld": "Old files",
-    "minSizeLabel": "Minimum size (MB):",
-    "olderThanLabel": "Not modified for (days):"
+    "minSizeLabel": "Bigger than",
+    "olderThanLabel": "Not changed for",
+    "drawerWhyLarge": "A large file. Big files are the fastest way to get space back, if you no longer need them.",
+    "drawerWhyOld": "You have not changed this file in a long time. It may be something you forgot about.",
+    "daysUnit": "days",
+    "introLarge": "Big files you may have forgotten about. Check each one before selecting it.",
+    "introOld": "Files that have not been changed in a long time. Old does not always mean unneeded.",
+    "emptyTitle": "Nothing matched",
+    "emptyLarge": "No files are bigger than this size. Try a smaller minimum.",
+    "emptyOld": "No files are older than this. Try fewer days."
   },
   "duplicates": {
     "subtitle": "Files with identical content. Keep at least one copy before removing extras.",
@@ -282,7 +345,16 @@
     "keepOldest": "Keep oldest (select newer)",
     "each": "{{size}} each · {{formattedCount}} copies",
     "emptyTitle": "No duplicate files found",
-    "emptyDesc": "Click Find duplicates to compare files with matching sizes using BLAKE3 hashing."
+    "emptyDesc": "We compare file contents, not just names, so only true copies are shown.",
+    "stage": {
+      "partial_hash": "Quick compare",
+      "full_hash": "Full compare"
+    },
+    "searchAgain": "Search again",
+    "foundSummary": "{{groups}} sets of duplicates. Removing the extra copies would free {{size}}.",
+    "readyTitle": "Find identical files",
+    "noneFoundDesc": "No identical files at this size. Try a smaller minimum size.",
+    "allSelectedWarning": "Every copy is selected. If you clean now, this file will be gone completely."
   },
   "history": {
     "subtitle": "Every cleaning action is recorded here. Items moved to the Recycle Bin can be restored.",
@@ -293,7 +365,12 @@
     "emptyDesc": "Items you clean with SpaceWise will appear here with their status and recovery options.",
     "recycleMethod": "Recycle Bin",
     "permanentMethod": "Permanent (Safe only)",
-    "itemsCleaned": "{{formattedCount}} items · {{size}}"
+    "itemsCleaned": "{{formattedCount}} items · {{size}}",
+    "status": {
+      "cleaned": "Cleaned",
+      "skipped": "Skipped",
+      "blocked": "Blocked"
+    }
   },
   "settings": {
     "general": "Appearance & Language",
@@ -314,6 +391,46 @@
     "restartAdmin": "Restart as administrator",
     "adminActive": "Running as administrator",
     "privacyTitle": "About & Privacy",
-    "privacyDesc": "SpaceWise runs 100% locally on your Windows PC. Zero network calls, zero telemetry, zero accounts."
+    "privacyDesc": "SpaceWise runs 100% locally on your Windows PC. Zero network calls, zero telemetry, zero accounts.",
+    "largeThresholdHint": "Files bigger than this appear in Large & Old.",
+    "oldThresholdHint": "Files not changed for this long appear in Old files.",
+    "exclusionsHint": "SpaceWise will never scan or suggest anything inside these folders.",
+    "exclusionInvalid": "Please enter a full folder path, like D:\\Photos.",
+    "noExclusions": "No excluded folders.",
+    "removeExclusion": "Remove {{folder}}"
+  },
+  "navSection": {
+    "cleanUp": "Clean up",
+    "developers": "For developers",
+    "explore": "Look around"
+  },
+  "pageDesc": {
+    "dashboard": "An honest overview of what is using your space",
+    "smartClean": "Everything we found, grouped by how safe it is to remove",
+    "largeOld": "Big files and files you have not touched in a long time",
+    "duplicates": "Files that are exact copies of each other",
+    "categories": "Your files by type: photos, videos, downloads and more",
+    "devProjects": "Build folders you can safely rebuild later",
+    "aiTools": "Caches and models from AI coding tools",
+    "explorer": "Browse folders and see where the space goes",
+    "history": "Everything you have cleaned, and how to get it back",
+    "settings": "Language, theme, thresholds and safety options"
+  },
+  "welcome": {
+    "eyebrow": "Welcome to SpaceWise",
+    "title": "Let's find out what's filling up your PC.",
+    "subtitle": "Pick the drives to look at. We will explain every item and tell you how safe it is to remove. You decide what goes.",
+    "step1Title": "Scan",
+    "step1Desc": "Read-only. We look, we never touch anything while scanning.",
+    "step2Title": "Read the why",
+    "step2Desc": "Every item shows what it is, what happens if you delete it, and how to undo.",
+    "step3Title": "You decide",
+    "step3Desc": "Nothing is pre-selected. Deleted items go to the Recycle Bin, so you can restore them."
+  },
+  "errors": {
+    "drives": "Couldn't read your drives",
+    "scan": "The scan stopped",
+    "load": "Couldn't load this list",
+    "duplicates": "Duplicate search failed"
   }
 }

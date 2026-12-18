@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 import {
   closeApp,
   detectClosableAppFromText,
@@ -152,19 +153,17 @@ export function ReviewCleanPreviewModal() {
     (!stats.hasReview || reviewedPersonal);
 
   return (
-    <div
-      className="fixed inset-0 z-40 grid place-items-center bg-black/65 p-4"
-      onClick={() => (stage !== 'cleaning' ? setOpen(false) : undefined)}
+    <Modal
+      open={open}
+      onClose={() => setOpen(false)}
+      dismissible={stage !== "cleaning"}
+      className="w-[560px]"
     >
-      <div
-        className="w-[540px] max-w-full max-h-[85vh] overflow-y-auto bg-surface border border-border rounded-[14px] p-6 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
         {stage === 'preflight' ? (
           <>
             <div className="flex items-center gap-2.5 mb-3">
               <ShieldCheck className="w-5 h-5 text-brand" />
-              <h2 className="text-lg font-semibold">{t('reviewModal.title')}</h2>
+              <h2 className="font-display text-lg font-semibold">{t('reviewModal.title')}</h2>
             </div>
 
             {loadingPreflight ? (
@@ -176,7 +175,7 @@ export function ReviewCleanPreviewModal() {
               <>
                 {report && report.overrides.length > 0 ? (
                   <div className="mb-3 p-3 rounded-[10px] bg-notrec/10 border border-notrec/35 text-xs space-y-1.5">
-                    <div className="font-semibold text-[#FF8A8A]">
+                    <div className="font-semibold text-notrec">
                       {t('reviewModal.overridesTitle')} ({report.overrides.length})
                     </div>
                     {report.overrides.slice(0, 5).map((item) => (
@@ -188,7 +187,7 @@ export function ReviewCleanPreviewModal() {
                   </div>
                 ) : null}
 
-                <div className="p-3.5 rounded-[10px] bg-surface-2 space-y-2 text-sm">
+                <div className="p-4 rounded-[12px] bg-surface-2 space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted">{t('reviewModal.summary')}</span>
                     <b>
@@ -204,7 +203,7 @@ export function ReviewCleanPreviewModal() {
                     </div>
                   ) : null}
                   {stats.rebuildableBytes > 0 ? (
-                    <div className="flex justify-between text-xs text-[#7FB0FF]">
+                    <div className="flex justify-between text-xs text-rebuildable">
                       <span>{t('safety.rebuildable')}</span>
                       <span>{formatBytes(stats.rebuildableBytes)}</span>
                     </div>
@@ -446,7 +445,6 @@ export function ReviewCleanPreviewModal() {
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 }

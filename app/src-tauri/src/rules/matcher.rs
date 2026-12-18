@@ -109,10 +109,24 @@ impl CompiledRules {
         }
     }
 
+    /// Known junk/cache locations to walk in Quick mode, limited to the user's selected roots.
+    /// Nested roots are removed so no folder is walked (and counted) twice.
     pub fn quick_scan_roots(&self, filter_roots: &[String]) -> Vec<PathBuf> {
-        let mut out: Vec<PathBuf> = Vec::new();
-        let mut seen: Vec<String> = Vec::new();
+        let filters: Vec<(String, PathBuf)> = filter_roots
+            .iter()
+            .map(|r| r.trim())
+            .filter(|r| !r.is_empty())
+            .map(|r| {
+                let p = if r.len() == 2 && r.ends_with(':') {
+                    PathBuf::from(format!(r"{r}\"))
+                } else {
+                    PathBuf::from(r)
+                };
+                (normalize_path(&p), p)
+            })
+            .collect();
 
+        let mut candidates: Vec<(String, PathBuf)> = Vec::new();
         for cr in &self.rules {
             for pp in &cr.path_patterns {
                 let candidate = &pp.literal_root;
@@ -120,23 +134,50 @@ impl CompiledRules {
                     continue;
                 }
                 let norm = normalize_path(candidate);
-                if !filter_roots.is_empty() {
-                    let matches_filter = filter_roots.iter().any(|r| {
-                        let rn = normalize_path(Path::new(r));
-                        norm.starts_with(&rn) || rn.starts_with(&norm)
-                    });
-                    if !matches_filter {
-                        continue;
-                    }
+                if filters.is_empty() {
+                    candidates.push((norm, candidate.clone()));
+                    continue;
                 }
-                if !seen.contains(&norm) {
-                    seen.push(norm);
-                    out.push(candidate.clone());
+                for (fnorm, fpath) in &filters {
+                    if is_same_or_under(&norm, fnorm) {
+                        candidates.push((norm.clone(), candidate.clone()));
+                    } else if is_same_or_under(fnorm, &norm) {
+                        // Rule root is an ancestor of the selected folder: never walk outside
+                        // what the user selected — walk the selected folder itself.
+                        candidates.push((fnorm.clone(), fpath.clone()));
+                    }
                 }
             }
         }
-        out
+        dedupe_nested_roots(candidates)
     }
+}
+
+fn with_trailing_sep(norm: &str) -> String {
+    if norm.ends_with('\\') {
+        norm.to_string()
+    } else {
+        format!(r"{norm}\")
+    }
+}
+
+/// `norm == root` or `norm` is inside `root` (both normalized, lowercase).
+fn is_same_or_under(norm: &str, root: &str) -> bool {
+    norm == root || norm.starts_with(&with_trailing_sep(root))
+}
+
+/// Keeps only outermost roots: sorted by normalized length, a root is kept only when no kept root
+/// equals it or contains it.
+pub fn dedupe_nested_roots(mut candidates: Vec<(String, PathBuf)>) -> Vec<PathBuf> {
+    candidates.sort_by(|a, b| a.0.len().cmp(&b.0.len()).then_with(|| a.0.cmp(&b.0)));
+    let mut kept: Vec<(String, PathBuf)> = Vec::new();
+    for (norm, path) in candidates {
+        if kept.iter().any(|(r, _)| is_same_or_under(&norm, r)) {
+            continue;
+        }
+        kept.push((norm, path));
+    }
+    kept.into_iter().map(|(_, p)| p).collect()
 }
 
 fn literal_prefix(expanded: &str) -> String {
@@ -234,4 +275,44 @@ pub fn check_gitignored(dir: &Path) -> bool {
         cur = p.parent();
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn c(s: &str) -> (String, PathBuf) {
+        (s.to_lowercase(), PathBuf::from(s))
+    }
+
+    #[test]
+    fn test_dedupe_nested_roots() {
+        let out = dedupe_nested_roots(vec![
+            c(r"c:\users\me\appdata\local\temp"),
+            c(r"c:\users\me\appdata\local"),
+            c(r"c:\users\me\appdata\local"),
+            c(r"c:\users\me\appdata\localx"),
+            c(r"d:\cache"),
+            c(r"d:\cache\sub\deeper"),
+        ]);
+        let got: Vec<String> = out.iter().map(|p| p.to_string_lossy().to_string()).collect();
+        assert_eq!(got.len(), 3, "{got:?}");
+        assert!(got.contains(&r"c:\users\me\appdata\local".to_string()));
+        assert!(got.contains(&r"c:\users\me\appdata\localx".to_string()));
+        assert!(got.contains(&r"d:\cache".to_string()));
+    }
+
+    #[test]
+    fn test_dedupe_drive_root_covers_everything_on_drive() {
+        let out = dedupe_nested_roots(vec![c(r"c:\windows\temp"), c(r"c:\"), c(r"e:\x")]);
+        assert_eq!(out.len(), 2);
+    }
+
+    #[test]
+    fn test_is_same_or_under_boundaries() {
+        assert!(is_same_or_under(r"c:\a\b", r"c:\a"));
+        assert!(is_same_or_under(r"c:\a", r"c:\a"));
+        assert!(!is_same_or_under(r"c:\ab", r"c:\a"));
+        assert!(is_same_or_under(r"c:\a", r"c:\"));
+    }
 }

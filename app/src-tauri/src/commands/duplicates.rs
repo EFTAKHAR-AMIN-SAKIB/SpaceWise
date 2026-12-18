@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
@@ -10,6 +10,7 @@ use tauri::{AppHandle, Emitter, State};
 
 use crate::error::AppError;
 use crate::models::{DuplicateCopyDto, DuplicateGroupDto, DuplicateProgress, Item, Safety};
+use crate::platform::windows::hardlink_identity;
 use crate::scanner::tree::ScanResult;
 use crate::state::AppState;
 
@@ -37,11 +38,14 @@ fn partial_hash(path: &Path, size: u64) -> Option<String> {
     Some(hasher.finalize().to_hex().to_string())
 }
 
-fn full_hash(path: &Path) -> Option<String> {
+fn full_hash(path: &Path, cancel: &AtomicBool) -> Option<String> {
     let mut file = File::open(path).ok()?;
     let mut hasher = blake3::Hasher::new();
     let mut buf = [0u8; 65_536];
     loop {
+        if cancel.load(Ordering::Relaxed) {
+            return None;
+        }
         let n = file.read(&mut buf).ok()?;
         if n == 0 {
             break;
@@ -49,6 +53,21 @@ fn full_hash(path: &Path) -> Option<String> {
         hasher.update(&buf[..n]);
     }
     Some(hasher.finalize().to_hex().to_string())
+}
+
+/// Hard links of one file are the same data on disk, not duplicates: keep one path per
+/// (volume serial, file index).
+fn drop_hardlink_twins(list: Vec<&Item>) -> Vec<&Item> {
+    let keys: Vec<Option<(u32, u64)>> = list
+        .par_iter()
+        .map(|item| hardlink_identity(Path::new(&item.path)))
+        .collect();
+    let mut seen: HashSet<(u32, u64)> = HashSet::new();
+    list.into_iter()
+        .zip(keys)
+        .filter(|(_, key)| key.is_none_or(|k| seen.insert(k)))
+        .map(|(item, _)| item)
+        .collect()
 }
 
 pub fn find_duplicates_sync<F>(
@@ -78,6 +97,8 @@ where
 
     let size_candidates: Vec<(u64, Vec<&Item>)> = by_size
         .into_iter()
+        .filter(|(_, list)| list.len() >= 2)
+        .map(|(size, list)| (size, drop_hardlink_twins(list)))
         .filter(|(_, list)| list.len() >= 2)
         .collect();
 
@@ -145,7 +166,7 @@ where
             if cancel.load(Ordering::Relaxed) {
                 return None;
             }
-            let h = full_hash(Path::new(&item.path));
+            let h = full_hash(Path::new(&item.path), &cancel);
             let done = full_done.fetch_add(1, Ordering::Relaxed) + 1;
             if done == full_total || done.is_multiple_of(10) {
                 on_progress(DuplicateProgress {

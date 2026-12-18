@@ -1,95 +1,74 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  AlertTriangle,
   Archive,
+  ArrowRight,
   Camera,
   Clock,
   Copy,
   Download,
-  Eye,
   Film,
   HardDrive,
   Image,
+  ListChecks,
   Package,
   Play,
-  RefreshCw,
-  ShieldAlert,
-  ShieldCheck,
+  ScanSearch,
+  Sparkles,
+  Undo2,
 } from 'lucide-react';
 import { DriveCard } from '@/components/DriveCard';
 import { ErrorState } from '@/components/ErrorState';
+import { Notice } from '@/components/Notice';
+import { SAFETY_COLOR_VAR, SAFETY_ICONS } from '@/components/SafetyBadge';
 import { SafetyBar } from '@/components/SafetyBar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { formatBytes, formatCount } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { useScanStore } from '@/stores/scanStore';
 import { useSettingsStore } from '@/stores/settingsStore';
-import type { Category } from '@/types/generated';
+import type { Category, Safety } from '@/types/generated';
 
-const DASHBOARD_TILES: {
-  id: Category | 'LargeFiles' | 'Duplicates';
-  labelKey: string;
-  color: string;
-  route: string;
-  icon: typeof Camera;
-}[] = [
-  { id: 'Screenshots', labelKey: 'cat.Screenshots', color: 'rgba(45, 212, 191, 0.14)', route: '/categories?cat=Screenshots', icon: Camera },
-  { id: 'Downloads', labelKey: 'cat.Downloads', color: 'rgba(59, 130, 246, 0.15)', route: '/categories?cat=Downloads', icon: Download },
-  { id: 'Videos', labelKey: 'cat.Videos', color: 'rgba(168, 85, 247, 0.15)', route: '/categories?cat=Videos', icon: Film },
-  { id: 'Photos', labelKey: 'cat.Photos', color: 'rgba(236, 72, 153, 0.15)', route: '/categories?cat=Photos', icon: Image },
-  { id: 'Installers', labelKey: 'cat.Installers', color: 'rgba(245, 158, 11, 0.14)', route: '/categories?cat=Installers', icon: Package },
-  { id: 'Archives', labelKey: 'cat.Archives', color: 'rgba(148, 163, 184, 0.15)', route: '/categories?cat=Archives', icon: Archive },
-  { id: 'LargeFiles', labelKey: 'cat.LargeFiles', color: 'rgba(239, 68, 68, 0.12)', route: '/large-old?tab=large', icon: HardDrive },
-  { id: 'Duplicates', labelKey: 'cat.Duplicates', color: 'rgba(34, 197, 94, 0.13)', route: '/duplicates', icon: Copy },
+type TileId = Category | 'LargeFiles' | 'Duplicates';
+
+const DASHBOARD_TILES: { id: TileId; color: string; route: string; icon: typeof Camera }[] = [
+  { id: 'Screenshots', color: 'var(--cat-1)', route: '/categories?cat=Screenshots', icon: Camera },
+  { id: 'Downloads', color: 'var(--cat-2)', route: '/categories?cat=Downloads', icon: Download },
+  { id: 'Videos', color: 'var(--cat-3)', route: '/categories?cat=Videos', icon: Film },
+  { id: 'Photos', color: 'var(--cat-4)', route: '/categories?cat=Photos', icon: Image },
+  { id: 'Installers', color: 'var(--cat-5)', route: '/categories?cat=Installers', icon: Package },
+  { id: 'Archives', color: 'var(--cat-6)', route: '/categories?cat=Archives', icon: Archive },
+  { id: 'LargeFiles', color: 'var(--cat-7)', route: '/large-old?tab=large', icon: HardDrive },
+  { id: 'Duplicates', color: 'var(--cat-8)', route: '/duplicates', icon: Copy },
 ];
 
-const SAFETY_BAR_COLOR: Record<string, string> = {
-  safe: 'var(--safe)',
-  rebuildable: 'var(--rebuildable)',
-  review: 'var(--review)',
-  not_recommended: 'var(--notrec)',
-  locked: 'var(--locked)',
-};
+const SAFETY_CARDS: { safety: Exclude<Safety, 'locked'>; key: string }[] = [
+  { safety: 'safe', key: 'safe' },
+  { safety: 'rebuildable', key: 'rebuildable' },
+  { safety: 'review', key: 'review' },
+  { safety: 'not_recommended', key: 'notRec' },
+];
 
-export function Dashboard() {
+/** Soft tinted background for an icon tile, derived from any CSS color. */
+const tint = (color: string, pct = 14) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
+
+function DrivePicker() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const lang = useSettingsStore((s) => s.language);
   const selectedDrives = useSettingsStore((s) => s.selectedDrives);
   const toggleDrive = useSettingsStore((s) => s.toggleDrive);
   const selectAllDrives = useSettingsStore((s) => s.selectAllDrives);
-
   const drives = useScanStore((s) => s.drives);
   const drivesLoading = useScanStore((s) => s.drivesLoading);
-  const drivesError = useScanStore((s) => s.drivesError);
-  const summary = useScanStore((s) => s.summary);
-  const scanError = useScanStore((s) => s.scanError);
+  const scanning = useScanStore((s) => s.scanning);
   const startScan = useScanStore((s) => s.startScan);
 
-  const getTileStats = (id: Category | 'LargeFiles' | 'Duplicates') => {
-    if (!summary) return { bytes: 0, count: 0 };
-    if (id === 'LargeFiles') {
-      return { bytes: summary.large_files_bytes, count: summary.large_files_count };
-    }
-    if (id === 'Duplicates') {
-      return { bytes: 0, count: 0 };
-    }
-    const found = summary.by_category.find((c) => c.category === id);
-    return { bytes: found?.bytes ?? 0, count: found?.count ?? 0 };
-  };
-
-  const maxHog = Math.max(1, summary?.top_folders[0]?.size_on_disk ?? 1);
-
   return (
-    <div className="space-y-4">
-      {drivesError ? <ErrorState title="Drive error" message={drivesError} /> : null}
-      {scanError ? <ErrorState title="Scan error" message={scanError} /> : null}
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
         {drivesLoading
           ? [1, 2].map((n) => (
-              <Card key={n} className="h-[108px] animate-pulse bg-surface-2/60" />
+              <div key={n} className="h-[118px] rounded-card border border-border bg-surface-2/50 animate-pulse" />
             ))
           : drives.map((drive) => (
               <DriveCard
@@ -102,20 +81,14 @@ export function Dashboard() {
       </div>
 
       {!drivesLoading && drives.length > 0 ? (
-        <Card
-          className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-brand/45 shadow-lg"
-          style={{
-            background:
-              'linear-gradient(135deg, rgba(20, 241, 217, 0.10), rgba(99, 102, 241, 0.10))',
-          }}
-        >
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-base font-bold">{t('dashboard.selectedDrivesLabel')}</span>
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3 rounded-card border border-border bg-surface px-4 py-3.5">
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted">{t('dashboard.selectedDrivesLabel')}</span>
               {selectedDrives.map((d) => (
                 <span
                   key={d}
-                  className="px-2.5 py-0.5 rounded-full bg-brand/20 text-brand font-bold text-xs border border-brand/45"
+                  className="px-2 py-0.5 rounded-md bg-brand/12 text-brand font-semibold text-xs border border-brand/25"
                 >
                   {d}
                 </span>
@@ -124,272 +97,331 @@ export function Dashboard() {
                 <button
                   type="button"
                   onClick={() => selectAllDrives(drives.map((d) => d.letter))}
-                  className="text-xs font-medium text-brand hover:underline ml-1"
+                  className="text-xs font-medium text-brand hover:underline underline-offset-2"
                 >
                   {t('dashboard.selectAllDrives')}
                 </button>
               ) : null}
             </div>
-            <p className="text-xs text-muted mt-1">{t('dashboard.clickDriveHint')}</p>
-            <p className="text-xs text-text/80 mt-1">{t('app.beforeScanPromise')}</p>
+            <p className="text-xs text-muted mt-1">{t('dashboard.scanModesHint')}</p>
           </div>
 
-          <div className="flex flex-wrap gap-2.5 shrink-0">
-            <Button variant="primary" size="lg" onClick={() => void startScan('quick')}>
-              <Play className="w-4 h-4" />
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Button variant="primary" size="lg" disabled={scanning} onClick={() => void startScan('quick')}>
+              <Play className="w-4 h-4" fill="currentColor" />
               {t('app.runQuickScan')}
             </Button>
-            <Button variant="secondary" size="lg" onClick={() => void startScan('full')}>
+            <Button variant="secondary" size="lg" disabled={scanning} onClick={() => void startScan('full')}>
               {t('app.runFullScan')}
             </Button>
           </div>
-        </Card>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Welcome() {
+  const { t } = useTranslation();
+  const steps = [
+    { icon: ScanSearch, title: t('welcome.step1Title'), desc: t('welcome.step1Desc') },
+    { icon: ListChecks, title: t('welcome.step2Title'), desc: t('welcome.step2Desc') },
+    { icon: Undo2, title: t('welcome.step3Title'), desc: t('welcome.step3Desc') },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="pt-2">
+        <div className="eyebrow text-brand">{t('welcome.eyebrow')}</div>
+        <h2 className="font-display text-[30px] leading-[1.15] font-semibold tracking-[-0.01em] mt-2 max-w-[640px]">
+          {t('welcome.title')}
+        </h2>
+        <p className="text-[15px] text-muted mt-2.5 max-w-[620px] leading-relaxed">{t('welcome.subtitle')}</p>
+      </div>
+
+      <DrivePicker />
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {steps.map((step, idx) => {
+          const Icon = step.icon;
+          return (
+            <div key={step.title} className="rounded-card border border-border border-dashed p-4">
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 rounded-full bg-surface-2 border border-border grid place-items-center text-xs font-semibold text-muted">
+                  {idx + 1}
+                </span>
+                <Icon className="w-4 h-4 text-brand" strokeWidth={1.9} />
+                <span className="font-semibold text-sm">{step.title}</span>
+              </div>
+              <p className="text-xs text-muted mt-2 leading-relaxed">{step.desc}</p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function Dashboard() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const lang = useSettingsStore((s) => s.language);
+  const drivesError = useScanStore((s) => s.drivesError);
+  const summary = useScanStore((s) => s.summary);
+  const scanError = useScanStore((s) => s.scanError);
+
+  const errors = (
+    <>
+      {drivesError ? <ErrorState title={t('errors.drives')} message={drivesError} /> : null}
+      {scanError ? <ErrorState title={t('errors.scan')} message={scanError} /> : null}
+    </>
+  );
+
+  if (!summary) {
+    return (
+      <div className="space-y-4">
+        {errors}
+        <Welcome />
+      </div>
+    );
+  }
+
+  const getTileStats = (id: TileId) => {
+    if (id === 'LargeFiles') return { bytes: summary.large_files_bytes, count: summary.large_files_count };
+    if (id === 'Duplicates') return null;
+    const found = summary.by_category.find((c) => c.category === id);
+    return { bytes: found?.bytes ?? 0, count: found?.count ?? 0 };
+  };
+
+  const safeBytes = summary.by_safety.safe;
+  const rebuildBytes = summary.by_safety.rebuildable;
+  const tidy = summary.reclaimable_bytes === 0;
+  const maxHog = Math.max(1, summary.top_folders[0]?.size_on_disk ?? 1);
+
+  return (
+    <div className="space-y-6">
+      {errors}
+
+      {/* Hero */}
+      <section className="rounded-[18px] border border-border bg-surface overflow-hidden">
+        <div className="flex flex-col lg:flex-row gap-6 p-6">
+          <div className="flex-1 min-w-0">
+            <div className="eyebrow">
+              {t('dashboard.heroEyebrow', { roots: summary.roots.join(', ') })}
+            </div>
+            {tidy ? (
+              <>
+                <div className="font-display text-[34px] leading-tight font-semibold mt-2 flex items-center gap-3">
+                  <Sparkles className="w-7 h-7 text-brand" />
+                  {t('dashboard.tidyTitle')}
+                </div>
+                <p className="text-sm text-muted mt-1.5">{t('dashboard.tidyDesc')}</p>
+              </>
+            ) : (
+              <>
+                <div className="flex items-baseline gap-3 mt-2 flex-wrap">
+                  <span className="font-display text-[46px] leading-none font-semibold tracking-[-0.02em] tabular-nums">
+                    {formatBytes(summary.reclaimable_bytes)}
+                  </span>
+                  <span className="text-[15px] text-muted">{t('dashboard.heroSubtitle')}</span>
+                </div>
+                <p className="text-[13px] text-muted mt-2.5">
+                  {t('dashboard.heroBreakdown', {
+                    safe: formatBytes(safeBytes),
+                    rebuild: formatBytes(rebuildBytes),
+                  })}
+                </p>
+              </>
+            )}
+            <SafetyBar
+              safeBytes={safeBytes}
+              rebuildableBytes={rebuildBytes}
+              reviewBytes={summary.by_safety.review}
+              notRecBytes={summary.by_safety.not_recommended}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2 lg:w-[250px] shrink-0 lg:border-l lg:border-border lg:pl-6 justify-center">
+            <Button variant="primary" size="lg" onClick={() => navigate('/smart-clean?tab=safe')}>
+              {t('dashboard.reviewSafeBtn', { size: formatBytes(safeBytes) })}
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+            <Button variant="secondary" onClick={() => navigate('/explorer')}>
+              {t('dashboard.seeEverythingBtn')}
+            </Button>
+            <p className="text-[11.5px] text-muted text-center mt-1 leading-snug">
+              {t('dashboard.weExplain')}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {summary.access_denied_count > 0 ? (
+        <Notice tone="warn" action={
+          <Button size="sm" variant="ghost" onClick={() => navigate('/settings')}>
+            {t('nav.settings')}
+          </Button>
+        }>
+          {t('app.accessDeniedNote', { count: summary.access_denied_count })}
+        </Notice>
       ) : null}
 
-      {summary ? (
-        <>
-          <Card
-            className="flex flex-col md:flex-row items-start md:items-center gap-6"
-            style={{
-              background:
-                'linear-gradient(135deg, rgba(45, 212, 191, 0.10), rgba(59, 130, 246, 0.08))',
-            }}
-          >
-            <div className="flex-1 min-w-0 w-full">
-              <div className="text-muted text-sm">{t('dashboard.heroSubtitle')}</div>
-              <div className="text-[40px] font-bold tracking-tight leading-tight tabular-nums mt-0.5">
-                {formatBytes(summary.reclaimable_bytes || summary.total_on_disk)}
-              </div>
-              <SafetyBar
-                safeBytes={summary.by_safety.safe}
-                rebuildableBytes={summary.by_safety.rebuildable}
-                reviewBytes={summary.by_safety.review}
-                notRecBytes={summary.by_safety.not_recommended}
-              />
-            </div>
-
-            <div className="flex flex-col gap-2.5 min-w-[230px] w-full md:w-auto">
-              <Button variant="primary" onClick={() => navigate('/smart-clean?tab=safe')}>
-                {t('dashboard.reviewSafeBtn', {
-                  size: formatBytes(summary.by_safety.safe),
-                })}
-              </Button>
-              <Button variant="secondary" onClick={() => navigate('/explorer')}>
-                {t('dashboard.seeEverythingBtn')}
-              </Button>
-              <div className="text-xs text-muted text-center">{t('dashboard.weExplain')}</div>
-            </div>
-          </Card>
-
-          {summary.access_denied_count > 0 ? (
-            <div className="flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-review/10 border border-review/30 text-xs text-review">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>
-                {t('app.accessDeniedNote', {
-                  count: summary.access_denied_count,
-                })}
-              </span>
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <Card
-              onClick={() => navigate('/smart-clean?tab=safe')}
-              className="cursor-pointer border-safe/30 hover:border-safe/70 transition-colors"
-            >
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-safe">
-                  <ShieldCheck className="w-4 h-4" />
-                  {t('dashboard.impactCards.safeTitle')}
-                </span>
-                <span className="w-2.5 h-2.5 rounded-full bg-safe" />
-              </div>
-              <div className="text-xl font-bold tabular-nums mt-1.5">
-                {formatBytes(summary.by_safety.safe)}
-              </div>
-              <p className="text-xs text-muted mt-1 leading-relaxed">
-                {t('dashboard.impactCards.safeDesc')}
-              </p>
-            </Card>
-
-            <Card
-              onClick={() => navigate('/smart-clean?tab=rebuildable')}
-              className="cursor-pointer border-rebuildable/30 hover:border-rebuildable/70 transition-colors"
-            >
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7FB0FF]">
-                  <RefreshCw className="w-4 h-4" />
-                  {t('dashboard.impactCards.rebuildableTitle')}
-                </span>
-                <span className="w-2.5 h-2.5 rounded-full bg-rebuildable" />
-              </div>
-              <div className="text-xl font-bold tabular-nums mt-1.5">
-                {formatBytes(summary.by_safety.rebuildable)}
-              </div>
-              <p className="text-xs text-muted mt-1 leading-relaxed">
-                {t('dashboard.impactCards.rebuildableDesc')}
-              </p>
-            </Card>
-
-            <Card
-              onClick={() => navigate('/smart-clean?tab=review')}
-              className="cursor-pointer border-review/30 hover:border-review/70 transition-colors"
-            >
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-review">
-                  <Eye className="w-4 h-4" />
-                  {t('dashboard.impactCards.reviewTitle')}
-                </span>
-                <span className="w-2.5 h-2.5 rounded-full bg-review" />
-              </div>
-              <div className="text-xl font-bold tabular-nums mt-1.5">
-                {formatBytes(summary.by_safety.review)}
-              </div>
-              <p className="text-xs text-muted mt-1 leading-relaxed">
-                {t('dashboard.impactCards.reviewDesc')}
-              </p>
-            </Card>
-
-            <Card
-              onClick={() => navigate('/smart-clean?tab=not_recommended')}
-              className="cursor-pointer border-notrec/30 hover:border-notrec/70 transition-colors"
-            >
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A8A]">
-                  <ShieldAlert className="w-4 h-4" />
-                  {t('dashboard.impactCards.notRecTitle')}
-                </span>
-                <span className="w-2.5 h-2.5 rounded-full bg-notrec" />
-              </div>
-              <div className="text-xl font-bold tabular-nums mt-1.5">
-                {formatBytes(summary.by_safety.not_recommended)}
-              </div>
-              <p className="text-xs text-muted mt-1 leading-relaxed">
-                {t('dashboard.impactCards.notRecDesc')}
-              </p>
-            </Card>
-          </div>
-
-          <div>
-            <h2 className="text-[15px] font-semibold mb-3">
-              {t('dashboard.quickCleanupTitle')}
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      {/* Safety levels */}
+      <section>
+        <h2 className="font-display text-[16px] font-semibold mb-3">{t('dashboard.byLevelTitle')}</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          {SAFETY_CARDS.map(({ safety, key }) => {
+            const Icon = SAFETY_ICONS[safety];
+            const color = SAFETY_COLOR_VAR[safety];
+            const bytes =
+              safety === 'safe'
+                ? summary.by_safety.safe
+                : safety === 'rebuildable'
+                  ? summary.by_safety.rebuildable
+                  : safety === 'review'
+                    ? summary.by_safety.review
+                    : summary.by_safety.not_recommended;
+            return (
               <Card
-                onClick={() => navigate('/large-old?tab=old')}
-                className="flex items-center gap-3 cursor-pointer hover:border-brand/50 transition-colors"
+                key={safety}
+                onClick={() => navigate(`/smart-clean?tab=${safety}`)}
+                className="relative overflow-hidden pl-5"
               >
-                <div className="w-9 h-9 rounded-[9px] bg-review/15 text-review grid place-items-center shrink-0">
-                  <Clock className="w-[18px] h-[18px]" />
+                <span className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ backgroundColor: color }} />
+                <div className="flex items-center gap-2 text-xs font-semibold" style={{ color }}>
+                  <Icon className="w-3.5 h-3.5" strokeWidth={2.1} />
+                  {t(`dashboard.impactCards.${key}Title`)}
                 </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold">{t('dashboard.quickOldFiles')}</div>
-                  <div className="text-xs text-muted truncate">{t('dashboard.quickOldDesc')}</div>
+                <div className="font-display text-[22px] font-semibold tabular-nums mt-1.5">
+                  {formatBytes(bytes)}
                 </div>
+                <p className="text-xs text-muted mt-1 leading-relaxed">
+                  {t(`dashboard.impactCards.${key}Desc`)}
+                </p>
               </Card>
+            );
+          })}
+        </div>
+      </section>
 
-              <Card
-                onClick={() => navigate('/categories?cat=Screenshots')}
-                className="flex items-center gap-3 cursor-pointer hover:border-brand/50 transition-colors"
-              >
-                <div className="w-9 h-9 rounded-[9px] bg-brand/15 text-brand grid place-items-center shrink-0">
-                  <Camera className="w-[18px] h-[18px]" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold">{t('dashboard.quickScreenshots')}</div>
-                  <div className="text-xs text-muted truncate">
-                    {t('dashboard.quickScreenshotsDesc')}
-                  </div>
-                </div>
-              </Card>
-
-              <Card
-                onClick={() => navigate('/categories?cat=Downloads')}
-                className="flex items-center gap-3 cursor-pointer hover:border-brand/50 transition-colors"
-              >
-                <div className="w-9 h-9 rounded-[9px] bg-rebuildable/15 text-[#7FB0FF] grid place-items-center shrink-0">
-                  <Download className="w-[18px] h-[18px]" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold">{t('dashboard.quickDownloads')}</div>
-                  <div className="text-xs text-muted truncate">
-                    {t('dashboard.quickDownloadsDesc')}
-                  </div>
-                </div>
-              </Card>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2">
-              <h2 className="text-[15px] font-semibold mb-3">{t('dashboard.categories')}</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                {DASHBOARD_TILES.map((tile) => {
-                  const Icon = tile.icon;
-                  const stats = getTileStats(tile.id);
-                  const subtext =
-                    tile.id === 'LargeFiles'
-                      ? t('dashboard.largeFilesSuffix', {
-                          formattedCount: formatCount(stats.count, lang),
-                        })
-                      : tile.id === 'Duplicates'
-                        ? t('dashboard.copiesCount', {
-                            formattedCount: formatCount(stats.count, lang),
-                          })
-                        : t('dashboard.filesCount', {
-                            formattedCount: formatCount(stats.count, lang),
-                          });
-
-                  return (
-                    <Card
-                      key={tile.id}
-                      onClick={() => navigate(tile.route)}
-                      className="flex flex-col gap-1.5 cursor-pointer hover:border-muted/60 transition-colors"
-                    >
-                      <div
-                        className="w-[34px] h-[34px] rounded-[9px] grid place-items-center mb-0.5"
-                        style={{ backgroundColor: tile.color }}
-                      >
-                        <Icon className="w-[18px] h-[18px]" strokeWidth={1.75} />
-                      </div>
-                      <span className="text-xs text-muted">{t(tile.labelKey)}</span>
-                      <b className="text-[18px] tabular-nums">{formatBytes(stats.bytes)}</b>
-                      <span className="text-xs text-muted">{subtext}</span>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <h2 className="text-[15px] font-semibold mb-3">{t('dashboard.biggestUsers')}</h2>
-              <Card className="divide-y divide-border py-2">
-                {summary.top_folders.map((hog) => (
+      {/* Categories + biggest folders */}
+      <section className="grid grid-cols-1 xl:grid-cols-5 gap-6">
+        <div className="xl:col-span-3">
+          <h2 className="font-display text-[16px] font-semibold mb-3">{t('dashboard.categories')}</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {DASHBOARD_TILES.map((tile) => {
+              const Icon = tile.icon;
+              const stats = getTileStats(tile.id);
+              return (
+                <Card key={tile.id} onClick={() => navigate(tile.route)} className="flex flex-col gap-1 p-4">
                   <div
-                    key={hog.node_id}
-                    onClick={() => navigate('/explorer')}
-                    className="flex items-center gap-3 py-2.5 cursor-pointer hover:opacity-85 transition-opacity"
+                    className="w-9 h-9 rounded-[10px] grid place-items-center mb-1.5"
+                    style={{ backgroundColor: tint(tile.color), color: tile.color }}
                   >
-                    <span className="w-[116px] text-sm truncate" title={hog.path}>
-                      {hog.name}
-                    </span>
-                    <div className="flex-1 h-1.5 bg-surface-2 rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${Math.round((hog.size_on_disk / maxHog) * 100)}%`,
-                          backgroundColor: SAFETY_BAR_COLOR[hog.safety] ?? 'var(--muted)',
-                        }}
-                      />
-                    </div>
-                    <b className="text-sm tabular-nums">{formatBytes(hog.size_on_disk)}</b>
+                    <Icon className="w-[18px] h-[18px]" strokeWidth={1.8} />
                   </div>
-                ))}
-              </Card>
-            </div>
+                  <span className="text-xs text-muted">{t(`cat.${tile.id}`)}</span>
+                  {stats ? (
+                    <>
+                      <b className="font-display text-[17px] font-semibold tabular-nums">
+                        {formatBytes(stats.bytes)}
+                      </b>
+                      <span className="text-[11.5px] text-faint">
+                        {tile.id === 'LargeFiles'
+                          ? t('dashboard.largeFilesSuffix', { formattedCount: formatCount(stats.count, lang) })
+                          : t('dashboard.filesCount', { formattedCount: formatCount(stats.count, lang) })}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <b className="font-display text-[15px] font-semibold text-brand inline-flex items-center gap-1">
+                        {t('dashboard.findDuplicates')}
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </b>
+                      <span className="text-[11.5px] text-faint">{t('dashboard.findDuplicatesDesc')}</span>
+                    </>
+                  )}
+                </Card>
+              );
+            })}
           </div>
-        </>
-      ) : null}
+        </div>
+
+        <div className="xl:col-span-2">
+          <h2 className="font-display text-[16px] font-semibold mb-3">{t('dashboard.biggestUsers')}</h2>
+          <Card className="py-2 px-4">
+            {summary.top_folders.length === 0 ? (
+              <p className="text-xs text-muted py-3">{t('dashboard.noFolders')}</p>
+            ) : (
+              summary.top_folders.slice(0, 8).map((hog) => (
+                <button
+                  type="button"
+                  key={hog.node_id}
+                  onClick={() => navigate('/explorer')}
+                  title={hog.path}
+                  className="w-full flex items-center gap-3 py-2.5 border-b border-border last:border-b-0 text-left group"
+                >
+                  <span
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: SAFETY_COLOR_VAR[hog.safety] }}
+                  />
+                  <span className="w-[120px] text-[13px] truncate group-hover:text-brand transition-colors">
+                    {hog.name}
+                  </span>
+                  <div className="flex-1 h-1.5 bg-surface-2 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full opacity-80"
+                      style={{
+                        width: `${Math.max(2, Math.round((hog.size_on_disk / maxHog) * 100))}%`,
+                        backgroundColor: SAFETY_COLOR_VAR[hog.safety],
+                      }}
+                    />
+                  </div>
+                  <b className="text-[13px] font-semibold tabular-nums w-[72px] text-right">
+                    {formatBytes(hog.size_on_disk)}
+                  </b>
+                </button>
+              ))
+            )}
+          </Card>
+        </div>
+      </section>
+
+      {/* Shortcuts */}
+      <section>
+        <h2 className="font-display text-[16px] font-semibold mb-3">{t('dashboard.quickCleanupTitle')}</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {[
+            { route: '/large-old?tab=old', icon: Clock, color: 'var(--review)', title: 'quickOldFiles', desc: 'quickOldDesc' },
+            { route: '/categories?cat=Screenshots', icon: Camera, color: 'var(--cat-1)', title: 'quickScreenshots', desc: 'quickScreenshotsDesc' },
+            { route: '/categories?cat=Downloads', icon: Download, color: 'var(--cat-2)', title: 'quickDownloads', desc: 'quickDownloadsDesc' },
+          ].map((s) => {
+            const Icon = s.icon;
+            return (
+              <Card key={s.route} onClick={() => navigate(s.route)} className="flex items-center gap-3 p-4">
+                <div
+                  className="w-9 h-9 rounded-[10px] grid place-items-center shrink-0"
+                  style={{ backgroundColor: tint(s.color), color: s.color }}
+                >
+                  <Icon className="w-[18px] h-[18px]" strokeWidth={1.8} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-semibold">{t(`dashboard.${s.title}`)}</div>
+                  <div className="text-xs text-muted truncate">{t(`dashboard.${s.desc}`)}</div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-faint shrink-0" />
+              </Card>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Drives */}
+      <section className={cn('pt-2')}>
+        <h2 className="font-display text-[16px] font-semibold mb-1">{t('dashboard.drivesTitle')}</h2>
+        <p className="text-xs text-muted mb-3">{t('dashboard.clickDriveHint')}</p>
+        <DrivePicker />
+      </section>
     </div>
   );
 }

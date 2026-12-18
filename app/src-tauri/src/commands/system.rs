@@ -62,6 +62,6 @@ pub fn relaunch_as_admin(app: AppHandle) -> Result<(), AppError> {
 }
 
 #[tauri::command]
-pub fn close_app(app_name: String) -> Result<String, AppError> {
-    close_running_app(&app_name)
+pub async fn close_app(app_name: String) -> Result<String, AppError> {
+    crate::commands::run_blocking(move || close_running_app(&app_name)).await
 }

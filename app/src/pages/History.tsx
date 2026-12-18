@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Clock, Trash2 } from 'lucide-react';
+import { ChevronRight, Clock, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/EmptyState';
@@ -12,7 +12,8 @@ import {
   getRecycleBinInfo,
   openRecycleBin,
 } from '@/lib/api';
-import { formatBytes, formatCount, formatRelativeTime } from '@/lib/format';
+import { formatBytes, formatCount, formatDateTime, formatRelativeTime } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { HistoryRunDto, RecycleBinInfo } from '@/types/generated';
 
@@ -40,8 +41,13 @@ export function History() {
     void loadData();
   }, []);
 
+  const [binError, setBinError] = useState<string | null>(null);
+
   const handleEmptyBin = async () => {
-    await emptyRecycleBin().catch(() => {});
+    setBinError(null);
+    await emptyRecycleBin().catch((err: unknown) =>
+      setBinError(err instanceof Error ? err.message : String(err))
+    );
     setConfirmEmpty(false);
     await loadData();
   };
@@ -73,8 +79,10 @@ export function History() {
         </div>
       </div>
 
+      {binError ? <div className="text-xs text-notrec">{binError}</div> : null}
+
       {confirmEmpty ? (
-        <Card className="border-notrec/40 bg-notrec/10 flex flex-wrap items-center gap-3 text-xs">
+        <Card className="border-notrec/35 bg-notrec/[0.07] flex flex-wrap items-center gap-3 text-xs">
           <span className="text-notrec font-medium flex-1">{t('reviewModal.emptyConfirm')}</span>
           <Button size="sm" variant="secondary" onClick={() => setConfirmEmpty(false)}>
             {t('app.cancel')}
@@ -98,13 +106,11 @@ export function History() {
             <Card key={run.run_id} className="p-0 overflow-hidden">
               <div
                 onClick={() => setExpanded((prev) => ({ ...prev, [run.run_id]: !prev[run.run_id] }))}
-                className="flex items-center gap-3 px-4 py-3.5 cursor-pointer hover:bg-surface-2/40"
+                className="flex items-center gap-3 px-4 py-3.5 cursor-pointer hover:bg-surface-2/50"
               >
-                {isOpen ? (
-                  <ChevronDown className="w-4 h-4 text-muted" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 text-muted" />
-                )}
+                <ChevronRight
+                  className={cn('w-4 h-4 text-muted transition-transform duration-200', isOpen && 'rotate-90')}
+                />
                 <div className="flex-1">
                   <div className="font-semibold text-sm">
                     {t('history.itemsCleaned', {
@@ -113,7 +119,7 @@ export function History() {
                     })}
                   </div>
                   <div className="text-xs text-muted">
-                    {formatRelativeTime(run.ts, lang)} ·{' '}
+                    <span title={formatDateTime(run.ts, lang)}>{formatRelativeTime(run.ts, lang)}</span> ·{' '}
                     {run.method === 'recycle'
                       ? t('history.recycleMethod')
                       : t('history.permanentMethod')}
@@ -123,11 +129,18 @@ export function History() {
               </div>
 
               {isOpen ? (
-                <div className="border-t border-border bg-black/15 divide-y divide-border/60">
+                <div className="border-t border-border bg-bg/50 divide-y divide-border/60 max-h-[420px] overflow-y-auto">
                   {run.items.map((item, idx) => (
                     <div key={`${item.path}-${idx}`} className="flex items-center gap-3 px-4 py-2.5 pl-10 text-xs">
-                      <span className="flex-1 text-muted truncate">{item.path}</span>
-                      <span className="text-[11px] text-muted">{item.status}</span>
+                      <span className="flex-1 text-muted truncate" title={item.path}>{item.path}</span>
+                      <span
+                        className={cn(
+                          'text-[11px] font-medium',
+                          item.status === 'cleaned' ? 'text-safe' : 'text-review'
+                        )}
+                      >
+                        {t(`history.status.${item.status}`, { defaultValue: item.status })}
+                      </span>
                       <SafetyBadge safety={item.safety} />
                       <SizeText bytes={item.size_on_disk} className="min-w-[68px] text-right" />
                     </div>

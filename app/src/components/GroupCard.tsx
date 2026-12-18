@@ -1,15 +1,17 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ChevronDown, ChevronRight, ExternalLink, Info, Layers } from 'lucide-react';
+import { ChevronRight, Cloud, ExternalLink, Info } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SafetyBadge } from '@/components/SafetyBadge';
+import { SAFETY_COLOR_VAR, SAFETY_ICONS, SafetyBadge } from '@/components/SafetyBadge';
 import { SizeText } from '@/components/SizeText';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { localizeRuleGroup } from '@/i18n/ruleStrings';
-import { closeApp, getItems, isAutoClosableApp, openInExplorer } from '@/lib/api';
-import { formatRelativeTime, truncateMiddle } from '@/lib/format';
+import { EMPTY_FILTER, closeApp, getItems, isAutoClosableApp, openInExplorer } from '@/lib/api';
+import { formatCount, formatRelativeTime, truncateMiddle } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { toScanItem } from '@/hooks/useItemSelect';
 import { useScanStore } from '@/stores/scanStore';
 import { useSelectionStore } from '@/stores/selectionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -51,15 +53,7 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
     try {
       const res = await getItems(
         scanId,
-        {
-          rule_id: group.rule_id,
-          category: null,
-          safety: null,
-          min_size: null,
-          older_than_days: null,
-          path_prefix: null,
-          search: null,
-        },
+        { ...EMPTY_FILTER, rule_id: group.rule_id },
         'size_desc',
         targetPage,
         PAGE_SIZE
@@ -99,36 +93,13 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
   });
 
   const isNotRec = group.safety === 'not_recommended';
+  const GroupIcon = SAFETY_ICONS[group.safety];
   const selectedCount = loadedList.filter((i) => Boolean(selectedItems[i.id])).length;
   const allSelected = loadedList.length > 0 && selectedCount === loadedList.length;
   const someSelected = selectedCount > 0 && !allSelected;
   const hasAnyOverride = loadedList.some(
     (i) => Boolean(selectedItems[i.id]) && Boolean(confirmedOverrides[i.id])
   );
-
-  const toScanItemModel = (item: Item) => ({
-    id: item.id,
-    path: item.path,
-    name: item.name,
-    isDir: item.is_dir,
-    size: item.size,
-    sizeOnDisk: item.size_on_disk,
-    fileCount: item.file_count,
-    modified: item.modified,
-    accessed: item.accessed,
-    safety: item.safety,
-    category: item.category,
-    ruleId: item.rule_id ?? undefined,
-    flags: {
-      cloudSynced: item.flags.cloud_synced,
-      cloudPlaceholder: item.flags.cloud_placeholder,
-      requiresAdmin: item.flags.requires_admin,
-      appRunning: item.flags.app_running ?? undefined,
-      inProject: item.flags.in_project ?? undefined,
-      locked: item.flags.locked,
-      reparsePoint: item.flags.reparse_point,
-    },
-  });
 
   const handleGroupCheckbox = async () => {
     const list = items !== null ? items : await fetchPage(0, false);
@@ -143,7 +114,7 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
           undo: localizedGroup.undo,
           runningApp: localizedGroup.close_apps[0],
           cloudSynced: list.some((i) => i.flags.cloud_synced),
-          items: list.map(toScanItemModel),
+          items: list.map(toScanItem),
         });
         return;
       }
@@ -177,7 +148,7 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
         undo: localizedGroup.undo,
         runningApp: item.flags.app_running ?? localizedGroup.close_apps[0],
         cloudSynced: item.flags.cloud_synced,
-        items: [toScanItemModel(item)],
+        items: [toScanItem(item)],
       });
       return;
     }
@@ -206,10 +177,20 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
   };
 
   return (
-    <Card className="p-0 overflow-hidden mb-2.5">
+    <Card className="p-0 overflow-hidden">
       <div
-        className="flex items-center gap-3 px-4 py-3.5 cursor-pointer hover:bg-surface-2/40 transition-colors"
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
+        className="flex items-center gap-3 px-4 py-3.5 cursor-pointer hover:bg-surface-2/50 transition-colors"
         onClick={() => setExpanded((v) => !v)}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setExpanded((v) => !v);
+          }
+        }}
       >
         <Checkbox
           checked={allSelected}
@@ -219,14 +200,20 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
           onToggle={() => void handleGroupCheckbox()}
         />
 
-        <div className="w-[34px] h-[34px] rounded-[9px] bg-surface-2 grid place-items-center shrink-0">
-          <Layers className="w-[18px] h-[18px] text-muted" strokeWidth={1.75} />
+        <div
+          className="w-[34px] h-[34px] rounded-[10px] grid place-items-center shrink-0"
+          style={{
+            backgroundColor: `color-mix(in srgb, ${SAFETY_COLOR_VAR[group.safety]} 13%, transparent)`,
+            color: SAFETY_COLOR_VAR[group.safety],
+          }}
+        >
+          <GroupIcon className="w-[17px] h-[17px]" strokeWidth={1.9} />
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="font-semibold text-sm truncate">{localizedGroup.title}</div>
           <div className="text-xs text-muted truncate">
-            {localizedGroup.item_count} items · {localizedGroup.why}
+            {t('smartClean.itemsCount', { formattedCount: formatCount(localizedGroup.item_count, lang) })} · {localizedGroup.why}
           </div>
         </div>
 
@@ -247,19 +234,19 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
                   },
                 });
               }}
-              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-review/15 text-review border border-review/45 hover:bg-review/25 transition-colors"
+              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-review/12 text-review border border-review/35 hover:bg-review/20 transition-colors"
             >
               {t('smartClean.closeAppFirst', { app: group.close_apps[0] })}
             </button>
           ) : (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-review/10 text-review border border-review/35">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-review/10 text-review border border-review/30">
               {t('smartClean.closeAppFirst', { app: group.close_apps[0] })}
             </span>
           )
         ) : null}
 
         {group.requires_admin ? (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-review/10 text-review border border-review/35">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-review/10 text-review border border-review/30">
             {t('smartClean.adminNeeded')}
           </span>
         ) : null}
@@ -288,21 +275,22 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
               itemId: loadedList[0]?.id,
             });
           }}
-          aria-label="Info"
-          className="w-[26px] h-[26px] rounded-[7px] border border-border text-muted hover:text-text hover:border-muted/60 grid place-items-center shrink-0"
+          aria-label={t('smartClean.moreInfo')}
+          title={t('smartClean.moreInfo')}
+          className="icon-btn"
         >
           <Info className="w-3.5 h-3.5" strokeWidth={1.75} />
         </button>
 
-        <span className="text-muted">
-          {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-        </span>
+        <ChevronRight
+          className={cn('w-4 h-4 text-muted shrink-0 transition-transform duration-200', expanded && 'rotate-90')}
+        />
       </div>
 
       {expanded ? (
-        <div className="border-t border-border bg-black/15">
+        <div className="border-t border-border bg-bg/50">
           {loading && loadedList.length === 0 ? (
-            <div className="px-4 py-3 text-xs text-muted">Loading items…</div>
+            <div className="px-4 py-3 text-xs text-muted">{t('app.loading')}</div>
           ) : (
             <div ref={scrollRef} className="max-h-[380px] overflow-y-auto">
               <div
@@ -338,7 +326,7 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
                         height: `${virtualRow.size}px`,
                         transform: `translateY(${virtualRow.start}px)`,
                       }}
-                      className="flex items-center gap-3 px-4 pl-11 text-[13px] border-b border-border/60 hover:bg-surface-2/30 focus:bg-surface-2/40"
+                      className="flex items-center gap-3 px-4 pl-11 text-[13px] border-b border-border/60 hover:bg-surface-2/50 focus:bg-surface-2/60 outline-none"
                     >
                       <Checkbox
                         checked={isChecked}
@@ -346,17 +334,21 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
                         ariaLabel={item.name}
                         onToggle={() => handleItemToggle(item)}
                       />
-                      <span className="font-semibold truncate max-w-[240px]">{item.name}</span>
+                      <span className="font-medium truncate max-w-[240px]" title={item.name}>{item.name}</span>
                       <span className="flex-1 text-muted truncate text-xs" title={item.path}>
                         {truncateMiddle(item.path, 56)}
                       </span>
                       {item.flags.cloud_synced ? (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-review/10 text-review">
-                          OneDrive
+                        <span
+                          title={t('smartClean.oneDriveSynced')}
+                          className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-review/10 text-review"
+                        >
+                          <Cloud className="w-3 h-3" />
+                          {t('smartClean.cloudTag')}
                         </span>
                       ) : null}
                       {isOverride ? (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-notrec/15 text-notrec font-semibold">
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-notrec/12 text-notrec font-semibold">
                           {t('safety.overrideTag')}
                         </span>
                       ) : null}
@@ -370,16 +362,18 @@ export function GroupCard({ scanId, group, defaultExpanded = false }: GroupCardP
                       <button
                         type="button"
                         onClick={() => void openInExplorer(scanId, item.id)}
-                        aria-label="Open in Explorer"
-                        className="w-[24px] h-[24px] rounded-[6px] border border-border text-muted hover:text-text grid place-items-center shrink-0"
+                        aria-label={t('explorer.openInExplorer')}
+                        title={t('explorer.openInExplorer')}
+                        className="icon-btn w-6 h-6"
                       >
                         <ExternalLink className="w-3 h-3" strokeWidth={1.75} />
                       </button>
                       <button
                         type="button"
                         onClick={() => openItemInfo(item)}
-                        aria-label="Item info"
-                        className="w-[24px] h-[24px] rounded-[6px] border border-border text-muted hover:text-text grid place-items-center shrink-0"
+                        aria-label={t('smartClean.moreInfo')}
+                        title={t('smartClean.moreInfo')}
+                        className="icon-btn w-6 h-6"
                       >
                         <Info className="w-3 h-3" strokeWidth={1.75} />
                       </button>

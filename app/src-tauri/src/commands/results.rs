@@ -1,22 +1,9 @@
-use std::sync::Arc;
-
 use tauri::State;
 
+use crate::commands::{get_scan_arc, run_blocking};
 use crate::error::AppError;
 use crate::models::{ItemsFilter, ItemsPage, RuleGroup, Safety, ScanSummary, TreeNodeDto};
-use crate::scanner::tree::ScanResult;
 use crate::state::AppState;
-
-fn get_scan_arc(state: &AppState, scan_id: &str) -> Result<Arc<ScanResult>, AppError> {
-    let guard = state
-        .scans
-        .lock()
-        .map_err(|e| AppError::Internal(format!("Scan lock poisoned: {e}")))?;
-    guard
-        .get(scan_id)
-        .cloned()
-        .ok_or_else(|| AppError::ScanNotFound(scan_id.to_string()))
-}
 
 #[tauri::command]
 pub fn get_summary(state: State<'_, AppState>, scan_id: String) -> Result<ScanSummary, AppError> {
@@ -35,7 +22,7 @@ pub fn get_tree_children(
 }
 
 #[tauri::command]
-pub fn get_items(
+pub async fn get_items(
     state: State<'_, AppState>,
     scan_id: String,
     filter: ItemsFilter,
@@ -44,15 +31,15 @@ pub fn get_items(
     page_size: u64,
 ) -> Result<ItemsPage, AppError> {
     let scan = get_scan_arc(&state, &scan_id)?;
-    Ok(scan.query_items(&filter, sort.as_deref(), page, page_size))
+    run_blocking(move || Ok(scan.query_items(&filter, sort.as_deref(), page, page_size))).await
 }
 
 #[tauri::command]
-pub fn get_rule_groups(
+pub async fn get_rule_groups(
     state: State<'_, AppState>,
     scan_id: String,
     safety: Option<Safety>,
 ) -> Result<Vec<RuleGroup>, AppError> {
     let scan = get_scan_arc(&state, &scan_id)?;
-    Ok(scan.get_rule_groups(safety))
+    run_blocking(move || Ok(scan.get_rule_groups(safety))).await
 }

@@ -2,37 +2,103 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * SpaceWise palette — "Graphite & Mint" (dark) / "Paper & Mint" (light).
+ *
+ * Warm, tactile neutrals (no blue-navy, no neon gradients) with one calm
+ * mint accent taken from the app icon. Safety colors are earthy and muted
+ * so they read as information, not alarms:
+ *   safe = leaf · rebuildable = denim · review = ochre · not rec = terracotta · locked = stone
+ *
+ * Every color is defined twice: a hex value (for inline styles / SVG) and an
+ * "r g b" channel triplet (`*-rgb`) that Tailwind uses so opacity modifiers
+ * like `bg-brand/10` actually work.
+ */
 :root,
 .dark {
-  --bg: #070b14;
-  --surface: #0f1624;
-  --surface-2: #172033;
-  --border: #243047;
-  --text: #eef2ff;
-  --muted: #94a3b8;
-  --brand: #14f1d9;
-  --brand-fg: #041d1a;
-  --safe: #22c55e;
-  --rebuildable: #38bdf8;
-  --review: #f59e0b;
-  --notrec: #fb7185;
-  --locked: #64748b;
+  color-scheme: dark;
+  --bg: #121211;
+  --bg-rgb: 18 18 17;
+  --surface: #1a1a18;
+  --surface-rgb: 26 26 24;
+  --surface-2: #23231f;
+  --surface-2-rgb: 35 35 31;
+  --raised: #20201d;
+  --raised-rgb: 32 32 29;
+  --border: #2f2e29;
+  --border-rgb: 47 46 41;
+  --border-strong: #45433b;
+  --text: #edebe4;
+  --text-rgb: 237 235 228;
+  --muted: #9c988c;
+  --muted-rgb: 156 152 140;
+  --faint: #6f6c63;
+  --brand: #3fcfae;
+  --brand-rgb: 63 207 174;
+  --brand-fg: #08211b;
+  --safe: #93c97f;
+  --safe-rgb: 147 201 127;
+  --rebuildable: #82abe0;
+  --rebuildable-rgb: 130 171 224;
+  --review: #e2ad55;
+  --review-rgb: 226 173 85;
+  --notrec: #ea7c63;
+  --notrec-rgb: 234 124 99;
+  --locked: #8b877c;
+  --locked-rgb: 139 135 124;
+  --overlay: 8 8 7;
+  --shadow-color: 0 0 0;
+  --cat-1: #4fb59c;
+  --cat-2: #7d9fd0;
+  --cat-3: #b08ad0;
+  --cat-4: #d58a9e;
+  --cat-5: #d4a052;
+  --cat-6: #9b9a8f;
+  --cat-7: #d77b62;
+  --cat-8: #8fbf74;
 }
 
 .light {
-  --bg: #f5f7fc;
-  --surface: #ffffff;
-  --surface-2: #edf1f8;
-  --border: #dce3f0;
-  --text: #0f172a;
-  --muted: #475569;
-  --brand: #0d9488;
+  color-scheme: light;
+  --bg: #f4f2ec;
+  --bg-rgb: 244 242 236;
+  --surface: #fdfcf9;
+  --surface-rgb: 253 252 249;
+  --surface-2: #efece4;
+  --surface-2-rgb: 239 236 228;
+  --raised: #ffffff;
+  --raised-rgb: 255 255 255;
+  --border: #e3ded2;
+  --border-rgb: 227 222 210;
+  --border-strong: #cdc6b6;
+  --text: #1e1d1a;
+  --text-rgb: 30 29 26;
+  --muted: #6a665c;
+  --muted-rgb: 106 102 92;
+  --faint: #9a9588;
+  --brand: #0b7a64;
+  --brand-rgb: 11 122 100;
   --brand-fg: #ffffff;
-  --safe: #16a34a;
-  --rebuildable: #0284c7;
-  --review: #d97706;
-  --notrec: #e11d48;
-  --locked: #475569;
+  --safe: #3b7d34;
+  --safe-rgb: 59 125 52;
+  --rebuildable: #2e64a6;
+  --rebuildable-rgb: 46 100 166;
+  --review: #9b630a;
+  --review-rgb: 155 99 10;
+  --notrec: #b4432c;
+  --notrec-rgb: 180 67 44;
+  --locked: #77736a;
+  --locked-rgb: 119 115 106;
+  --overlay: 40 36 28;
+  --shadow-color: 60 50 30;
+  --cat-1: #2f8f78;
+  --cat-2: #4a72aa;
+  --cat-3: #8a63ad;
+  --cat-4: #b8607a;
+  --cat-5: #a8761f;
+  --cat-6: #7d7a70;
+  --cat-7: #b65a40;
+  --cat-8: #5f8f48;
 }
 
 @layer base {
@@ -51,25 +117,98 @@
     margin: 0;
     background-color: var(--bg);
     color: var(--text);
-    font-family: 'Segoe UI Variable', 'Segoe UI', Inter, 'Noto Sans Bengali', 'Hind Siliguri',
-      system-ui, sans-serif;
+    font-family: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Noto Sans Bengali',
+      'Hind Siliguri', system-ui, sans-serif;
     font-size: 14px;
+    line-height: 1.45;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: rgb(var(--brand-rgb) / 0.28);
   }
 
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,
-  select:focus-visible {
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea {
+    accent-color: var(--brand);
+  }
+
+  input::placeholder {
+    color: var(--faint);
+  }
+}
+
+@layer components {
+  /* Text inputs & selects share one calm look. */
+  .field {
+    @apply rounded-btn border border-border bg-bg px-3 py-1.5 text-sm text-text transition-colors;
+  }
+  .field:hover {
+    border-color: var(--border-strong);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgb(var(--brand-rgb) / 0.16);
+  }
+
+  /* Small section label ("eyebrow") used above headings and in the sidebar. */
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.09em] text-muted;
+  }
+
+  /* Pill-shaped filter / toggle chip. */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted transition-colors;
+  }
+  .chip:hover {
+    @apply text-text;
+    border-color: var(--border-strong);
+  }
+  .chip-active {
+    @apply border-brand/50 bg-brand/10 text-brand;
+  }
+  .chip-active:hover {
+    @apply text-brand;
+  }
+
+  /* Square icon-only button. */
+  .icon-btn {
+    @apply grid h-7 w-7 shrink-0 place-items-center rounded-[8px] border border-transparent text-muted transition-colors;
+  }
+  .icon-btn:hover {
+    @apply border-border bg-surface-2 text-text;
+  }
+
+  /* Gentle hover lift used on clickable cards. */
+  .card-hover {
+    transition:
+      border-color 150ms ease,
+      transform 150ms ease,
+      background-color 150ms ease;
+  }
+  .card-hover:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
   }
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 
 ::-webkit-scrollbar-track {
@@ -79,20 +218,43 @@
 ::-webkit-scrollbar-thumb {
   background: var(--border);
   border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--muted);
+  background: var(--border-strong);
+  background-clip: content-box;
 }
 
-@keyframes spacewise-pop {
+@keyframes spacewise-rise {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.94);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
+  }
+}
+
+@keyframes spacewise-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spacewise-slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
   }
 }
 
@@ -105,38 +267,25 @@
   }
 }
 
-@keyframes spacewise-word-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.95);
-    letter-spacing: 0.08em;
+@keyframes spacewise-indeterminate {
+  0% {
+    transform: translateX(-100%);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    letter-spacing: -0.03em;
-  }
-}
-
-@keyframes spacewise-tagline-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes spacewise-orb {
-  0%,
   100% {
-    transform: scale(0.96) rotate(0deg);
+    transform: translateX(260%);
   }
-  50% {
-    transform: scale(1.06) rotate(8deg);
-  }
+}
+
+.animate-rise {
+  animation: spacewise-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.animate-fade {
+  animation: spacewise-fade 180ms ease-out both;
+}
+
+.animate-slide-in {
+  animation: spacewise-slide-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

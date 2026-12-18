@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use tauri::State;
 
+use crate::commands::{get_scan_arc, run_blocking};
 use crate::error::AppError;
 use crate::models::{AiToolBucket, AiToolSummary, Safety};
 use crate::platform::windows::{find_running_app, get_running_process_names};
@@ -217,20 +218,10 @@ pub fn build_ai_tools(scan: &ScanResult) -> Vec<AiToolSummary> {
 }
 
 #[tauri::command]
-pub fn get_ai_tools(
+pub async fn get_ai_tools(
     state: State<'_, AppState>,
     scan_id: String,
 ) -> Result<Vec<AiToolSummary>, AppError> {
-    let scan = {
-        let guard = state
-            .scans
-            .lock()
-            .map_err(|e| AppError::Internal(format!("Scan lock poisoned: {e}")))?;
-        guard
-            .get(&scan_id)
-            .cloned()
-            .ok_or(AppError::ScanNotFound(scan_id))?
-    };
-
-    Ok(build_ai_tools(&scan))
+    let scan = get_scan_arc(&state, &scan_id)?;
+    run_blocking(move || Ok(build_ai_tools(&scan))).await
 }

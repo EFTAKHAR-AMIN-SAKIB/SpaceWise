@@ -48,33 +48,37 @@ pub fn inspect_git_state(root: &Path) -> GitState {
     let Some((in_tree, tree_out)) = run_git(root, &["rev-parse", "--is-inside-work-tree"]) else {
         return GitState::Unknown;
     };
+    // `.git` exists, so any failure from here on means "we can't tell" — never NotGit/Synced.
     if !in_tree || tree_out.trim() != "true" {
-        return GitState::NotGit;
+        return GitState::Unknown;
     }
 
     let Some((status_ok, status_out)) = run_git(root, &["status", "--porcelain"]) else {
         return GitState::Unknown;
     };
-    if status_ok && !status_out.trim().is_empty() {
+    if !status_ok {
+        return GitState::Unknown;
+    }
+    if !status_out.trim().is_empty() {
         return GitState::Uncommitted;
     }
 
     let Some((remote_ok, remote_out)) = run_git(root, &["remote"]) else {
         return GitState::Unknown;
     };
-    if !remote_ok || remote_out.trim().is_empty() {
+    if !remote_ok {
+        return GitState::Unknown;
+    }
+    if remote_out.trim().is_empty() {
         return GitState::NoRemote;
     }
 
     match run_git(root, &["rev-list", "--count", "@{u}..HEAD"]) {
-        Some((true, count_out)) => {
-            let ahead: u64 = count_out.trim().parse().unwrap_or(0);
-            if ahead > 0 {
-                GitState::Unpushed
-            } else {
-                GitState::Synced
-            }
-        }
+        Some((true, count_out)) => match count_out.trim().parse::<u64>() {
+            Ok(0) => GitState::Synced,
+            Ok(_) => GitState::Unpushed,
+            Err(_) => GitState::Unknown,
+        },
         Some((false, _)) => GitState::Unpushed,
         None => GitState::Unknown,
     }
@@ -93,6 +97,13 @@ mod tests {
         fs::create_dir_all(&base).expect("create test dir");
 
         assert_eq!(inspect_git_state(&base), GitState::NotGit);
+
+        // A broken/bogus `.git` must report Unknown, never NotGit or Synced.
+        let bogus = default_sandbox_root().join("phase6-git-bogus-test");
+        let _ = fs::remove_dir_all(&bogus);
+        fs::create_dir_all(bogus.join(".git")).expect("create bogus .git");
+        assert_eq!(inspect_git_state(&bogus), GitState::Unknown);
+        let _ = fs::remove_dir_all(&bogus);
 
         let init = run_git(&base, &["init", "-q"]);
         if init.is_none() {

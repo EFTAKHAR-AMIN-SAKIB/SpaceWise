@@ -9,14 +9,17 @@ use sysinfo::{ProcessesToUpdate, System};
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_SUCCESS};
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, GetCompressedFileSizeW, GetFileAttributesW, GetFileInformationByHandle,
-    BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS,
-    FILE_ATTRIBUTE_RECALL_ON_OPEN, FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS,
-    FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, INVALID_FILE_ATTRIBUTES,
-    INVALID_FILE_SIZE, OPEN_EXISTING,
+    CreateFileW, FindClose, FindFirstFileW, GetCompressedFileSizeW, GetFileAttributesW,
+    GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_OFFLINE,
+    FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_RECALL_ON_OPEN,
+    FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS, FILE_SHARE_DELETE, FILE_SHARE_READ,
+    FILE_SHARE_WRITE, INVALID_FILE_ATTRIBUTES, INVALID_FILE_SIZE, OPEN_EXISTING,
+    WIN32_FIND_DATAW,
 };
 use windows::Win32::Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY};
-use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::System::Com::{
+    CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED,
+};
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::Win32::UI::Shell::{
     FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures,
@@ -53,6 +56,54 @@ fn to_wide_path(path: &Path) -> Vec<u16> {
     raw.encode_wide().chain(std::iter::once(0)).collect()
 }
 
+pub const IO_REPARSE_TAG_MOUNT_POINT: u32 = 0xA000_0003;
+pub const IO_REPARSE_TAG_SYMLINK: u32 = 0xA000_000C;
+pub const IO_REPARSE_TAG_APPEXECLINK: u32 = 0x8000_001B;
+
+/// Cloud Files (OneDrive "Files On-Demand" etc.) tags: IO_REPARSE_TAG_CLOUD and CLOUD_1..CLOUD_F.
+pub fn is_cloud_reparse_tag(tag: u32) -> bool {
+    (tag & 0xFFFF_0FFF) == 0x9000_001A
+}
+
+/// Decides whether a reparse point must be treated as a junction/link (not descended into and
+/// Locked by the HardGuard). Only Cloud Files placeholders are treated as normal items; every
+/// other tag — mount points, symlinks, app exec links, unknown/unreadable tags — stays
+/// conservative.
+pub fn reparse_tag_needs_skip(tag: Option<u32>) -> bool {
+    match tag {
+        Some(t) if is_cloud_reparse_tag(t) => false,
+        Some(IO_REPARSE_TAG_MOUNT_POINT | IO_REPARSE_TAG_SYMLINK | IO_REPARSE_TAG_APPEXECLINK) => {
+            true
+        }
+        // Any other (or unreadable) tag: conservative.
+        _ => true,
+    }
+}
+
+/// Reads the reparse tag of `path` (None when the path has no reparse point or cannot be read).
+fn read_reparse_tag(wide: &[u16]) -> Option<u32> {
+    let mut data = WIN32_FIND_DATAW::default();
+    // SAFETY: wide is a null-terminated UTF-16 path and data is a valid out-pointer.
+    let handle = unsafe { FindFirstFileW(PCWSTR(wide.as_ptr()), &mut data) }.ok()?;
+    // SAFETY: handle came from a successful FindFirstFileW call and is closed exactly once.
+    let _ = unsafe { FindClose(handle) };
+    if (data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0) != 0 {
+        Some(data.dwReserved0)
+    } else {
+        None
+    }
+}
+
+/// True when `attrs` carries a reparse point that SpaceWise must treat as a link/junction.
+fn attrs_need_reparse_skip(wide: &[u16], attrs: u32) -> bool {
+    if (attrs & FILE_ATTRIBUTE_REPARSE_POINT.0) == 0 {
+        return false;
+    }
+    reparse_tag_needs_skip(read_reparse_tag(wide))
+}
+
+/// True for junctions, symlinks and other non-cloud reparse points (never descended, always
+/// Locked). OneDrive/Cloud Files placeholders return false so they are scanned normally.
 pub fn is_dir_reparse_point(path: &Path) -> bool {
     let wide = to_wide_path(path);
     // SAFETY: wide is null-terminated UTF-16 path.
@@ -60,7 +111,7 @@ pub fn is_dir_reparse_point(path: &Path) -> bool {
     if attrs == INVALID_FILE_ATTRIBUTES {
         return false;
     }
-    (attrs & FILE_ATTRIBUTE_REPARSE_POINT.0) != 0
+    attrs_need_reparse_skip(&wide, attrs)
 }
 
 pub fn inspect_file(path: &Path, logical_size: u64, check_hardlinks: bool) -> FileWinMeta {
@@ -74,7 +125,7 @@ pub fn inspect_file(path: &Path, logical_size: u64, check_hardlinks: bool) -> Fi
         };
     }
 
-    let is_reparse_point = (attrs & FILE_ATTRIBUTE_REPARSE_POINT.0) != 0;
+    let is_reparse_point = attrs_need_reparse_skip(&wide, attrs);
     let placeholder_mask = FILE_ATTRIBUTE_OFFLINE.0
         | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS.0
         | FILE_ATTRIBUTE_RECALL_ON_OPEN.0;
@@ -111,6 +162,11 @@ pub fn inspect_file(path: &Path, logical_size: u64, check_hardlinks: bool) -> Fi
         is_cloud_placeholder,
         hardlink_key,
     }
+}
+
+/// (volume serial, file index) for a file with more than one hard link; None otherwise.
+pub fn hardlink_identity(path: &Path) -> Option<(u32, u64)> {
+    query_hardlink_key(&to_wide_path(path))
 }
 
 fn query_hardlink_key(wide: &[u16]) -> Option<(u32, u64)> {
@@ -244,6 +300,18 @@ pub fn query_recycle_bin() -> Result<RecycleBinInfo, AppError> {
 }
 
 pub fn empty_recycle_bin() -> Result<(), AppError> {
+    // This may run on a background worker thread: make sure COM is initialized there.
+    // SAFETY: standard per-thread COM init; balanced with CoUninitialize only when it succeeded.
+    let com_hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    let res = empty_recycle_bin_inner();
+    if com_hr.is_ok() {
+        // SAFETY: balances the successful CoInitializeEx above on this same thread.
+        unsafe { CoUninitialize() };
+    }
+    res
+}
+
+fn empty_recycle_bin_inner() -> Result<(), AppError> {
     let info = query_recycle_bin()?;
     if info.item_count == 0 && info.size_bytes == 0 {
         return Ok(());
@@ -256,7 +324,7 @@ pub fn empty_recycle_bin() -> Result<(), AppError> {
             SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND,
         )
     }
-    .map_err(|e| AppError::Internal(format!("SHEmptyRecycleBinW failed: {e}")))?;
+    .map_err(|e| AppError::Internal(format!("Could not empty the Recycle Bin ({e}).")))?;
     Ok(())
 }
 
@@ -368,31 +436,53 @@ pub fn close_running_app(app_name: &str) -> Result<String, AppError> {
         ))
     })?;
 
-    // Try graceful close first so apps can save tabs/state cleanly
-    let graceful = Command::new("taskkill")
+    let exe_stem = exe.trim_end_matches(".exe");
+    let is_running = || {
+        get_running_process_names()
+            .iter()
+            .any(|p| p.eq_ignore_ascii_case(exe) || p.eq_ignore_ascii_case(exe_stem))
+    };
+    // Polls until the app has exited or the timeout passes. Returns true when it exited.
+    let wait_for_exit = |timeout: std::time::Duration| {
+        let start = std::time::Instant::now();
+        loop {
+            if !is_running() {
+                return true;
+            }
+            if start.elapsed() >= timeout {
+                return false;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+    };
+
+    if !is_running() {
+        return Ok(format!("Closed {exe}"));
+    }
+
+    // Try graceful close first so apps can save tabs/state cleanly.
+    let _ = Command::new("taskkill")
         .args(["/IM", exe, "/T"])
         .creation_flags(CREATE_NO_WINDOW)
         .output()?;
 
-    if graceful.status.success() {
-        std::thread::sleep(std::time::Duration::from_millis(500));
+    if wait_for_exit(std::time::Duration::from_secs(5)) {
+        return Ok(format!("Closed {exe}"));
     }
 
-    // Force-close lingering background helpers (Chrome, Discord, Electron) if still active
-    let exe_stem = exe.trim_end_matches(".exe");
-    let still_running = get_running_process_names()
-        .iter()
-        .any(|p| p.eq_ignore_ascii_case(exe) || p.eq_ignore_ascii_case(exe_stem));
+    // Force-close lingering background helpers (Chrome, Discord, Electron) if still active.
+    let _ = Command::new("taskkill")
+        .args(["/F", "/IM", exe, "/T"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output();
 
-    if still_running {
-        let _ = Command::new("taskkill")
-            .args(["/F", "/IM", exe, "/T"])
-            .creation_flags(CREATE_NO_WINDOW)
-            .output();
-        std::thread::sleep(std::time::Duration::from_millis(400));
+    if wait_for_exit(std::time::Duration::from_secs(2)) {
+        return Ok(format!("Closed {exe}"));
     }
 
-    Ok(format!("Closed {exe}"))
+    Err(AppError::InvalidInput(format!(
+        "{app_name} is still running. Please close it yourself and try again."
+    )))
 }
 
 #[cfg(test)]
@@ -407,5 +497,39 @@ mod tests {
         assert_eq!(resolve_closable_app_exe("explorer"), None);
         assert_eq!(resolve_closable_app_exe("svchost.exe"), None);
         assert_eq!(resolve_closable_app_exe("spacewise"), None);
+    }
+}
+
+#[cfg(test)]
+mod reparse_tests {
+    use super::*;
+
+    #[test]
+    fn test_reparse_tag_classification() {
+        // Cloud Files placeholders (OneDrive) are scanned normally.
+        assert!(is_cloud_reparse_tag(0x9000_001A));
+        assert!(is_cloud_reparse_tag(0x9000_101A));
+        assert!(is_cloud_reparse_tag(0x9000_F01A));
+        assert!(!reparse_tag_needs_skip(Some(0x9000_001A)));
+        assert!(!reparse_tag_needs_skip(Some(0x9000_701A)));
+
+        // Junctions, symlinks and app exec links are skipped.
+        assert!(reparse_tag_needs_skip(Some(IO_REPARSE_TAG_MOUNT_POINT)));
+        assert!(reparse_tag_needs_skip(Some(IO_REPARSE_TAG_SYMLINK)));
+        assert!(reparse_tag_needs_skip(Some(IO_REPARSE_TAG_APPEXECLINK)));
+        assert!(!is_cloud_reparse_tag(IO_REPARSE_TAG_MOUNT_POINT));
+
+        // Unknown / unreadable tags stay conservative.
+        assert!(reparse_tag_needs_skip(Some(0x8000_0017))); // WOF
+        assert!(reparse_tag_needs_skip(Some(0x8000_0013))); // dedup
+        assert!(reparse_tag_needs_skip(None));
+    }
+
+    #[test]
+    fn test_plain_sandbox_dir_is_not_reparse() {
+        let dir = crate::sandbox::default_sandbox_root().join("reparse-plain-test");
+        let _ = std::fs::create_dir_all(&dir);
+        assert!(!is_dir_reparse_point(&dir));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

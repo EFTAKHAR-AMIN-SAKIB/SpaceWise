@@ -1,24 +1,29 @@
 # 04 — UI Design Spec
 
-Visual reference: **open `design/ui-mockup.html` in a browser** — match its look and layout.
+Visual reference: `design/ui-mockup.html` for layout. Colors and typography follow §1 below (the mockup still shows the older navy palette).
 Feel: calm, trustworthy, modern Windows 11 app. Clear colors for safety. Never scary, never cluttered.
 
 ## 1. Design tokens (Tailwind theme + CSS variables)
+Palette "Graphite & Mint" (v1.1, replaces the original navy/neon look): warm, tactile neutrals, one calm mint
+accent taken from the app icon, and earthy safety colors (leaf, denim, ochre, terracotta, stone) so levels read
+as information, not alarms. Source of truth: `app/src/index.css`. Each color also has an `--x-rgb` channel
+triplet so Tailwind opacity modifiers (`bg-brand/10`) work.
+
 | Token | Dark (default) | Light |
 |---|---|---|
-| `--bg` | `#0B0F17` | `#F6F7FB` |
-| `--surface` | `#121826` | `#FFFFFF` |
-| `--surface-2` | `#1A2233` | `#F0F2F7` |
-| `--border` | `#263042` | `#E3E7EF` |
-| `--text` | `#E6EAF2` | `#101828` |
-| `--muted` | `#8A94A7` | `#667085` |
-| `--brand` | `#2DD4BF` (teal) | `#0D9488` |
-| `--safe` | `#22C55E` | `#16A34A` |
-| `--rebuildable` | `#3B82F6` | `#2563EB` |
-| `--review` | `#F59E0B` | `#D97706` |
-| `--notrec` (Not recommended) | `#EF4444` | `#DC2626` |
-| `--locked` | `#64748B` | `#475569` |
-- Font: `"Segoe UI Variable", "Segoe UI", Inter, system-ui`; Bangla: `"Noto Sans Bengali", "Hind Siliguri"` (bundle Noto Sans Bengali as a local font file — no network).
+| `--bg` | `#121211` | `#F4F2EC` |
+| `--surface` | `#1A1A18` | `#FDFCF9` |
+| `--surface-2` | `#23231F` | `#EFECE4` |
+| `--border` | `#2F2E29` | `#E3DED2` |
+| `--text` | `#EDEBE4` | `#1E1D1A` |
+| `--muted` | `#9C988C` | `#6A665C` |
+| `--brand` | `#3FCFAE` (mint) | `#0B7A64` |
+| `--safe` | `#93C97F` (leaf) | `#3B7D34` |
+| `--rebuildable` | `#82ABE0` (denim) | `#2E64A6` |
+| `--review` | `#E2AD55` (ochre) | `#9B630A` |
+| `--notrec` (Not recommended) | `#EA7C63` (terracotta) | `#B4432C` |
+| `--locked` | `#8B877C` (stone) | `#77736A` |
+- Font: body `"Segoe UI Variable Text"`, headings & big numbers `"Segoe UI Variable Display"` (class `font-display`), fallback `"Segoe UI", system-ui`; Bangla: `"Noto Sans Bengali", "Hind Siliguri"` (bundle Noto Sans Bengali as a local font file — no network).
 - Sizes: 12 / 13 / 14 (body) / 16 / 20 / 28 / 40 (hero number). Numbers use `font-variant-numeric: tabular-nums`.
 - Radius 12px cards, 8px buttons/inputs, 999px pills. Spacing scale 4/8/12/16/24/32.
 - Shadows: very soft; borders do most of the separation. Motion: 150–250 ms ease-out; no bouncing.

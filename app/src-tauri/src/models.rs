@@ -503,6 +503,7 @@ pub struct DuplicateProgress {
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../src/types/generated/")]
+#[serde(default)]
 pub struct AppSettings {
     pub language: String,
     pub theme: String,
@@ -524,5 +525,22 @@ impl Default for AppSettings {
             permanent_delete_safe: false,
             excluded_folders: Vec::new(),
         }
+    }
+}
+
+#[cfg(test)]
+mod settings_tests {
+    use super::AppSettings;
+
+    #[test]
+    fn test_settings_missing_fields_fall_back_to_defaults() {
+        let parsed: AppSettings =
+            serde_json::from_str(r#"{"language":"bn","excluded_folders":["D:\\Keep"]}"#)
+                .expect("partial settings parse");
+        assert_eq!(parsed.language, "bn");
+        assert_eq!(parsed.excluded_folders, vec![r"D:\Keep".to_string()]);
+        assert_eq!(parsed.theme, "dark");
+        assert_eq!(parsed.large_file_min_mb, 500);
+        assert!(!parsed.permanent_delete_safe);
     }
 }

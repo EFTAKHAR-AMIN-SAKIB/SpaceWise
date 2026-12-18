@@ -1,5 +1,6 @@
 use tauri::State;
 
+use crate::commands::run_blocking;
 use crate::error::AppError;
 use crate::models::{HistoryRunDto, RecycleBinInfo};
 use crate::platform::windows::{empty_recycle_bin as empty_bin, open_recycle_bin as open_bin, query_recycle_bin};
@@ -20,8 +21,8 @@ pub fn get_recycle_bin_info() -> Result<RecycleBinInfo, AppError> {
 }
 
 #[tauri::command]
-pub fn empty_recycle_bin() -> Result<(), AppError> {
-    empty_bin()
+pub async fn empty_recycle_bin() -> Result<(), AppError> {
+    run_blocking(empty_bin).await
 }
 
 #[tauri::command]

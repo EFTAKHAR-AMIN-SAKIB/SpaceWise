@@ -103,42 +103,57 @@ impl Database {
         ts: i64,
         outcomes: &[CleanItemOutcome],
     ) -> Result<(), AppError> {
-        let mut stmt = self
+        // One transaction per run: either the whole run is recorded or none of it.
+        let tx = self
             .conn
-            .prepare(
-                "INSERT INTO history (run_id, ts, path, size_on_disk, rule_id, safety, method, status, reason)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-            )
+            .unchecked_transaction()
             .map_err(|e| AppError::Internal(e.to_string()))?;
+        {
+            let mut stmt = tx
+                .prepare(
+                    "INSERT INTO history (run_id, ts, path, size_on_disk, rule_id, safety, method, status, reason)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                )
+                .map_err(|e| AppError::Internal(e.to_string()))?;
 
-        for out in outcomes {
-            stmt.execute(params![
-                run_id,
-                ts,
-                out.path,
-                out.size_on_disk as i64,
-                out.rule_id,
-                safety_to_str(out.safety),
-                out.method,
-                out.status,
-                out.reason,
-            ])
-            .map_err(|e| AppError::Internal(e.to_string()))?;
+            for out in outcomes {
+                stmt.execute(params![
+                    run_id,
+                    ts,
+                    out.path,
+                    out.size_on_disk.min(i64::MAX as u64) as i64,
+                    out.rule_id,
+                    safety_to_str(out.safety),
+                    out.method,
+                    out.status,
+                    out.reason,
+                ])
+                .map_err(|e| AppError::Internal(e.to_string()))?;
+            }
         }
+        tx.commit().map_err(|e| AppError::Internal(e.to_string()))?;
         Ok(())
     }
 
+    /// Returns the latest `limit` runs with ALL of their rows (never a truncated run).
     pub fn list_history_runs(&self, limit: usize) -> Result<Vec<HistoryRunDto>, AppError> {
         let mut stmt = self
             .conn
             .prepare(
                 "SELECT run_id, ts, path, size_on_disk, rule_id, safety, method, status, reason
-                 FROM history ORDER BY ts DESC, id DESC LIMIT ?1",
+                 FROM history
+                 WHERE run_id IN (
+                     SELECT run_id FROM history
+                     GROUP BY run_id
+                     ORDER BY MAX(ts) DESC, MAX(id) DESC
+                     LIMIT ?1
+                 )
+                 ORDER BY ts DESC, id ASC",
             )
             .map_err(|e| AppError::Internal(e.to_string()))?;
 
         let rows = stmt
-            .query_map(params![(limit * 50) as i64], |row| {
+            .query_map(params![limit as i64], |row| {
                 let run_id: String = row.get(0)?;
                 let ts: i64 = row.get(1)?;
                 let path: String = row.get(2)?;
@@ -168,17 +183,19 @@ impl Database {
         for row_res in rows {
             let (run_id, ts, item) = row_res.map_err(|e| AppError::Internal(e.to_string()))?;
             let key = (-ts, run_id.clone());
+            // A run's method never comes from a "blocked" row: default to recycle and switch to
+            // permanent only when an item actually used permanent delete.
             let entry = grouped.entry(key).or_insert_with(|| HistoryRunDto {
                 run_id,
                 ts,
                 item_count: 0,
                 total_bytes: 0,
-                method: item.method.clone(),
+                method: "recycle".to_string(),
                 items: Vec::new(),
             });
             if item.status == "cleaned" {
                 entry.item_count += 1;
-                entry.total_bytes += item.size_on_disk;
+                entry.total_bytes = entry.total_bytes.saturating_add(item.size_on_disk);
             }
             if item.method == "permanent" {
                 entry.method = "permanent_safe_only".to_string();
@@ -243,5 +260,53 @@ mod tests {
 
         drop(db);
         let _ = fs::remove_file(&db_path);
+    }
+}
+
+#[cfg(test)]
+mod history_tests {
+    use super::*;
+
+    fn outcome(path: &str, method: &str, status: &str) -> CleanItemOutcome {
+        CleanItemOutcome {
+            item_id: 1,
+            path: path.to_string(),
+            size_on_disk: 10,
+            safety: Safety::Review,
+            method: method.to_string(),
+            status: status.to_string(),
+            reason: None,
+            rule_id: None,
+        }
+    }
+
+    #[test]
+    fn test_history_runs_are_never_truncated_and_method_ignores_blocked() {
+        let db = Database::open_in_memory().expect("memory db");
+
+        // One huge run (more rows than limit*50) followed by a newer small run.
+        let big: Vec<CleanItemOutcome> = (0..120)
+            .map(|i| outcome(&format!(r"C:\x\{i}.tmp"), "recycle", "cleaned"))
+            .collect();
+        db.record_history_run("run-big", 1_000, &big).expect("record big");
+
+        let mixed = vec![
+            outcome(r"C:\y\locked", "blocked", "skipped"),
+            outcome(r"C:\y\a.tmp", "recycle", "cleaned"),
+        ];
+        db.record_history_run("run-mixed", 2_000, &mixed).expect("record mixed");
+
+        let runs = db.list_history_runs(2).expect("list");
+        assert_eq!(runs.len(), 2);
+        assert_eq!(runs[0].run_id, "run-mixed");
+        assert_eq!(runs[0].method, "recycle");
+        assert_eq!(runs[0].item_count, 1);
+        assert_eq!(runs[1].run_id, "run-big");
+        assert_eq!(runs[1].items.len(), 120);
+        assert_eq!(runs[1].item_count, 120);
+
+        let only_latest = db.list_history_runs(1).expect("list 1");
+        assert_eq!(only_latest.len(), 1);
+        assert_eq!(only_latest[0].run_id, "run-mixed");
     }
 }

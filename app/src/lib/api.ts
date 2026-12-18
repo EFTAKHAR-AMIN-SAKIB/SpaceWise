@@ -9,6 +9,7 @@ import type {
   DriveInfo,
   DuplicateGroupDto,
   HistoryRunDto,
+  Item,
   ItemsFilter,
   ItemsPage,
   PreflightReport,
@@ -38,7 +39,7 @@ export function isTauriRuntime(): boolean {
 
 export async function getAppInfo(): Promise<AppInfo> {
   if (!isTauriRuntime()) {
-    return { version: '1.0.1', sandbox_mode: true };
+    return { version: '1.1.0', sandbox_mode: true };
   }
   return invoke<AppInfo>('get_app_info');
 }
@@ -87,6 +88,36 @@ export async function getItems(
     page,
     pageSize,
   });
+}
+
+/** An ItemsFilter with every field empty; spread and override what you need. */
+export const EMPTY_FILTER: ItemsFilter = {
+  rule_id: null,
+  category: null,
+  safety: null,
+  min_size: null,
+  older_than_days: null,
+  path_prefix: null,
+  search: null,
+};
+
+/**
+ * Fetches every item matching a filter (page by page, capped for safety) so
+ * helpers like "Select all Safe" really select everything they promise.
+ */
+export async function getAllItems(
+  scanId: string,
+  filter: Partial<ItemsFilter>,
+  maxItems = 20_000
+): Promise<Item[]> {
+  const pageSize = 500;
+  const all: Item[] = [];
+  for (let page = 0; all.length < maxItems; page += 1) {
+    const res = await getItems(scanId, { ...EMPTY_FILTER, ...filter }, 'size_desc', page, pageSize);
+    all.push(...res.items);
+    if (res.items.length < pageSize || all.length >= res.total) break;
+  }
+  return all;
 }
 
 export async function openInExplorer(scanId: string, itemId: number): Promise<void> {

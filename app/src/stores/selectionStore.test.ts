@@ -71,3 +71,16 @@ describe('selectionStore safety & math', () => {
     expect(Object.keys(useSelectionStore.getState().confirmedOverrides)).toHaveLength(0);
   });
 });
+
+describe('nested selections', () => {
+  it('does not double count a file that sits inside a selected folder', () => {
+    const items = {
+      1: { id: 1, name: 'cache', path: 'C:\\Users\\a\\AppData\\cache', sizeOnDisk: 1000, safety: 'safe' as const },
+      2: { id: 2, name: 'x.tmp', path: 'C:\\Users\\a\\AppData\\cache\\x.tmp', sizeOnDisk: 400, safety: 'safe' as const },
+      3: { id: 3, name: 'cache2', path: 'C:\\Users\\a\\AppData\\cache2', sizeOnDisk: 50, safety: 'safe' as const },
+    };
+    const stats = computeSelectionStats(items, {});
+    expect(stats.count).toBe(2);
+    expect(stats.totalBytes).toBe(1050);
+  });
+});
