@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SpaceWise — Privacy Policy</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #121211;
+      --surface: #1a1a18;
+      --border: #2f2e29;
+      --text: #edebe4;
+      --muted: #9c988c;
+      --brand: #3fcfae;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 40px 20px;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 36px 40px;
+    }
+    h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+    .accent { color: var(--brand); }
+    .updated { color: var(--muted); font-size: 13px; margin-bottom: 28px; }
+    h2 { font-size: 18px; margin-top: 28px; margin-bottom: 8px; color: var(--text); }
+    p, li { color: #d7d4cb; font-size: 15px; }
+    ul { padding-left: 20px; }
+    .badge {
+      display: inline-block;
+      background: rgba(63, 207, 174, 0.12);
+      color: var(--brand);
+      border: 1px solid rgba(63, 207, 174, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    a { color: var(--brand); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="badge">100% Offline · Zero Telemetry</div>
+    <h1>Space<span class="accent">Wise</span> — Privacy Policy</h1>
+    <div class="updated">Effective Date: December 2026 · Applies to SpaceWise for Windows (v1.x)</div>
+
+    <h2>1. Short Summary</h2>
+    <p>
+      SpaceWise is a 100% offline Windows desktop application. We do <strong>not</strong> collect, transmit,
+      store, sell, or share any personal data, file names, folder paths, usage analytics, crash reports,
+      or telemetry. Everything SpaceWise does stays strictly on your own computer.
+    </p>
+
+    <h2>2. Data Accessed on Your Device</h2>
+    <p>
+      To analyze storage usage and help you safely reclaim disk space, SpaceWise reads local file metadata
+      (such as file names, sizes, timestamps, and folder paths) on the drives you choose to scan.
+    </p>
+    <ul>
+      <li><strong>No internet transmission:</strong> SpaceWise makes zero network calls. Your file lists and scan results never leave your PC.</li>
+      <li><strong>Local storage only:</strong> Your app preferences (language, theme, excluded folders) and local cleanup history are saved only in a local SQLite database inside <code>%LOCALAPPDATA%\SpaceWise\</code> on your PC.</li>
+      <li><strong>No user accounts or tracking:</strong> SpaceWise does not require sign-in, cookies, advertising IDs, or third-party analytics SDKs.</li>
+    </ul>
+
+    <h2>3. File Safety &amp; User Control</h2>
+    <ul>
+      <li>Nothing is pre-selected for deletion. You explicitly choose every file or folder to clean.</li>
+      <li>By default, cleaned items are moved to the Windows Recycle Bin so they can be restored.</li>
+      <li>Windows system-critical paths are protected by a hard guard and cannot be deleted by SpaceWise.</li>
+    </ul>
+
+    <h2>4. Third-Party Services</h2>
+    <p>
+      SpaceWise does not integrate with any third-party analytics, advertising, or cloud tracking services.
+      If you install SpaceWise through the Microsoft Store, Microsoft's own Store Privacy Statement governs
+      your Store download and purchase activity.
+    </p>
+
+    <h2>5. Changes to This Policy</h2>
+    <p>
+      If future versions of SpaceWise ever introduce optional online features, this policy will be updated
+      before those features are released, and any online feature will be strictly opt-in.
+    </p>
+
+    <h2>6. Contact</h2>
+    <p>
+      If you have questions about this Privacy Policy, please contact the SpaceWise developer via our
+      support email or GitHub repository page listed on the Microsoft Store.
+    </p>
+  </main>
+</body>
+</html>

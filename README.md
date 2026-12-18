@@ -1,59 +1,78 @@
-# SpaceWise — উইন্ডোজের জন্য নিরাপদ স্টোরেজ ক্লিনার (প্রজেক্ট কিট)
+<div align="center">
+  <img src="design/brand/spacewise-icon-1024.png" alt="SpaceWise logo" width="96" height="96" />
+  <h1>SpaceWise</h1>
+  <p><strong>Know before you delete.</strong></p>
+  <p>A calm, 100% offline Windows 10 &amp; 11 storage analyzer and safe cleaner built with Tauri 2, Rust, and React.</p>
+  <p>
+    <a href="https://github.com/EFTAKHAR-AMIN-SAKIB/SpaceWise/releases/latest">Download for Windows (x64)</a> ·
+    <a href="https://eftakhar-amin-sakib.github.io/SpaceWise/privacy-policy.html">Privacy Policy</a>
+  </p>
+</div>
 
-এই ফোল্ডারে একটা অ্যাপ বানানোর জন্য দরকারি সব প্ল্যান, ডিজাইন আর নির্দেশনা একসাথে রাখা আছে।
-Claude Code বা Antigravity এই ফোল্ডার থেকে সব পড়ে নিয়ে ধাপে ধাপে পুরো অ্যাপটা বানাতে পারবে।
+<p align="center">
+  <img src="design/microsoft-store/01-hero-dashboard-1920x1080.png" alt="SpaceWise Dashboard preview" width="900" />
+</p>
 
-## আইডিয়াটা এক নজরে
-অ্যাপটা আপনার ড্রাইভ স্ক্যান করবে, তারপর প্রতিটা ফাইল আর ফোল্ডারকে ৫ ভাগে ভাগ করে দেখাবে:
+## Why SpaceWise?
 
-| রং | মানে | উদাহরণ |
+Most PC cleaners auto-check gigabytes of files, throw scary warnings at you, or quietly break your dev environment and browser sessions. SpaceWise takes the opposite approach: **it explains what is taking up space, tells you what happens if you remove it, and leaves every decision up to you.**
+
+- **Nothing is pre-selected.** You choose every file or folder you want to clean.
+- **Recycle Bin by default.** Deleted items go to the Windows Recycle Bin first, never silently wiped.
+- **Built-in Hard Guard.** Windows and system-critical paths are locked at the Rust layer and can never be deleted.
+- **100% offline.** Zero telemetry, zero accounts, zero network calls, and no registry cleaning.
+
+## Five Clear Safety Levels
+
+Every scanned item is grouped by how safe it is to remove, alongside plain-language explanations (*What it is*, *What happens if you delete it*, and *How to undo*):
+
+| Level | Meaning | Examples |
 |---|---|---|
-| 🟢 **Safe** | নিশ্চিন্তে মুছতে পারেন। অ্যাপগুলো এগুলো নিজেরাই আবার তৈরি করে নেয় | Temp ফাইল, ব্রাউজারের ক্যাশ, অ্যাপের ক্যাশ |
-| 🔵 **Rebuildable** | মোছা নিরাপদ, তবে পরে প্রজেক্ট চালানোর আগে আবার install বা build করতে হবে | `node_modules`, `.next`, `target`, npm/pip ক্যাশ |
-| 🟡 **Review** | আপনার নিজের ফাইল। রাখবেন কিনা আপনিই ঠিক করবেন | Downloads, ভিডিও, স্ক্রিনশট, বড় বা পুরোনো ফাইল |
-| 🔴 **Not recommended** | মুছলে কোনো অ্যাপ বা প্রজেক্ট ভাঙতে পারে, বা ডেটা চিরতরে হারাতে পারে। তবু ইউজার চাইলে মুছতে পারবে: কড়া সতর্কবার্তা পড়ে, "বুঝেছি" টিক দিয়ে আর `DELETE` টাইপ করে | AI চ্যাট হিস্ট্রি, `.git`, `.env`, ব্রাউজারের প্রোফাইল, Docker/WSL ডিস্ক |
-| 🔒 **Locked** | Windows চালানোর জন্য যা লাগে। মুছলে PC চালুই না-ও হতে পারে, তাই অ্যাপ এগুলো কখনোই মুছতে দেবে না | `C:\Windows`, Program Files, pagefile |
+| **Safe** | Safe to clear anytime; apps recreate it automatically | Browser caches, Windows temp files, package caches |
+| **Rebuildable** | Safe to remove, but needs a reinstall or rebuild later | `node_modules`, Rust `target/`, `.venv`, `.next` |
+| **Review** | Personal files — you decide what to keep | Downloads, videos, installers, large & old files |
+| **Not Recommended** | Can break apps or lose local-only data; requires explicit confirmation + optional ZIP backup | AI chat history, `.git`, `.env`, browser profiles |
+| **Locked** | Required by Windows; cannot be deleted | `C:\Windows`, `Program Files`, system roots |
 
-**অ্যাপ শুধু বুঝিয়ে বলবে আর পরামর্শ দেবে, সিদ্ধান্ত নেবে ইউজার।** স্ক্যানের পর কোনো কিছুই আগে থেকে সিলেক্ট করা থাকবে না।
-প্রতিটা আইটেমের পাশে তিনটা ব্যাখ্যা থাকবে: **কেন**, **মুছলে কী হবে**, আর **কীভাবে ফেরত আনবেন**।
-যা-ই মোছা হোক, ডিফল্টভাবে সেটা Recycle Bin-এ যাবে।
+## Key Features
 
-## আপনার মূল দুশ্চিন্তার উত্তর (অ্যাপটা এগুলো ইউজারকেও বুঝিয়ে বলবে)
-- **ক্যাশ, `node_modules` বা build ফোল্ডার মুছলে GitHub বা ক্লাউডে থাকা প্রজেক্টের কিছুই হয় না।** শুধু পরেরবার প্রজেক্ট চালানোর আগে `npm install` বা build আবার দিতে হবে।
-- **Antigravity-র চ্যাট হিস্ট্রি, প্ল্যান আর agent memory শুধু আপনার PC-তেই থাকে** (`C:\Users\<আপনি>\.gemini\antigravity\`)। এগুলো Google-এর সার্ভারে ব্যাকআপ হয় না, তাই মুছে ফেললে আর ফেরত পাওয়া যায় না। SpaceWise এগুলোকে Not recommended হিসেবে দেখাবে আর মোছার আগে কড়া সতর্কবার্তা দেবে।
-- **OneDrive ফোল্ডারের কোনো ফাইল PC থেকে মুছলে ক্লাউড থেকেও মুছে যায়।** অ্যাপ এসব ফাইলে আলাদা সতর্কবার্তা দেখাবে।
-- কোনো প্রজেক্টের কোড যদি GitHub-এ push করা না থাকে, অ্যাপ সেটাও জানিয়ে দেবে ("⚠ Not pushed")।
+- **Smart Clean:** Organized by safety level with virtualized lists, impact explanations, and running-app checks (e.g., prompts you to close Chrome before clearing its cache).
+- **Dev Projects:** Detects local Node, Rust, Python, and .NET projects, estimates rebuildable build/cache sizes, and checks live Git status (`Synced`, `Uncommitted`, `Not pushed`) so you never lose unsaved work.
+- **AI Tools:** Breaks down disk usage for tools like Cursor, Claude Code, VS Code, Antigravity, and Hugging Face — separating safe-to-clean caches from local chat history and configs.
+- **Treemap Explorer:** Interactive squarified treemap to drill down into the biggest folders on any drive.
+- **Duplicate Finder:** Fast 3-stage `BLAKE3` content hashing with *Keep newest* and *Keep oldest* helpers.
+- **Graphite & Mint / Paper & Mint Themes + Bilingual UI:** Switch cleanly between dark and light themes, and between **English** and **বাংলা (Bangla)** anytime.
 
-## ফোল্ডারে কী কী আছে
-| ফাইল | কী জন্য | কে পড়বে |
-|---|---|---|
-| `README.md` | এই গাইড | আপনি |
-| `MASTER-PROMPT.md` | **প্রথমবার শুধু এটাই কপি-পেস্ট করবেন** | আপনি → AI |
-| `PROMPTS-STEP-BY-STEP.md` | কখন কোন প্রম্পট দেবেন, আর প্রতিটা ফেজে কী দেখবেন | আপনি |
-| `CLAUDE.md` | প্রজেক্টের "মেমোরি": নিয়ম, টেক স্ট্যাক, নিরাপত্তা। Claude Code প্রতি সেশনে এটা নিজে থেকেই পড়ে | AI |
-| `AGENTS.md` | Antigravity বা অন্য AI-এর জন্য, যেটা আসলে CLAUDE.md-তে পাঠিয়ে দেয় | AI |
-| `PROGRESS.md` | কোন ফেজ কতদূর হলো। AI নিজেই আপডেট করবে | দুজনেই |
-| `docs/01-product-spec.md` | ফিচার আর লক্ষ্য | AI |
-| `docs/02-architecture.md` | ফ্রন্টএন্ড, ব্যাকএন্ড আর ডেটা কীভাবে সাজানো | AI |
-| `docs/03-safety-rules.md` | কোনটা নিরাপদ আর কোনটা নয় তা ঠিক করার নিয়ম (অ্যাপের সবচেয়ে গুরুত্বপূর্ণ অংশ) | AI |
-| `docs/04-ui-design.md` | রং, ফন্ট আর প্রতিটা স্ক্রিনের ডিজাইন | AI |
-| `docs/05-ai-tools-and-dev-knowledge.md` | Antigravity, Claude Code, Cursor, VS Code-এর কোন ফোল্ডারে কী থাকে | AI |
-| `docs/06-testing-and-sandbox.md` | আপনার আসল ফাইল নিরাপদ রেখে টেস্ট করার নিয়ম | AI |
-| `docs/07-build-plan.md` | ১২টা ফেজের বিস্তারিত | AI |
-| `rules/cleanup-rules.seed.json` | ৬৫টা রেডিমেড রুল (কোন পাথ কতটা নিরাপদ) | AI |
-| `design/ui-mockup.html` | **ডাবল-ক্লিক করে ব্রাউজারে খুলুন**, অ্যাপটা দেখতে কেমন হবে তা দেখতে পাবেন | দুজনেই |
+## Building from Source
 
-## কীভাবে শুরু করবেন (৩টা ধাপ)
-1. `design/ui-mockup.html` ব্রাউজারে খুলে ডিজাইনটা দেখে নিন। বাম দিকের মেনুতে Dashboard, Smart Clean, Dev Projects আর AI Tools-এ ক্লিক করে দেখতে পারবেন।
-2. Claude Code-এ: টার্মিনালে লিখুন `cd "E:\vibe coding\Claude Idea\SpaceWise"`, তারপর `claude`।
-   Antigravity-তে: এই ফোল্ডারটা Open Folder দিয়ে খুলুন।
-3. `MASTER-PROMPT.md`-এর প্রম্পটটা পেস্ট করুন। এরপর থেকে `PROMPTS-STEP-BY-STEP.md` ধরে এগোবেন।
+### Prerequisites
+- Windows 10 (1809+) or Windows 11 (x64)
+- [Node.js](https://nodejs.org/) 20+
+- [Rust](https://rustup.rs/) (stable MSVC toolchain) + Visual Studio Build Tools (C++ workload)
 
-## টেক স্ট্যাক (সংক্ষেপে, কেন এটা বেছে নেওয়া হলো)
-- **Tauri 2 + Rust:** লাখ লাখ ফাইল দ্রুত স্ক্যান করতে পারে, আর ইনস্টলার মাত্র ~১০ MB (Electron হলে ~১৫০ MB হতো)।
-- **React + TypeScript + Tailwind + shadcn/ui:** সুন্দর আর আধুনিক UI বানানো যায়, আর AI এগুলোতে সবচেয়ে ভালো কোড লেখে।
-- সব কাজ হয় PC-র ভেতরেই। কোনো ইন্টারনেট, অ্যাকাউন্ট বা ট্র্যাকিং লাগে না।
+### Run locally
+```powershell
+cd app
+npm install
+npm run tauri dev
+```
 
-## নাম বদলাতে চাইলে
-"SpaceWise" নামটা অস্থায়ী। অন্য নাম পছন্দ হলে AI-কে বলুন:
-`Rename the app to <নতুন নাম> everywhere (productName, window title, i18n, docs).`
+### Build the Windows installer (`.exe`)
+```powershell
+cd app
+npm run tauri build
+```
+The NSIS installer is written to `app/src-tauri/target/release/bundle/nsis/`.
+
+### Run tests & checks
+```powershell
+cd app
+npm run typecheck
+npm run lint
+npm run test
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+## Privacy
+
+SpaceWise runs entirely on your computer and makes **zero** network requests. Settings and local cleanup history are stored only in `%LOCALAPPDATA%\SpaceWise\spacewise.db`. Read the full [Privacy Policy](docs/privacy-policy.html).

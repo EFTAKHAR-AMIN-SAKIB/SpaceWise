@@ -18,3 +18,25 @@ app/src-tauri/gen/schemas/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Local agent / internal planning notes (kept locally, excluded from public repo)
+.claude/
+AGENTS.md
+CLAUDE.md
+MASTER-PROMPT.md
+PROMPTS-STEP-BY-STEP.md
+PROGRESS.md
+docs/01-product-spec.md
+docs/02-architecture.md
+docs/03-safety-rules.md
+docs/04-ui-design.md
+docs/05-ai-tools-and-dev-knowledge.md
+docs/06-testing-and-sandbox.md
+docs/07-build-plan.md
+docs/microsoft-store-submission-guide.md
+design/ui-mockup.html
+design/brand/spacewise-brand-lockup.jpg
+design/microsoft-store/00-*
+design/microsoft-store/02-*
+design/microsoft-store/03-*
+design/microsoft-store/04-*
