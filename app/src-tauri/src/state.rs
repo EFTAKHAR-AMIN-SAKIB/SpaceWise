@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
+use crate::apps::AppsState;
 use crate::cleaner::preflight::CleanPlan;
 use crate::db::Database;
 use crate::scanner::tree::ScanResult;
@@ -13,6 +14,7 @@ pub struct AppState {
     pub cancel_flags: Mutex<HashMap<String, Arc<AtomicBool>>>,
     pub plans: Mutex<HashMap<String, CleanPlan>>,
     pub db: Mutex<Database>,
+    pub apps: Mutex<AppsState>,
 }
 
 impl Default for AppState {
@@ -27,6 +29,7 @@ impl Default for AppState {
             cancel_flags: Mutex::new(HashMap::new()),
             plans: Mutex::new(HashMap::new()),
             db: Mutex::new(db),
+            apps: Mutex::new(AppsState::default()),
         }
     }
 }

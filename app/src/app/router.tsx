@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from '@/app/Layout';
 import { AiTools } from '@/pages/AiTools';
+import { Apps } from '@/pages/Apps';
 import { Categories } from '@/pages/Categories';
 import { Dashboard } from '@/pages/Dashboard';
 import { DevProjects } from '@/pages/DevProjects';
@@ -23,6 +24,7 @@ export function AppRouter() {
         <Route path="/explorer" element={<Explorer />} />
         <Route path="/large-old" element={<LargeOld />} />
         <Route path="/duplicates" element={<Duplicates />} />
+        <Route path="/apps" element={<Apps />} />
         <Route path="/history" element={<History />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />

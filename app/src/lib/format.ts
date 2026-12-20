@@ -63,3 +63,10 @@ export function formatDateTime(timestampMs: number, lang: 'en' | 'bn' = 'en'): s
     timeStyle: 'short',
   }).format(new Date(timestampMs));
 }
+
+export function formatDate(timestampMs: number, lang: 'en' | 'bn' = 'en'): string {
+  if (!Number.isFinite(timestampMs) || timestampMs <= 0) return '—';
+  return new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', { dateStyle: 'medium' }).format(
+    new Date(timestampMs)
+  );
+}

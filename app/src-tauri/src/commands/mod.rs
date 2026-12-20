@@ -1,4 +1,6 @@
 pub mod ai_tools;
+pub mod apps;
+pub mod uninstall;
 pub mod clean;
 pub mod drives;
 pub mod duplicates;

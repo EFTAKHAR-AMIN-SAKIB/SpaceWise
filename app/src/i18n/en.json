@@ -47,7 +47,8 @@
     "largeOld": "Large & Old",
     "duplicates": "Duplicates",
     "history": "History",
-    "settings": "Settings"
+    "settings": "Settings",
+    "apps": "Apps"
   },
   "safety": {
     "safe": "Safe",
@@ -414,7 +415,8 @@
     "aiTools": "Caches and models from AI coding tools",
     "explorer": "Browse folders and see where the space goes",
     "history": "Everything you have cleaned, and how to get it back",
-    "settings": "Language, theme, thresholds and safety options"
+    "settings": "Language, theme, thresholds and safety options",
+    "apps": "Installed apps, how much space they use, and when you last used them"
   },
   "welcome": {
     "eyebrow": "Welcome to SpaceWise",
@@ -432,5 +434,147 @@
     "scan": "The scan stopped",
     "load": "Couldn't load this list",
     "duplicates": "Duplicate search failed"
+  },
+  "apps": {
+    "intro": "SpaceWise runs each app's own official uninstaller, then helps you find the files it leaves behind. Nothing is selected for you.",
+    "storeAppsNote": "Microsoft Store apps aren't listed here yet. Remove those from Windows Settings → Apps.",
+    "sandboxNotice": "Sandbox mode: real apps can't be uninstalled in this test build. Try the whole flow with the \"Demo Notes\" app.",
+    "resetDemo": "Reset demo app",
+    "statInstalled": "Installed apps",
+    "statInstalledSub": "{{size}} in total",
+    "statRunning": "Running now",
+    "statRunningSub": "Close an app before removing it",
+    "statUnused": "Not used for 3+ months",
+    "statUnusedSub": "{{size}} you could free",
+    "statUnknown": "No usage info",
+    "statUnknownSub": "Windows has no record — check these yourself",
+    "searchPlaceholder": "Search apps or publishers",
+    "filter": {
+      "all": "All",
+      "running": "Running now",
+      "unused": "Not used 3+ months",
+      "unknown": "No usage info",
+      "large": "Large (1 GB+)"
+    },
+    "sort": {
+      "label": "Sort",
+      "size": "Largest first",
+      "name": "Name (A–Z)",
+      "lastUsed": "Least recently used"
+    },
+    "refresh": "Refresh",
+    "loading": "Reading the list of installed apps…",
+    "measuring": "Measuring app sizes…",
+    "errorTitle": "Couldn't read the app list",
+    "emptyTitle": "No apps match",
+    "emptyDesc": "Try another filter or clear the search.",
+    "shown": "{{shown}} of {{total}} apps",
+    "usage": {
+      "running": "Running now",
+      "lastUsed": "Last used {{time}}",
+      "unknown": "No usage info",
+      "unusedTag": "Unused",
+      "unknownHint": "Windows has no record of when this app was last opened. That doesn't mean it's unused — background apps and tools started by other apps often have no record."
+    },
+    "size": {
+      "measured": "Measured on disk",
+      "estimated": "Size reported by the app's installer",
+      "unknown": "Size unknown"
+    },
+    "kind": {
+      "app": "App",
+      "dev_tool": "Developer tool",
+      "runtime": "Shared component",
+      "driver": "Driver / hardware software"
+    },
+    "explain": {
+      "app": "A program you installed. Uninstalling removes it; you can reinstall it later from its website or the Microsoft Store.",
+      "dev_tool": "A programming tool. Your coding projects (and AI coding tools) may need it to build or run. Remove it only if you no longer use it.",
+      "runtime": "Other apps need this to run. Removing it can make them stop working.",
+      "driver": "Software for your hardware (graphics, sound, Wi-Fi…). Removing it can make that device stop working."
+    },
+    "lock": {
+      "self_app": "This is SpaceWise.",
+      "no_remove": "Windows marks this app as not removable.",
+      "no_uninstaller": "This app has no uninstaller registered with Windows."
+    },
+    "running": "Running",
+    "demoTag": "Demo",
+    "perUser": "Only for you",
+    "uninstall": "Uninstall",
+    "details": "Details",
+    "hideDetails": "Hide details",
+    "openFolder": "Open folder",
+    "publisher": "Publisher",
+    "version": "Version",
+    "installed": "Installed",
+    "location": "Location",
+    "sizeLabel": "Size",
+    "lastUsedLabel": "Last used",
+    "unknownValue": "Unknown",
+    "wizard": {
+      "confirmTitle": "Uninstall {{name}}?",
+      "whatHappens": "What happens:",
+      "whatHappensText": "SpaceWise opens {{name}}'s own uninstaller. Follow its steps — Windows may ask for permission. When it's finished, SpaceWise looks for leftover files.",
+      "undo": "How to undo:",
+      "undoText": "Reinstall it from the publisher's website or the Microsoft Store.",
+      "runningWarn": "{{name}} is running ({{processes}}). Save your work and close it first.",
+      "closeApp": "Close {{name}}",
+      "closing": "Closing…",
+      "closed": "{{name}} is closed.",
+      "understand": "I understand other apps or devices may stop working",
+      "typeDelete": "Type DELETE to continue",
+      "start": "Start uninstaller",
+      "starting": "Starting…",
+      "cancel": "Cancel",
+      "close": "Close",
+      "waitingTitle": "Finish the uninstaller",
+      "waitingText": "{{name}}'s uninstaller is open in its own window. Follow its steps. SpaceWise is watching and continues as soon as the app is gone.",
+      "waitingHint": "Don't see it? It may be behind this window, or waiting for Windows permission on the taskbar.",
+      "checkAgain": "Check again",
+      "stillInstalled": "Windows still lists {{name}}. If you cancelled the uninstaller, you can close this window.",
+      "scanning": "Looking for leftover files…",
+      "leftoversTitle": "{{name}} is uninstalled",
+      "leftoversIntro": "It left these behind. Nothing is selected — tick what you want to remove. Everything goes to the Recycle Bin first.",
+      "noLeftovers": "No leftovers found. {{name}} cleaned up after itself.",
+      "selectLikely": "Select \"very likely\" items",
+      "clearSelection": "Clear",
+      "confidence": {
+        "high": "Very likely",
+        "medium": "Likely",
+        "low": "Check first"
+      },
+      "lowHint": "This might hold your own files (saves, recordings, notes). Open it and check first.",
+      "inUse": "In use",
+      "open": "Open",
+      "lockedTitle": "Remove by hand",
+      "lockedHint": "SpaceWise never deletes inside Program Files, ProgramData or other protected places. If you're sure, open it and delete it yourself.",
+      "notRecWarn": "You selected Not-recommended items. Confirm below to include them.",
+      "deleteBtn": "Move {{count}} to Recycle Bin ({{size}})",
+      "deleting": "Moving to Recycle Bin…",
+      "keepAll": "Keep them",
+      "resultTitle": "Clean-up finished",
+      "resultText": "{{count}} items ({{size}}) moved to the Recycle Bin.",
+      "resultNone": "Nothing was removed.",
+      "skipped": "{{count}} skipped:",
+      "binHint": "The space is fully freed only after you empty the Recycle Bin. Until then you can restore anything.",
+      "emptyBin": "Empty Recycle Bin…",
+      "emptyBinConfirm": "This permanently deletes EVERYTHING in the Recycle Bin, not only these leftovers. It cannot be undone.",
+      "emptyBinYes": "Yes, empty it",
+      "binEmptied": "Recycle Bin emptied.",
+      "done": "Done"
+    },
+    "leftoverKind": {
+      "install_folder": "Program folder",
+      "app_data": "Settings (AppData\\Roaming)",
+      "local_app_data": "Data & cache (AppData\\Local)",
+      "local_low": "Data (AppData\\LocalLow)",
+      "program_data": "Shared data (ProgramData)",
+      "program_files": "Program Files",
+      "start_menu": "Start menu shortcut",
+      "desktop": "Desktop shortcut",
+      "documents": "In your Documents",
+      "profile_folder": "Hidden folder in your user folder"
+    }
   }
 }

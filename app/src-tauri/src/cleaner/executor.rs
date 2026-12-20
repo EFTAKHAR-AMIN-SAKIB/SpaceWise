@@ -203,7 +203,7 @@ pub fn friendly_reason(raw: &str, os_code: Option<i32>) -> String {
     }
 }
 
-fn describe_trash_error(err: &trash::Error) -> String {
+pub fn describe_trash_error(err: &trash::Error) -> String {
     match err {
         trash::Error::Os { code, description } => friendly_reason(description, Some(*code)),
         trash::Error::CouldNotAccess { target } => {

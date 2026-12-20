@@ -1,4 +1,5 @@
 import {
+  AppWindow,
   BarChart3,
   Boxes,
   Clock,
@@ -50,6 +51,7 @@ const NAV_SECTIONS: NavSection[] = [
       { to: '/smart-clean', key: 'smartClean', icon: ShieldCheck },
       { to: '/large-old', key: 'largeOld', icon: BarChart3 },
       { to: '/duplicates', key: 'duplicates', icon: Copy },
+      { to: '/apps', key: 'apps', icon: AppWindow },
       { to: '/categories', key: 'categories', icon: Boxes },
     ],
   },

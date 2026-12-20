@@ -1,3 +1,4 @@
+pub mod apps;
 pub mod cleaner;
 pub mod commands;
 pub mod db;
@@ -61,6 +62,15 @@ pub fn run() {
             commands::system::is_admin,
             commands::system::relaunch_as_admin,
             commands::system::close_app,
+            commands::apps::list_installed_apps,
+            commands::apps::measure_installed_apps,
+            commands::apps::close_app_processes,
+            commands::uninstall::start_uninstall,
+            commands::uninstall::get_uninstall_status,
+            commands::uninstall::find_app_leftovers,
+            commands::uninstall::delete_app_leftovers,
+            commands::apps::open_app_location,
+            commands::apps::reset_demo_app,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SpaceWise application");
