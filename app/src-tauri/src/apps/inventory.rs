@@ -91,6 +91,7 @@ fn record_from_key(
         .filter(|kb| *kb > 0)
         .map(|kb| u64::from(kb) * 1024);
     let uninstall_cmd = key.get_string("UninstallString");
+    let display_icon = key.get_string("DisplayIcon");
     let is_msi = key.get_dword("WindowsInstaller") == Some(1);
     let no_remove = key.get_dword("NoRemove") == Some(1);
 
@@ -99,8 +100,9 @@ fn record_from_key(
         .map(|s| PathBuf::from(s.trim_matches('"')))
         .filter(|p| is_reasonable_install_dir(p, resolver))
         .or_else(|| {
-            key.get_string("DisplayIcon")
-                .and_then(|icon| exe_from_icon(&icon))
+            display_icon
+                .as_deref()
+                .and_then(exe_from_icon)
                 .and_then(|exe| exe.parent().map(Path::to_path_buf))
                 .filter(|p| is_reasonable_install_dir(p, resolver))
         })
@@ -165,6 +167,7 @@ fn record_from_key(
         version,
         install_date_ms,
         install_dir,
+        display_icon,
         estimated_bytes,
         uninstall_cmd,
         msi_product_code,

@@ -188,6 +188,8 @@ pub struct AppRecord {
     pub install_date_ms: Option<i64>,
     /// Validated install folder (never a drive root, Windows folder or shared parent folder).
     pub install_dir: Option<PathBuf>,
+    /// Raw registry `DisplayIcon` value (icon file + index), if any.
+    pub display_icon: Option<String>,
     pub estimated_bytes: Option<u64>,
     pub uninstall_cmd: Option<String>,
     pub msi_product_code: Option<String>,

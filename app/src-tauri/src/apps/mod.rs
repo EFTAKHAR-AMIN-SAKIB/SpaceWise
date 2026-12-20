@@ -3,11 +3,13 @@
 
 pub mod classify;
 pub mod demo;
+pub mod icons;
 pub mod inventory;
 pub mod leftover_clean;
 pub mod leftovers;
 pub mod measure;
 pub mod model;
+pub mod png;
 pub mod shared_location;
 pub mod uninstall;
 pub mod usage;
@@ -29,4 +31,6 @@ pub struct AppsState {
     pub uninstalling: HashMap<String, AppRecord>,
     /// Leftovers found for an uninstalled app, by app id.
     pub leftovers: HashMap<String, Vec<LeftoverRecord>>,
+    /// App icons already read this session ("path|index" → PNG data URL, or None if unreadable).
+    pub icon_cache: HashMap<String, Option<String>>,
 }

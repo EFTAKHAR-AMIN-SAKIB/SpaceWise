@@ -112,6 +112,7 @@ pub fn demo_record() -> AppRecord {
         version: Some("1.0.0".to_string()),
         install_date_ms: None,
         install_dir: Some(demo_install_dir(&r)),
+        display_icon: None,
         estimated_bytes: Some(5 * 1024 * 1024),
         uninstall_cmd: None,
         msi_product_code: None,

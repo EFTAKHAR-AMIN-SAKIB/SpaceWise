@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { listInstalledApps, measureInstalledApps } from '@/lib/appsApi';
+import { getAppIcons, listInstalledApps, measureInstalledApps } from '@/lib/appsApi';
 import type { InstalledApp } from '@/types/generated';
 
 interface AppsStoreState {
@@ -7,6 +7,8 @@ interface AppsStoreState {
   loaded: boolean;
   loading: boolean;
   measuring: boolean;
+  /** Real app icons (PNG data URLs) by app id; missing = letter avatar. */
+  icons: Record<string, string>;
   error: string | null;
   /** Bumped on every load so a late "measure" result for an old list is ignored. */
   generation: number;
@@ -22,6 +24,7 @@ export const useAppsStore = create<AppsStoreState>((set, get) => ({
   loaded: false,
   loading: false,
   measuring: false,
+  icons: {},
   error: null,
   generation: 0,
 
@@ -37,6 +40,13 @@ export const useAppsStore = create<AppsStoreState>((set, get) => ({
       set({ loading: false, error: errorText(err) });
       return;
     }
+
+    // Icons load alongside the size pass (independent; failures keep the letter avatars).
+    void getAppIcons()
+      .then((icons) => {
+        if (get().generation === generation) set({ icons: { ...get().icons, ...icons } });
+      })
+      .catch(() => {});
 
     // Second, slower pass: real folder sizes and extra usage data.
     try {

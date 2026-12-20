@@ -1,12 +1,14 @@
 //! Tauri commands for the Apps page. The UI sends app / leftover ids only; every path and
 //! uninstall command is re-resolved here and every safety rule is re-checked before acting.
 
+use std::collections::HashMap;
 use std::sync::MutexGuard;
 
 use rayon::prelude::*;
 use tauri::State;
 
 use crate::apps::demo::{self, build_demo_fixture, demo_is_installed, demo_record};
+use crate::apps::icons::{icon_data_url, icon_source};
 use crate::apps::inventory::read_installed_apps;
 use crate::apps::leftovers::record_tokens;
 use crate::apps::measure::measure_path;
@@ -260,4 +262,47 @@ pub async fn reset_demo_app(state: State<'_, AppState>) -> Result<(), AppError> 
     apps.uninstalling.remove(demo::DEMO_APP_ID);
     apps.leftovers.remove(demo::DEMO_APP_ID);
     Ok(())
+}
+
+/// Real app icons as PNG data URLs, by app id (read-only; apps without a readable icon are
+/// left out and keep their letter avatar). Icons are cached for the session.
+#[tauri::command]
+pub async fn get_app_icons(
+    state: State<'_, AppState>,
+) -> Result<HashMap<String, String>, AppError> {
+    let (records, cache) = {
+        let guard = apps_lock(&state)?;
+        let records: Vec<AppRecord> = guard.listed.values().cloned().collect();
+        (records, guard.icon_cache.clone())
+    };
+    let (icons, cache) = run_blocking(move || {
+        use windows::Win32::System::Com::{
+            CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED,
+        };
+        // SAFETY: per-thread COM init for the shell icon APIs; balanced below when it succeeded.
+        let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+        let mut cache = cache;
+        let mut icons = HashMap::new();
+        for rec in &records {
+            let Some((path, index)) = icon_source(rec) else {
+                continue;
+            };
+            let key = format!("{}|{index}", normalize_path(&path));
+            let url = cache
+                .entry(key)
+                .or_insert_with(|| icon_data_url(&path, index))
+                .clone();
+            if let Some(url) = url {
+                icons.insert(rec.id.clone(), url);
+            }
+        }
+        if com.is_ok() {
+            // SAFETY: balances the successful CoInitializeEx on this same thread.
+            unsafe { CoUninitialize() };
+        }
+        Ok((icons, cache))
+    })
+    .await?;
+    apps_lock(&state)?.icon_cache = cache;
+    Ok(icons)
 }

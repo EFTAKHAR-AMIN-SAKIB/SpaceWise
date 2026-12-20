@@ -7,6 +7,7 @@ import { openAppLocation } from '@/lib/appsApi';
 import { usageStatus } from '@/lib/appUsage';
 import { formatBytes, formatDate, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useAppsStore } from '@/stores/appsStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { InstalledApp } from '@/types/generated';
 
@@ -18,9 +19,29 @@ function avatarColor(name: string): string {
   return AVATAR_COLORS[h % AVATAR_COLORS.length];
 }
 
-export function AppAvatar({ name, size = 36 }: { name: string; size?: number }) {
+/** The app's real icon when Windows has one, otherwise a colored letter tile. */
+export function AppAvatar({ id, name, size = 36 }: { id: string; name: string; size?: number }) {
+  const icon = useAppsStore((s) => s.icons[id]);
+  const [broken, setBroken] = useState(false);
   const color = avatarColor(name);
   const initial = (name.trim()[0] ?? '?').toUpperCase();
+  if (icon && !broken) {
+    return (
+      <div
+        aria-hidden="true"
+        className="rounded-[10px] grid place-items-center shrink-0 bg-surface-2/70 border border-border"
+        style={{ width: size, height: size }}
+      >
+        <img
+          src={icon}
+          alt=""
+          draggable={false}
+          onError={() => setBroken(true)}
+          style={{ width: Math.round(size * 0.72), height: Math.round(size * 0.72) }}
+        />
+      </div>
+    );
+  }
   return (
     <div
       aria-hidden="true"
@@ -78,7 +99,7 @@ export function AppRow({ app, onUninstall }: AppRowProps) {
   return (
     <div className="py-3 px-1.5">
       <div className="flex items-center gap-3">
-        <AppAvatar name={app.name} />
+        <AppAvatar id={app.id} name={app.name} />
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}

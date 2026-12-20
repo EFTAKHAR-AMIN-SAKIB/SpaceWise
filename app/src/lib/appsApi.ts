@@ -33,6 +33,22 @@ export async function measureInstalledApps(): Promise<AppMeasurement[]> {
   return invoke<AppMeasurement[]>('measure_installed_apps');
 }
 
+/** Real app icons (PNG data URLs) by app id. Apps without a readable icon are missing. */
+export async function getAppIcons(): Promise<Record<string, string>> {
+  if (!isTauriRuntime()) {
+    const tile = (bg: string, fg: string) =>
+      `data:image/svg+xml;utf8,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="10" fill="${bg}"/><circle cx="24" cy="24" r="10" fill="${fg}"/></svg>`
+      )}`;
+    const [first, second] = MOCK_APPS;
+    return {
+      ...(first ? { [first.id]: tile('#2563eb', '#fff') } : {}),
+      ...(second ? { [second.id]: tile('#f97316', '#111') } : {}),
+    };
+  }
+  return invoke<Record<string, string>>('get_app_icons');
+}
+
 export async function closeAppProcesses(appId: string): Promise<string> {
   if (!isTauriRuntime()) return 'Closed';
   return invoke<string>('close_app_processes', { appId });

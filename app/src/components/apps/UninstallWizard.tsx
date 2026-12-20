@@ -191,7 +191,7 @@ export function UninstallWizard({ app, onClose }: UninstallWizardProps) {
       labelledBy="uninstall-title"
     >
       <div className="flex items-center gap-3">
-        <AppAvatar name={app.name} size={40} />
+        <AppAvatar id={app.id} name={app.name} size={40} />
         <div className="min-w-0 flex-1">
           <h2 id="uninstall-title" className="font-display text-[18px] font-semibold leading-snug">
             {title}

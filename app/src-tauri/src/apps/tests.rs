@@ -251,3 +251,32 @@ fn print_userassist_raw() {
         println!("{ms} {n}");
     }
 }
+
+/// Diagnostic (read-only on the system; writes only into the sandbox): which real apps get an
+/// icon. Writes `%TEMP%\spacewise-sandbox\icon-check\icons.html` to look at them.
+/// `cargo test print_real_icons -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn print_real_icons() {
+    use crate::apps::icons::{icon_data_url, icon_source};
+    use crate::apps::inventory::read_installed_apps;
+    use crate::rules::paths::PathResolver;
+    let apps = read_installed_apps(&PathResolver::for_system());
+    let mut html = String::from("<body style='background:#222;color:#eee;font:13px sans-serif'>");
+    let mut found = 0;
+    for a in &apps {
+        let src = icon_source(a);
+        let url = src.as_ref().and_then(|(p, i)| icon_data_url(p, *i));
+        found += usize::from(url.is_some());
+        println!("{:<45} | {} | {:?}", a.name, url.is_some(), src);
+        html.push_str(&format!(
+            "<div style='display:flex;gap:8px;align-items:center;margin:4px'><img width=36 height=36 src='{}'>{}</div>",
+            url.unwrap_or_default(),
+            a.name
+        ));
+    }
+    println!("{found} of {} apps have an icon", apps.len());
+    let dir = default_sandbox_root().join("icon-check");
+    fs::create_dir_all(&dir).expect("dir");
+    fs::write(dir.join("icons.html"), html).expect("write");
+}
