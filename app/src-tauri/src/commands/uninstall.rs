@@ -214,6 +214,7 @@ pub async fn delete_app_leftovers(
             sandbox_mode: sandbox,
             sandbox_root: &sandbox_root,
             history_tag: &tag,
+            elevated: crate::platform::windows::is_elevated(),
         };
         Ok(delete_leftovers(&records, &req, &ctx, &recycle))
     })

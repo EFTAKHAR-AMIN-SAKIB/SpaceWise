@@ -3,7 +3,8 @@
 //! Matching is deliberately strict: a folder only counts when its whole name equals the app's
 //! name or install-folder name (never a partial match), it sits in a well-known app-data
 //! location, and no other installed app claims it. Every candidate still goes through the
-//! HardGuard and the cleanup rules; Program Files / ProgramData stay Locked (remove by hand).
+//! HardGuard and the cleanup rules. Program Files / ProgramData leftovers are Not recommended at
+//! best (owner decision) — see `shared_location.rs`.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -15,6 +16,7 @@ use crate::apps::measure::measure_path;
 use crate::apps::model::{
     AppLeftover, AppRecord, LeftoverConfidence, LeftoverKind, LeftoverRecord,
 };
+use crate::apps::shared_location::all_users_leftover_allowed;
 use crate::apps::usage::{is_inside, RunningExe};
 use crate::cleaner::preflight::stricter_safety;
 use crate::models::Safety;
@@ -355,18 +357,37 @@ fn mtime_ms(path: &Path) -> i64 {
         .map_or(0, |d| d.as_millis() as i64)
 }
 
-/// Current safety of a path: at least Review, stricter if the guard or rules say so.
-pub(crate) fn current_safety(
-    path: &Path,
-    is_dir: bool,
-    classifier: &Classifier,
-) -> (Safety, Option<String>) {
+pub(crate) struct PathSafety {
+    pub safety: Safety,
+    pub lock_reason: Option<String>,
+    /// Relaxed from the guard's Program Files / ProgramData lock (see `shared_location.rs`).
+    pub all_users: bool,
+}
+
+/// Current safety of a path: at least Review, stricter if the guard or rules say so. The only
+/// relaxation is an app's own all-users folder, which becomes Not recommended (never Review).
+pub(crate) fn current_safety(path: &Path, is_dir: bool, ctx: &LeftoverContext<'_>) -> PathSafety {
     let reparse = is_dir && is_dir_reparse_point(path);
-    if let Some(reason) = classifier.guard().is_locked(path, reparse) {
-        return (Safety::Locked, Some(reason.to_string()));
+    if let Some(reason) = ctx.classifier.guard().is_locked(path, reparse) {
+        let all_users = all_users_leftover_allowed(&normalize_path(path), reason, ctx.resolver);
+        return PathSafety {
+            safety: if all_users {
+                Safety::NotRecommended
+            } else {
+                Safety::Locked
+            },
+            lock_reason: (!all_users).then(|| reason.to_string()),
+            all_users,
+        };
     }
-    let res = classifier.classify_path(path, is_dir, mtime_ms(path), reparse, false);
-    (stricter_safety(Safety::Review, res.safety), None)
+    let res = ctx
+        .classifier
+        .classify_path(path, is_dir, mtime_ms(path), reparse, false);
+    PathSafety {
+        safety: stricter_safety(Safety::Review, res.safety),
+        lock_reason: None,
+        all_users: false,
+    }
 }
 
 /// Finds what `app` left behind. Read-only.
@@ -393,7 +414,7 @@ pub fn find_leftovers(app: &AppRecord, ctx: &LeftoverContext<'_>) -> Vec<Leftove
     kept.into_iter()
         .enumerate()
         .map(|(idx, (c, norm))| {
-            let (safety, lock_reason) = current_safety(&c.path, c.is_dir, ctx.classifier);
+            let ps = current_safety(&c.path, c.is_dir, ctx);
             let size = measure_path(&c.path).bytes;
             let in_use = ctx.running.iter().any(|r| is_inside(&r.path_norm, &norm));
             let name = c
@@ -410,9 +431,10 @@ pub fn find_leftovers(app: &AppRecord, ctx: &LeftoverContext<'_>) -> Vec<Leftove
                     is_dir: c.is_dir,
                     size_bytes: size,
                     confidence: c.confidence,
-                    safety,
-                    lock_reason,
+                    safety: ps.safety,
+                    lock_reason: ps.lock_reason,
                     in_use,
+                    all_users: ps.all_users,
                 },
                 path: c.path,
             }

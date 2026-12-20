@@ -1,4 +1,4 @@
-import { AppWindow, FlaskConical, Loader2, RefreshCw, Search } from 'lucide-react';
+import { AppWindow, FlaskConical, Loader2, RefreshCw, Search, ShieldCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppRow } from '@/components/apps/AppRow';
@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { Notice } from '@/components/Notice';
 import { Card } from '@/components/ui/Card';
+import { relaunchAsAdmin } from '@/lib/api';
 import { resetDemoApp } from '@/lib/appsApi';
 import { type AppFilter, type AppSort, filterApps, sortApps, usageStatus } from '@/lib/appUsage';
 import { formatBytes, formatCount } from '@/lib/format';
@@ -32,6 +33,7 @@ export function Apps() {
   const { t } = useTranslation();
   const language = useSettingsStore((s) => s.language);
   const sandboxMode = useSettingsStore((s) => s.sandboxMode);
+  const isAdmin = useSettingsStore((s) => s.isAdmin);
   const { apps, loaded, loading, measuring, error, load } = useAppsStore();
 
   const [filter, setFilter] = useState<AppFilter>('all');
@@ -98,6 +100,20 @@ export function Apps() {
           }
         >
           {t('apps.sandboxNotice')}
+        </Notice>
+      ) : null}
+
+      {!sandboxMode && !isAdmin ? (
+        <Notice
+          tone="info"
+          action={
+            <button type="button" className="chip h-7" onClick={() => void relaunchAsAdmin().catch(() => {})}>
+              <ShieldCheck className="w-3.5 h-3.5" />
+              {t('apps.adminRestart')}
+            </button>
+          }
+        >
+          {t('apps.adminNotice')}
         </Notice>
       ) : null}
 

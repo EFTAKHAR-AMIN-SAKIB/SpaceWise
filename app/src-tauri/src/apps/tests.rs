@@ -74,12 +74,17 @@ fn test_demo_uninstall_leftovers_flow() {
         .iter()
         .find(|l| ends_with(l, r"fakeprogramdata\demo notes"))
         .expect("programdata");
+    // Owner decision: an app's own all-users folder is offered, but only as Not recommended.
     assert_eq!(
         pd.safety,
-        Safety::Locked,
-        "ProgramData stays Locked (remove by hand)"
+        Safety::NotRecommended,
+        "ProgramData needs the typed override"
     );
-    assert!(pd.lock_reason.is_some());
+    assert!(pd.all_users && pd.lock_reason.is_none());
+    assert!(dtos
+        .iter()
+        .filter(|l| !l.all_users)
+        .all(|l| l.safety == Safety::Review));
 
     assert!(dtos
         .iter()
@@ -110,7 +115,7 @@ fn test_demo_uninstall_leftovers_flow() {
     };
     assert!(find_leftovers(&app, &ctx_twin).is_empty());
 
-    // Delete everything that was found (incl. the Locked one): Locked must be skipped.
+    // Delete everything without the override: the Not-recommended ProgramData folder is skipped.
     let ids: Vec<u32> = found.iter().map(|r| r.dto.id).collect();
     let req = DeleteRequest {
         ids: &ids,
@@ -118,17 +123,44 @@ fn test_demo_uninstall_leftovers_flow() {
         sandbox_mode: true,
         sandbox_root: &default_sandbox_root(),
         history_tag: "app-leftover:Demo Notes",
+        elevated: false,
     };
     let (res, history) = delete_leftovers(&found, &req, &ctx, &sandbox_remove);
     assert_eq!(
         res.skipped_count, 1,
-        "only the Locked ProgramData folder is skipped: {:?}",
+        "only the ProgramData folder (no override) is skipped: {:?}",
         res.outcomes
     );
     assert_eq!(res.cleaned_count as usize, found.len() - 1);
     assert_eq!(history.len(), found.len());
     assert!(!Path::new(&roaming.path).exists());
-    assert!(Path::new(&pd.path).exists(), "Locked folder must remain");
+    assert!(
+        Path::new(&pd.path).exists(),
+        "un-confirmed folder must remain"
+    );
+    assert!(res.outcomes.iter().any(|o| o.id == pd.id
+        && o.reason
+            .as_deref()
+            .is_some_and(|r| r.contains("typed confirmation"))));
+
+    // With the override but a failing removal (no admin rights): the reason explains it.
+    let pd_only = [pd.id];
+    let req_pd = DeleteRequest {
+        ids: &pd_only,
+        override_ids: &pd_only,
+        ..req
+    };
+    let deny = |_: &Path| Err::<(), String>("Access is denied.".into());
+    let (res_deny, _) = delete_leftovers(&found, &req_pd, &ctx, &deny);
+    assert_eq!(res_deny.cleaned_count, 0);
+    assert!(res_deny.outcomes[0]
+        .reason
+        .as_deref()
+        .is_some_and(|r| r.contains("administrator")));
+    // With the override it is removed.
+    let (res_pd, _) = delete_leftovers(&found, &req_pd, &ctx, &sandbox_remove);
+    assert_eq!(res_pd.cleaned_count, 1, "{:?}", res_pd.outcomes);
+    assert!(!Path::new(&pd.path).exists());
     // Decoys untouched.
     assert!(PathBuf::from(format!(r"{}\Notes\keep.txt", resolver.appdata)).exists());
 
@@ -145,6 +177,7 @@ fn test_demo_uninstall_leftovers_flow() {
             safety: Safety::Review,
             lock_reason: None,
             in_use: false,
+            all_users: false,
         },
         path: PathBuf::from(r"C:\spacewise-test-never-exists\x"),
     };

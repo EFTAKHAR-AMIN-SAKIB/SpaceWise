@@ -548,7 +548,7 @@
       "inUse": "ব্যবহার হচ্ছে",
       "open": "খুলুন",
       "lockedTitle": "নিজে হাতে মুছুন",
-      "lockedHint": "SpaceWise কখনো Program Files, ProgramData বা অন্য সুরক্ষিত জায়গার ভেতরে কিছু মোছে না। নিশ্চিত হলে খুলে নিজে মুছে দিন।",
+      "lockedHint": "SpaceWise কখনো Windows-এর সিস্টেম ফোল্ডার, শেয়ার করা ফোল্ডার বা অন্য অ্যাপ ব্যবহার করতে পারে এমন কিছু মোছে না। নিশ্চিত হলে খুলে নিজে মুছে দিন।",
       "notRecWarn": "আপনি \"Not recommended\" আইটেম সিলেক্ট করেছেন। এগুলোও মুছতে চাইলে নিচে নিশ্চিত করুন।",
       "deleteBtn": "{{count}}টি Recycle Bin-এ পাঠান ({{size}})",
       "deleting": "Recycle Bin-এ পাঠানো হচ্ছে…",
@@ -562,7 +562,11 @@
       "emptyBinConfirm": "এটি Recycle Bin-এর সবকিছু স্থায়ীভাবে মুছে ফেলবে — শুধু এই ফাইলগুলো নয়। এটি আর ফেরানো যাবে না।",
       "emptyBinYes": "হ্যাঁ, খালি করুন",
       "binEmptied": "Recycle Bin খালি হয়েছে।",
-      "done": "শেষ"
+      "done": "শেষ",
+      "allUsers": "সব ইউজারের",
+      "allUsersTip": "এই ফোল্ডারটি Program Files বা ProgramData-তে, যা এই কম্পিউটারের সব ইউজার ও প্রোগ্রাম মিলে ব্যবহার করে।",
+      "allUsersWarn": "কিছু সিলেক্ট করা ফোল্ডার Program Files বা ProgramData-তে আছে। আনইনস্টলের পর এগুলো সাধারণত শুধু বাকি থাকা ফাইল, কিন্তু অন্য কোনো প্রোগ্রাম এখনো ব্যবহার করলে সেটা কাজ করা বন্ধ করে দিতে পারে। এগুলো Recycle Bin-এ যাবে, তাই চাইলে ফিরিয়ে আনতে পারবেন।",
+      "allUsersAdmin": "SpaceWise এখন administrator হিসেবে চলছে না, তাই Windows সম্ভবত এগুলো মুছতে দেবে না। খুলে নিজে মুছতে পারেন, অথবা পরের বার আনইনস্টলের আগে SpaceWise administrator হিসেবে চালু করুন।"
     },
     "leftoverKind": {
       "install_folder": "প্রোগ্রাম ফোল্ডার",
@@ -575,6 +579,8 @@
       "desktop": "ডেস্কটপের শর্টকাট",
       "documents": "আপনার Documents-এ",
       "profile_folder": "আপনার ইউজার ফোল্ডারের লুকানো ফোল্ডার"
-    }
+    },
+    "adminNotice": "টিপ: আনইনস্টল করার আগে SpaceWise \"administrator\" হিসেবে চালু করুন, তাহলে Program Files ও ProgramData-র বাকি ফাইলও মোছা যাবে (আর \"শেষ ব্যবহার\"-এর তথ্যও বেশি দেখা যাবে)।",
+    "adminRestart": "Administrator হিসেবে আবার চালু করুন"
   }
 }

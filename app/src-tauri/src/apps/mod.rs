@@ -8,6 +8,7 @@ pub mod leftover_clean;
 pub mod leftovers;
 pub mod measure;
 pub mod model;
+pub mod shared_location;
 pub mod uninstall;
 pub mod usage;
 

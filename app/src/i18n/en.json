@@ -548,7 +548,7 @@
       "inUse": "In use",
       "open": "Open",
       "lockedTitle": "Remove by hand",
-      "lockedHint": "SpaceWise never deletes inside Program Files, ProgramData or other protected places. If you're sure, open it and delete it yourself.",
+      "lockedHint": "SpaceWise never deletes Windows system folders, shared folders, or anything another app may use. If you're sure, open it and delete it yourself.",
       "notRecWarn": "You selected Not-recommended items. Confirm below to include them.",
       "deleteBtn": "Move {{count}} to Recycle Bin ({{size}})",
       "deleting": "Moving to Recycle Bin…",
@@ -562,7 +562,11 @@
       "emptyBinConfirm": "This permanently deletes EVERYTHING in the Recycle Bin, not only these leftovers. It cannot be undone.",
       "emptyBinYes": "Yes, empty it",
       "binEmptied": "Recycle Bin emptied.",
-      "done": "Done"
+      "done": "Done",
+      "allUsers": "All users",
+      "allUsersTip": "This folder is in Program Files or ProgramData, which every user and program on this PC shares.",
+      "allUsersWarn": "Some selected folders are in Program Files or ProgramData. After an uninstall they are usually just leftovers, but if another program still uses them, that program may stop working. They go to the Recycle Bin, so you can restore them.",
+      "allUsersAdmin": "SpaceWise is not running as administrator, so Windows will probably refuse to remove these. You can open them and delete them yourself, or next time start SpaceWise as administrator before uninstalling."
     },
     "leftoverKind": {
       "install_folder": "Program folder",
@@ -575,6 +579,8 @@
       "desktop": "Desktop shortcut",
       "documents": "In your Documents",
       "profile_folder": "Hidden folder in your user folder"
-    }
+    },
+    "adminNotice": "Tip: start SpaceWise as administrator before uninstalling, so it can also remove leftovers in Program Files and ProgramData (and show more \"last used\" dates).",
+    "adminRestart": "Restart as administrator"
   }
 }

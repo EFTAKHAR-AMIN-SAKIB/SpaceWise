@@ -25,6 +25,8 @@ pub struct DeleteRequest<'a> {
     pub sandbox_mode: bool,
     pub sandbox_root: &'a Path,
     pub history_tag: &'a str,
+    /// SpaceWise is running as administrator (all-users folders usually need it).
+    pub elevated: bool,
 }
 
 /// Moves the chosen leftovers to the Recycle Bin after re-checking every safety rule.
@@ -62,8 +64,8 @@ pub fn delete_leftovers(
             .map(|n| normalize_token(&n.to_string_lossy()))
             .unwrap_or_default();
 
-        let (safety, lock_reason) = current_safety(path, rec.dto.is_dir, ctx.classifier);
-        let safety = stricter_safety(safety, rec.dto.safety);
+        let ps = current_safety(path, rec.dto.is_dir, ctx);
+        let safety = stricter_safety(ps.safety, rec.dto.safety);
 
         let blocked: Option<String> =
             if req.sandbox_mode && !is_inside_sandbox(path, req.sandbox_root) {
@@ -71,7 +73,10 @@ pub fn delete_leftovers(
             } else if std::fs::symlink_metadata(path).is_err() {
                 Some("It's already gone — it was moved or deleted outside SpaceWise.".into())
             } else if safety == Safety::Locked {
-                Some(lock_reason.unwrap_or_else(|| "Locked — SpaceWise never deletes this.".into()))
+                Some(
+                    ps.lock_reason
+                        .unwrap_or_else(|| "Locked — SpaceWise never deletes this.".into()),
+                )
             } else if safety == Safety::NotRecommended && !confirmed.contains(&rec.dto.id) {
                 Some("Not recommended — it needs your typed confirmation first.".into())
             } else if claimed_by_other(&norm, &token, &others) {
@@ -84,7 +89,13 @@ pub fn delete_leftovers(
 
         let outcome_reason = match blocked {
             Some(reason) => Err(reason),
-            None => remove(path),
+            None => remove(path).map_err(|e| {
+                if ps.all_users && !req.elevated {
+                    format!("{e} Windows protects this all-users folder: restart SpaceWise as administrator (right-click → Run as administrator) and try again.")
+                } else {
+                    e
+                }
+            }),
         };
 
         let (status, reason) = match outcome_reason {

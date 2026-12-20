@@ -14,4 +14,9 @@ lock_reason: string | null,
 /**
  * A running program is using files inside it.
  */
-in_use: boolean, };
+in_use: boolean, 
+/**
+ * Lives in an all-users folder (Program Files / ProgramData / all-users Start Menu): allowed
+ * only as Not recommended, and Windows may need SpaceWise to run as administrator.
+ */
+all_users: boolean, };

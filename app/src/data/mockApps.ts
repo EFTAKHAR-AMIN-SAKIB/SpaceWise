@@ -119,6 +119,7 @@ export const MOCK_LEFTOVERS: AppLeftover[] = [
     safety: 'review',
     lock_reason: null,
     in_use: false,
+    all_users: false,
   },
   {
     id: 1,
@@ -131,6 +132,7 @@ export const MOCK_LEFTOVERS: AppLeftover[] = [
     safety: 'review',
     lock_reason: null,
     in_use: false,
+    all_users: false,
   },
   {
     id: 2,
@@ -143,6 +145,7 @@ export const MOCK_LEFTOVERS: AppLeftover[] = [
     safety: 'review',
     lock_reason: null,
     in_use: false,
+    all_users: false,
   },
   {
     id: 3,
@@ -155,6 +158,7 @@ export const MOCK_LEFTOVERS: AppLeftover[] = [
     safety: 'review',
     lock_reason: null,
     in_use: false,
+    all_users: false,
   },
   {
     id: 4,
@@ -164,8 +168,22 @@ export const MOCK_LEFTOVERS: AppLeftover[] = [
     is_dir: true,
     size_bytes: 1024 * 1024,
     confidence: 'high',
-    safety: 'locked',
-    lock_reason: 'System ProgramData folder.',
+    safety: 'not_recommended',
+    lock_reason: null,
     in_use: false,
+    all_users: true,
+  },
+  {
+    id: 5,
+    path: 'C:\\Users\\you\\AppData\\LocalLow\\Demo Notes',
+    name: 'Demo Notes',
+    kind: 'local_low',
+    is_dir: true,
+    size_bytes: 0,
+    confidence: 'high',
+    safety: 'locked',
+    lock_reason: 'Reparse point or junction — SpaceWise skips these for safety.',
+    in_use: false,
+    all_users: false,
   },
 ];

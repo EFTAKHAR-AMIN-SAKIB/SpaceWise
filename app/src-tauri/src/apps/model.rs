@@ -141,6 +141,9 @@ pub struct AppLeftover {
     pub lock_reason: Option<String>,
     /// A running program is using files inside it.
     pub in_use: bool,
+    /// Lives in an all-users folder (Program Files / ProgramData / all-users Start Menu): allowed
+    /// only as Not recommended, and Windows may need SpaceWise to run as administrator.
+    pub all_users: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

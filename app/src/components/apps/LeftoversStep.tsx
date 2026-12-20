@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/Checkbox';
 import { openAppLocation } from '@/lib/appsApi';
 import { formatBytes, truncateMiddle } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useSettingsStore } from '@/stores/settingsStore';
 import type { AppLeftover, InstalledApp } from '@/types/generated';
 
 const CONFIDENCE_STYLE: Record<AppLeftover['confidence'], string> = {
@@ -67,6 +68,14 @@ function LeftoverLine({
             </span>
           ) : null}
           {item.safety === 'not_recommended' ? <SafetyBadge safety="not_recommended" /> : null}
+          {item.all_users ? (
+            <span
+              className="px-1.5 rounded-full border border-notrec/30 bg-notrec/10 text-notrec text-[10.5px] font-semibold"
+              title={t('apps.wizard.allUsersTip')}
+            >
+              {t('apps.wizard.allUsers')}
+            </span>
+          ) : null}
           {item.in_use ? (
             <span className="px-1.5 rounded-full border border-review/30 bg-review/10 text-review text-[10.5px] font-semibold">
               {t('apps.wizard.inUse')}
@@ -105,12 +114,15 @@ export function LeftoversStep({ app, leftovers, busy, onDelete, onKeep }: Leftov
   const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const [understood, setUnderstood] = useState(false);
   const [typed, setTyped] = useState('');
+  const isAdmin = useSettingsStore((s) => s.isAdmin);
+  const sandboxMode = useSettingsStore((s) => s.sandboxMode);
 
   const removable = useMemo(() => leftovers.filter((l) => l.safety !== 'locked'), [leftovers]);
   const locked = useMemo(() => leftovers.filter((l) => l.safety === 'locked'), [leftovers]);
   const picked = removable.filter((l) => selected.has(l.id));
   const pickedSize = picked.reduce((s, l) => s + l.size_bytes, 0);
   const pickedNotRec = picked.filter((l) => l.safety === 'not_recommended');
+  const pickedAllUsers = pickedNotRec.some((l) => l.all_users);
   const overrideOk = pickedNotRec.length === 0 || (understood && typed.trim() === 'DELETE');
 
   const toggle = (id: number) =>
@@ -192,6 +204,12 @@ export function LeftoversStep({ app, leftovers, busy, onDelete, onKeep }: Leftov
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
             {t('apps.wizard.notRecWarn')}
           </p>
+          {pickedAllUsers ? (
+            <p className="text-xs text-notrec leading-relaxed">{t('apps.wizard.allUsersWarn')}</p>
+          ) : null}
+          {pickedAllUsers && !isAdmin && !sandboxMode ? (
+            <p className="text-xs text-muted leading-relaxed">{t('apps.wizard.allUsersAdmin')}</p>
+          ) : null}
           <label className="flex items-start gap-2 text-[13px] cursor-pointer">
             <input
               type="checkbox"
