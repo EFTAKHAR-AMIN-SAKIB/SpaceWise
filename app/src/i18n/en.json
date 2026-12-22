@@ -460,7 +460,8 @@
       "label": "Sort",
       "size": "Largest first",
       "name": "Name (A–Z)",
-      "lastUsed": "Least recently used"
+      "lastUsed": "Least recently used",
+      "installed": "Newest installed"
     },
     "refresh": "Refresh",
     "loading": "Reading the list of installed apps…",
@@ -512,6 +513,63 @@
     "sizeLabel": "Size",
     "lastUsedLabel": "Last used",
     "unknownValue": "Unknown",
+    "installSource": {
+      "registry": "Installer record",
+      "folder_created": "Folder created",
+      "registry_modified": "Registry record",
+      "unknown": "Unknown"
+    },
+    "details": {
+      "loading": "Checking background activity, permissions & signature…",
+      "trustHeading": "Trust & scope",
+      "signatureVerified": "Digitally signed",
+      "signatureVerifiedSigner": "Signed by {{signer}}",
+      "signatureUnsigned": "Unsigned program",
+      "signatureUnsignedHint": "No digital signature was found on the main program file. Some older or open-source tools are unsigned, but be extra cautious if you don't recognize it.",
+      "signatureInvalid": "Signature invalid",
+      "signatureInvalidSigner": "Signature invalid ({{signer}})",
+      "signatureInvalidHint": "The digital signature did not pass offline verification (it may be expired, untrusted, or modified).",
+      "signatureUnknown": "Signature not checked",
+      "scopeAllUsers": "All users (system-wide)",
+      "scopePerUser": "Your account only",
+      "hasAdminService": "Runs system-level service or driver",
+      "backgroundHeading": "Background activity",
+      "runningNow": "Running right now",
+      "notRunning": "Not running right now",
+      "noStartup": "Does not start automatically with Windows",
+      "startupLoc": {
+        "current_user_run": "Your sign-in",
+        "all_users_run": "All users",
+        "startup_folder": "Startup folder"
+      },
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "noServices": "No background Windows services or drivers",
+      "startType": {
+        "auto": "Automatic",
+        "manual": "Manual",
+        "disabled": "Disabled",
+        "other": "Other"
+      },
+      "driverTag": "Driver",
+      "systemTag": "System",
+      "permissionsHeading": "Permissions & access",
+      "noPrivacyAccess": "No camera, mic, or location access recorded by Windows",
+      "inUseNow": "In use now",
+      "cap": {
+        "camera": "Camera",
+        "microphone": "Microphone",
+        "location": "Location",
+        "contacts": "Contacts",
+        "screen_capture": "Screen capture",
+        "passkeys": "Passkeys",
+        "files": "File libraries"
+      },
+      "noFirewallRules": "No custom Windows Firewall allow rules",
+      "firewallInbound": "Incoming connections allowed ({{count}})",
+      "firewallOutbound": "Outgoing rules ({{count}})",
+      "windowsNote": "Note: Classic Windows desktop apps inherit your account's normal access to files and the internet — Windows only logs privacy permissions like camera, microphone, and location."
+    },
     "wizard": {
       "confirmTitle": "Uninstall {{name}}?",
       "whatHappens": "What happens:",

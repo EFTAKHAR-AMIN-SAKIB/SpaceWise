@@ -29,4 +29,13 @@ describe('filterApps / sortApps', () => {
     expect(sorted[0].size_bytes).toBeGreaterThanOrEqual(sorted[1].size_bytes);
     expect(MOCK_APPS.map((a) => a.id)).toEqual(before);
   });
+
+  it('sorts by newest installed date with unknown dates last', () => {
+    const sample = [
+      { ...MOCK_APPS[0], id: 'old', install_date_ms: 1_600_000_000_000 },
+      { ...MOCK_APPS[0], id: 'none', install_date_ms: null },
+      { ...MOCK_APPS[0], id: 'new', install_date_ms: 1_750_000_000_000 },
+    ];
+    expect(sortApps(sample, 'installed').map((a) => a.id)).toEqual(['new', 'old', 'none']);
+  });
 });

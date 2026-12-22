@@ -4,6 +4,7 @@
 pub mod classify;
 pub mod demo;
 pub mod icons;
+pub mod inspect;
 pub mod inventory;
 pub mod leftover_clean;
 pub mod leftovers;
@@ -11,6 +12,7 @@ pub mod measure;
 pub mod model;
 pub mod png;
 pub mod shared_location;
+pub mod signature;
 pub mod uninstall;
 pub mod usage;
 
@@ -33,4 +35,8 @@ pub struct AppsState {
     pub leftovers: HashMap<String, Vec<LeftoverRecord>>,
     /// App icons already read this session ("path|index" → PNG data URL, or None if unreadable).
     pub icon_cache: HashMap<String, Option<String>>,
+    /// Cached read-only snapshot of startup entries, services, privacy history, and firewall rules.
+    pub inspection_snapshot: Option<inspect::SystemInspectionSnapshot>,
+    /// Cached deep app details per session refresh (running state is refreshed on read).
+    pub details_cache: HashMap<String, model::AppDetails>,
 }

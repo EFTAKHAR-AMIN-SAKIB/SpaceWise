@@ -1,11 +1,11 @@
-import { ChevronDown, FolderOpen, Info, Trash2 } from 'lucide-react';
+import { ChevronDown, Info, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AppDetailsPanel } from '@/components/apps/AppDetailsPanel';
 import { SafetyBadge } from '@/components/SafetyBadge';
 import { Button } from '@/components/ui/Button';
-import { openAppLocation } from '@/lib/appsApi';
 import { usageStatus } from '@/lib/appUsage';
-import { formatBytes, formatDate, formatRelativeTime } from '@/lib/format';
+import { formatBytes, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useAppsStore } from '@/stores/appsStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -92,7 +92,6 @@ interface AppRowProps {
 
 export function AppRow({ app, onUninstall }: AppRowProps) {
   const { t } = useTranslation();
-  const language = useSettingsStore((s) => s.language);
   const [open, setOpen] = useState(false);
   const locked = app.safety === 'locked';
 
@@ -155,43 +154,7 @@ export function AppRow({ app, onUninstall }: AppRowProps) {
         </Button>
       </div>
 
-      {open ? (
-        <div className="mt-3 ml-[48px] rounded-[12px] border border-border bg-bg/50 p-3.5 text-[13px] space-y-2.5 animate-fade">
-          <p className="leading-relaxed text-muted">
-            {locked && app.lock_reason ? t(`apps.lock.${app.lock_reason}`) : t(`apps.explain.${app.kind}`)}
-          </p>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
-            <dt className="text-faint">{t('apps.publisher')}</dt>
-            <dd>{app.publisher ?? t('apps.unknownValue')}</dd>
-            <dt className="text-faint">{t('apps.version')}</dt>
-            <dd>{app.version ?? t('apps.unknownValue')}</dd>
-            <dt className="text-faint">{t('apps.installed')}</dt>
-            <dd>
-              {app.install_date_ms ? formatDate(app.install_date_ms, language) : t('apps.unknownValue')}
-              {app.per_user ? <span className="text-faint"> · {t('apps.perUser')}</span> : null}
-            </dd>
-            <dt className="text-faint">{t('apps.sizeLabel')}</dt>
-            <dd>
-              {app.size_source === 'unknown' ? t('apps.size.unknown') : formatBytes(app.size_bytes)}
-              <span className="text-faint"> · {t(`apps.size.${app.size_source}`)}</span>
-            </dd>
-            <dt className="text-faint">{t('apps.lastUsedLabel')}</dt>
-            <dd>
-              <UsageText app={app} />
-            </dd>
-            <dt className="text-faint">{t('apps.location')}</dt>
-            <dd className="font-mono text-[11.5px] break-all text-muted">
-              {app.install_dir ?? t('apps.unknownValue')}
-            </dd>
-          </dl>
-          {app.install_dir ? (
-            <Button size="sm" variant="quiet" onClick={() => void openAppLocation(app.id, null).catch(() => {})}>
-              <FolderOpen className="w-3.5 h-3.5" />
-              {t('apps.openFolder')}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      {open ? <AppDetailsPanel app={app} locked={locked} usageNode={<UsageText app={app} />} /> : null}
     </div>
   );
 }

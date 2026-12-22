@@ -60,6 +60,113 @@ pub enum UninstallMethod {
     None,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub enum InstallDateSource {
+    /// Reported directly by the app's installer in the registry.
+    Registry,
+    /// When the app's install folder was created on disk.
+    FolderCreated,
+    /// When Windows last updated the app's uninstall registry entry.
+    RegistryModified,
+    Unknown,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub enum SignatureStatus {
+    Verified,
+    Unsigned,
+    Invalid,
+    Unknown,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub enum StartupLocation {
+    CurrentUserRun,
+    AllUsersRun,
+    StartupFolder,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct AppStartupItem {
+    pub name: String,
+    pub location: StartupLocation,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub enum ServiceStartType {
+    Auto,
+    Manual,
+    Disabled,
+    Other,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct AppServiceItem {
+    pub name: String,
+    pub display_name: String,
+    pub start_type: ServiceStartType,
+    pub is_driver: bool,
+    pub runs_as_system: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub enum PrivacyCapability {
+    Camera,
+    Microphone,
+    Location,
+    Contacts,
+    ScreenCapture,
+    Passkeys,
+    Files,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct AppPrivacyAccess {
+    pub capability: PrivacyCapability,
+    #[ts(type = "number | null")]
+    pub last_used_ms: Option<i64>,
+    pub in_use_now: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct AppFirewallAccess {
+    pub inbound_allow_count: u32,
+    pub outbound_allow_count: u32,
+}
+
+/// Deep, read-only background activity, permissions, and trust details for one installed app.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct AppDetails {
+    pub id: String,
+    pub running: bool,
+    pub running_processes: Vec<String>,
+    pub startup_items: Vec<AppStartupItem>,
+    pub services: Vec<AppServiceItem>,
+    pub privacy_access: Vec<AppPrivacyAccess>,
+    pub firewall: AppFirewallAccess,
+    pub signature_status: SignatureStatus,
+    pub signature_signer: Option<String>,
+    pub main_exe: Option<String>,
+    pub has_system_scope: bool,
+    pub has_admin_service: bool,
+}
+
 /// One installed app, as shown in the Apps list.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../src/types/generated/")]
@@ -70,6 +177,7 @@ pub struct InstalledApp {
     pub version: Option<String>,
     #[ts(type = "number | null")]
     pub install_date_ms: Option<i64>,
+    pub install_date_source: InstallDateSource,
     pub install_dir: Option<String>,
     #[ts(type = "number")]
     pub size_bytes: u64,
@@ -186,6 +294,7 @@ pub struct AppRecord {
     pub publisher: Option<String>,
     pub version: Option<String>,
     pub install_date_ms: Option<i64>,
+    pub install_date_source: InstallDateSource,
     /// Validated install folder (never a drive root, Windows folder or shared parent folder).
     pub install_dir: Option<PathBuf>,
     /// Raw registry `DisplayIcon` value (icon file + index), if any.

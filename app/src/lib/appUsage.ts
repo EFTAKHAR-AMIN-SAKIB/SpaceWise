@@ -20,7 +20,7 @@ export function usageStatus(
 }
 
 export type AppFilter = 'all' | 'running' | 'unused' | 'unknown' | 'large';
-export type AppSort = 'size' | 'name' | 'lastUsed';
+export type AppSort = 'size' | 'name' | 'lastUsed' | 'installed';
 
 export const LARGE_APP_BYTES = 1024 * 1024 * 1024;
 
@@ -52,6 +52,13 @@ export function sortApps(apps: InstalledApp[], sort: AppSort): InstalledApp[] {
   const out = [...apps];
   if (sort === 'name') {
     out.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (sort === 'installed') {
+    // Newest installed first, unknown dates at the end.
+    out.sort((a, b) => {
+      const ta = a.install_date_ms ?? Number.NEGATIVE_INFINITY;
+      const tb = b.install_date_ms ?? Number.NEGATIVE_INFINITY;
+      return tb - ta;
+    });
   } else if (sort === 'lastUsed') {
     // Oldest use first (the best removal candidates), unknown at the end.
     out.sort((a, b) => {

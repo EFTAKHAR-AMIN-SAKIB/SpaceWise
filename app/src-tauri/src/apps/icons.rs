@@ -57,7 +57,7 @@ fn is_helper_exe(stem: &str) -> bool {
 
 /// The app's main exe in its install folder (or its `bin` folder): name matches the app, or it
 /// is the only exe there.
-fn exe_in_install_dir(app: &AppRecord) -> Option<PathBuf> {
+pub(crate) fn exe_in_install_dir(app: &AppRecord) -> Option<PathBuf> {
     let dir = app.install_dir.as_ref()?;
     main_exe_in(dir, app).or_else(|| main_exe_in(&dir.join("bin"), app))
 }

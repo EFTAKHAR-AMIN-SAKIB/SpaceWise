@@ -1,4 +1,4 @@
-import type { AppLeftover, InstalledApp } from '@/types/generated';
+import type { AppDetails, AppLeftover, InstalledApp } from '@/types/generated';
 
 /** Browser-preview data only (never used inside the real desktop app). */
 const DAY = 86_400_000;
@@ -9,6 +9,7 @@ function app(partial: Partial<InstalledApp> & Pick<InstalledApp, 'id' | 'name'>)
     publisher: null,
     version: null,
     install_date_ms: now - 400 * DAY,
+    install_date_source: 'registry',
     install_dir: `C:\\Program Files\\${partial.name}`,
     size_bytes: 0,
     size_source: 'estimated',
@@ -63,6 +64,8 @@ export const MOCK_APPS: InstalledApp[] = [
     name: 'The KMPlayer',
     publisher: 'PandoraTV',
     version: '2.9.4',
+    install_date_ms: now - 120 * DAY,
+    install_date_source: 'folder_created',
     size_bytes: 64 * 1024 * 1024,
     last_used_ms: null,
   }),
@@ -187,3 +190,45 @@ export const MOCK_LEFTOVERS: AppLeftover[] = [
     all_users: false,
   },
 ];
+
+export const MOCK_APP_DETAILS: Record<string, AppDetails> = {
+  'demo:demo-notes': {
+    id: 'demo:demo-notes',
+    running: false,
+    running_processes: [],
+    startup_items: [{ name: 'Demo Notes', location: 'current_user_run', enabled: true }],
+    services: [],
+    privacy_access: [{ capability: 'microphone', last_used_ms: now - 2 * DAY, in_use_now: false }],
+    firewall: { inbound_allow_count: 0, outbound_allow_count: 1 },
+    signature_status: 'unsigned',
+    signature_signer: null,
+    main_exe: 'C:\\Users\\you\\AppData\\Local\\Programs\\Demo Notes\\DemoNotes.exe',
+    has_system_scope: false,
+    has_admin_service: false,
+  },
+  'hklm64:chrome': {
+    id: 'hklm64:chrome',
+    running: true,
+    running_processes: ['chrome.exe'],
+    startup_items: [{ name: 'GoogleChromeAutoLaunch', location: 'current_user_run', enabled: true }],
+    services: [
+      {
+        name: 'GoogleUpdaterService',
+        display_name: 'Google Updater Service',
+        start_type: 'auto',
+        is_driver: false,
+        runs_as_system: true,
+      },
+    ],
+    privacy_access: [
+      { capability: 'microphone', last_used_ms: now - 3600_000, in_use_now: false },
+      { capability: 'camera', last_used_ms: now - 5 * DAY, in_use_now: false },
+    ],
+    firewall: { inbound_allow_count: 1, outbound_allow_count: 2 },
+    signature_status: 'verified',
+    signature_signer: 'Google LLC',
+    main_exe: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    has_system_scope: true,
+    has_admin_service: true,
+  },
+};

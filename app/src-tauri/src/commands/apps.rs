@@ -9,10 +9,11 @@ use tauri::State;
 
 use crate::apps::demo::{self, build_demo_fixture, demo_is_installed, demo_record};
 use crate::apps::icons::{icon_data_url, icon_source};
+use crate::apps::inspect::{inspect_app, SystemInspectionSnapshot};
 use crate::apps::inventory::read_installed_apps;
 use crate::apps::leftovers::record_tokens;
 use crate::apps::measure::measure_path;
-use crate::apps::model::{AppMeasurement, AppRecord, InstalledApp, SizeSource};
+use crate::apps::model::{AppDetails, AppMeasurement, AppRecord, InstalledApp, SizeSource};
 use crate::apps::usage::{
     last_used_from_prefetch, read_prefetch, read_userassist, running_exes, running_in_dir,
     RunningExe, UsageIndex,
@@ -43,6 +44,7 @@ fn to_dto(rec: &AppRecord, usage: &UsageIndex, running: &[RunningExe]) -> Instal
         publisher: rec.publisher.clone(),
         version: rec.version.clone(),
         install_date_ms: rec.install_date_ms,
+        install_date_source: rec.install_date_source,
         install_dir: rec
             .install_dir
             .as_ref()
@@ -100,7 +102,66 @@ pub async fn list_installed_apps(
 
     let mut apps = apps_lock(&state)?;
     apps.listed = records.into_iter().map(|r| (r.id.clone(), r)).collect();
+    apps.inspection_snapshot = None;
+    apps.details_cache.clear();
     Ok(dtos)
+}
+
+/// Deep, read-only background activity, startup, services, privacy permissions, firewall rules,
+/// and offline Authenticode signature details for one installed app.
+#[tauri::command]
+pub async fn get_app_details(
+    state: State<'_, AppState>,
+    app_id: String,
+) -> Result<AppDetails, AppError> {
+    let (rec, cached_details, cached_snapshot) = {
+        let guard = apps_lock(&state)?;
+        let rec = guard.listed.get(&app_id).cloned().ok_or_else(|| {
+            AppError::InvalidInput("This app list is out of date. Please refresh it.".into())
+        })?;
+        (
+            rec,
+            guard.details_cache.get(&app_id).cloned(),
+            guard.inspection_snapshot.clone(),
+        )
+    };
+
+    if let Some(mut details) = cached_details {
+        let install_dir = rec.install_dir.clone();
+        let running_processes = run_blocking(move || {
+            let running = running_exes();
+            Ok(install_dir
+                .as_deref()
+                .map(|d| running_in_dir(d, &running))
+                .unwrap_or_default())
+        })
+        .await?;
+        details.running = !running_processes.is_empty();
+        details.running_processes = running_processes;
+        return Ok(details);
+    }
+
+    let snapshot = match cached_snapshot {
+        Some(snap) => snap,
+        None => {
+            let snap =
+                run_blocking(|| Ok(SystemInspectionSnapshot::capture(&PathResolver::for_system())))
+                    .await?;
+            apps_lock(&state)?.inspection_snapshot = Some(snap.clone());
+            snap
+        }
+    };
+
+    let details = run_blocking(move || {
+        let running = running_exes();
+        Ok(inspect_app(&rec, &snapshot, &running))
+    })
+    .await?;
+
+    apps_lock(&state)?
+        .details_cache
+        .insert(app_id, details.clone());
+    Ok(details)
 }
 
 /// Slow pass: real folder sizes + Prefetch usage (Prefetch only readable as administrator).

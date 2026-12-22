@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { getAppIcons, listInstalledApps, measureInstalledApps } from '@/lib/appsApi';
-import type { InstalledApp } from '@/types/generated';
+import { getAppDetails, getAppIcons, listInstalledApps, measureInstalledApps } from '@/lib/appsApi';
+import type { AppDetails, InstalledApp } from '@/types/generated';
 
 interface AppsStoreState {
   apps: InstalledApp[];
@@ -9,10 +9,15 @@ interface AppsStoreState {
   measuring: boolean;
   /** Real app icons (PNG data URLs) by app id; missing = letter avatar. */
   icons: Record<string, string>;
+  /** Deep background / permissions / signature details, loaded lazily on expand. */
+  details: Record<string, AppDetails>;
+  detailsLoading: Record<string, boolean>;
+  detailsError: Record<string, string | null>;
   error: string | null;
   /** Bumped on every load so a late "measure" result for an old list is ignored. */
   generation: number;
   load: () => Promise<void>;
+  loadDetails: (appId: string) => Promise<void>;
 }
 
 function errorText(err: unknown): string {
@@ -25,13 +30,23 @@ export const useAppsStore = create<AppsStoreState>((set, get) => ({
   loading: false,
   measuring: false,
   icons: {},
+  details: {},
+  detailsLoading: {},
+  detailsError: {},
   error: null,
   generation: 0,
 
   load: async () => {
     if (get().loading) return;
     const generation = get().generation + 1;
-    set({ loading: true, error: null, generation });
+    set({
+      loading: true,
+      error: null,
+      generation,
+      details: {},
+      detailsLoading: {},
+      detailsError: {},
+    });
     try {
       const apps = await listInstalledApps();
       if (get().generation !== generation) return;
@@ -69,6 +84,30 @@ export const useAppsStore = create<AppsStoreState>((set, get) => ({
       });
     } catch {
       if (get().generation === generation) set({ measuring: false });
+    }
+  },
+
+  loadDetails: async (appId: string) => {
+    const state = get();
+    if (state.detailsLoading[appId]) return;
+    const generation = state.generation;
+    set({
+      detailsLoading: { ...state.detailsLoading, [appId]: true },
+      detailsError: { ...state.detailsError, [appId]: null },
+    });
+    try {
+      const info = await getAppDetails(appId);
+      if (get().generation !== generation) return;
+      set({
+        details: { ...get().details, [appId]: info },
+        detailsLoading: { ...get().detailsLoading, [appId]: false },
+      });
+    } catch (err) {
+      if (get().generation !== generation) return;
+      set({
+        detailsLoading: { ...get().detailsLoading, [appId]: false },
+        detailsError: { ...get().detailsError, [appId]: errorText(err) },
+      });
     }
   },
 }));

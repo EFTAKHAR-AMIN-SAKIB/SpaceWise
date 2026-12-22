@@ -6,7 +6,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::apps::classify::{app_safety, classify_kind};
-use crate::apps::model::{AppRecord, AppSource, UninstallMethod};
+use crate::apps::inventory::folder_created_ms;
+use crate::apps::model::{AppRecord, AppSource, InstallDateSource, UninstallMethod};
 use crate::error::AppError;
 use crate::rules::paths::PathResolver;
 use crate::sandbox::{default_sandbox_root, is_inside_sandbox};
@@ -103,6 +104,13 @@ pub fn demo_is_installed() -> bool {
 
 pub fn demo_record() -> AppRecord {
     let r = demo_resolver();
+    let install_dir = demo_install_dir(&r);
+    let install_date_ms = folder_created_ms(&install_dir);
+    let install_date_source = if install_date_ms.is_some() {
+        InstallDateSource::FolderCreated
+    } else {
+        InstallDateSource::Unknown
+    };
     let kind = classify_kind(DEMO_APP_NAME, Some("SpaceWise Sandbox"));
     AppRecord {
         id: DEMO_APP_ID.to_string(),
@@ -110,8 +118,9 @@ pub fn demo_record() -> AppRecord {
         name: DEMO_APP_NAME.to_string(),
         publisher: Some("SpaceWise Sandbox".to_string()),
         version: Some("1.0.0".to_string()),
-        install_date_ms: None,
-        install_dir: Some(demo_install_dir(&r)),
+        install_date_ms,
+        install_date_source,
+        install_dir: Some(install_dir),
         display_icon: None,
         estimated_bytes: Some(5 * 1024 * 1024),
         uninstall_cmd: None,

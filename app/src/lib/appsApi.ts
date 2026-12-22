@@ -1,7 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
-import { MOCK_APPS, MOCK_LEFTOVERS } from '@/data/mockApps';
+import { MOCK_APP_DETAILS, MOCK_APPS, MOCK_LEFTOVERS } from '@/data/mockApps';
 import { isTauriRuntime } from '@/lib/api';
 import type {
+  AppDetails,
   AppLeftover,
   AppMeasurement,
   InstalledApp,
@@ -47,6 +48,29 @@ export async function getAppIcons(): Promise<Record<string, string>> {
     };
   }
   return invoke<Record<string, string>>('get_app_icons');
+}
+
+export async function getAppDetails(appId: string): Promise<AppDetails> {
+  if (!isTauriRuntime()) {
+    const existing = MOCK_APP_DETAILS[appId];
+    if (existing) return existing;
+    const found = MOCK_APPS.find((a) => a.id === appId);
+    return {
+      id: appId,
+      running: found?.running ?? false,
+      running_processes: found?.running_processes ?? [],
+      startup_items: [],
+      services: [],
+      privacy_access: [],
+      firewall: { inbound_allow_count: 0, outbound_allow_count: 0 },
+      signature_status: 'unknown',
+      signature_signer: null,
+      main_exe: null,
+      has_system_scope: !(found?.per_user ?? false),
+      has_admin_service: false,
+    };
+  }
+  return invoke<AppDetails>('get_app_details', { appId });
 }
 
 export async function closeAppProcesses(appId: string): Promise<string> {

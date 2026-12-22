@@ -17,7 +17,7 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import type { InstalledApp } from '@/types/generated';
 
 const FILTERS: AppFilter[] = ['all', 'running', 'unused', 'unknown', 'large'];
-const SORTS: AppSort[] = ['size', 'lastUsed', 'name'];
+const SORTS: AppSort[] = ['size', 'lastUsed', 'installed', 'name'];
 
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: string }) {
   return (

@@ -460,7 +460,8 @@
       "label": "সাজান",
       "size": "বড়গুলো আগে",
       "name": "নাম (A–Z)",
-      "lastUsed": "সবচেয়ে কম ব্যবহৃত আগে"
+      "lastUsed": "সবচেয়ে কম ব্যবহৃত আগে",
+      "installed": "সর্বশেষ ইনস্টল করা আগে"
     },
     "refresh": "রিফ্রেশ",
     "loading": "ইনস্টল করা অ্যাপের তালিকা পড়া হচ্ছে…",
@@ -512,6 +513,63 @@
     "sizeLabel": "সাইজ",
     "lastUsedLabel": "শেষ ব্যবহার",
     "unknownValue": "জানা নেই",
+    "installSource": {
+      "registry": "ইনস্টলারের রেকর্ড",
+      "folder_created": "ফোল্ডার তৈরির তারিখ",
+      "registry_modified": "রেজিস্ট্রি রেকর্ড",
+      "unknown": "জানা নেই"
+    },
+    "details": {
+      "loading": "ব্যাকগ্রাউন্ড অ্যাক্টিভিটি, পারমিশন ও সিগনেচার চেক করা হচ্ছে…",
+      "trustHeading": "নিরাপত্তা ও পরিধি",
+      "signatureVerified": "ডিজিটাল সিগনেচার ভেরিফাইড",
+      "signatureVerifiedSigner": "সাইন করেছেন: {{signer}}",
+      "signatureUnsigned": "সিগনেচার নেই (Unsigned)",
+      "signatureUnsignedHint": "এই প্রোগ্রামের মূল ফাইলে কোনো ডিজিটাল সিগনেচার পাওয়া যায়নি। কিছু পুরনো বা ওপেন-সোর্স টুলে সিগনেচার থাকে না — তবে অ্যাপটি অপরিচিত হলে সতর্ক থাকুন।",
+      "signatureInvalid": "সিগনেচার সঠিক নয়",
+      "signatureInvalidSigner": "সিগনেচার সঠিক নয় ({{signer}})",
+      "signatureInvalidHint": "অফলাইন চেকিংয়ে এর ডিজিটাল সিগনেচার ভেরিফাই হয়নি (মেয়াদোত্তীর্ণ, অবিশ্বস্ত বা পরিবর্তিত হতে পারে)।",
+      "signatureUnknown": "সিগনেচার চেক করা যায়নি",
+      "scopeAllUsers": "সব ইউজারের জন্য (সিস্টেম-ওয়াইড)",
+      "scopePerUser": "শুধু আপনার অ্যাকাউন্ট",
+      "hasAdminService": "সিস্টেম-লেভেল সার্ভিস বা ড্রাইভার চালায়",
+      "backgroundHeading": "ব্যাকগ্রাউন্ডে চলা ও অটো-স্টার্ট",
+      "runningNow": "এখন ব্যাকগ্রাউন্ডে চলছে",
+      "notRunning": "এখন চলছে না",
+      "noStartup": "Windows চালু হলে অটোমেটিক চালু হয় না",
+      "startupLoc": {
+        "current_user_run": "আপনার সাইন-ইন",
+        "all_users_run": "সব ইউজার",
+        "startup_folder": "স্টার্টআপ ফোল্ডার"
+      },
+      "enabled": "চালু",
+      "disabled": "বন্ধ",
+      "noServices": "কোনো ব্যাকগ্রাউন্ড Windows সার্ভিস বা ড্রাইভার নেই",
+      "startType": {
+        "auto": "অটোমেটিক",
+        "manual": "ম্যানুয়াল",
+        "disabled": "বন্ধ",
+        "other": "অন্যান্য"
+      },
+      "driverTag": "ড্রাইভার",
+      "systemTag": "সিস্টেম",
+      "permissionsHeading": "পারমিশন ও অ্যাক্সেস",
+      "noPrivacyAccess": "Windows-এ ক্যামেরা, মাইক্রোফোন বা লোকেশন ব্যবহারের কোনো রেকর্ড নেই",
+      "inUseNow": "এখন ব্যবহার হচ্ছে",
+      "cap": {
+        "camera": "ক্যামেরা",
+        "microphone": "মাইক্রোফোন",
+        "location": "লোকেশন",
+        "contacts": "কন্টাক্টস",
+        "screen_capture": "স্ক্রিন ক্যাপচার",
+        "passkeys": "পাসকি",
+        "files": "ফাইল লাইব্রেরি"
+      },
+      "noFirewallRules": "কোনো কাস্টম Windows Firewall Allow রুল নেই",
+      "firewallInbound": "বাইরে থেকে ইনকামিং কানেকশন Allow ({{count}}টি)",
+      "firewallOutbound": "আউটগোয়িং রুল ({{count}}টি)",
+      "windowsNote": "নোট: সাধারণ Windows ডেস্কটপ অ্যাপগুলো আপনার অ্যাকাউন্টের মতোই ফাইল ও ইন্টারনেট ব্যবহার করতে পারে — Windows শুধু ক্যামেরা, মাইক্রোফোন, লোকেশনের মতো প্রাইভেসি পারমিশনের রেকর্ড রাখে।"
+    },
     "wizard": {
       "confirmTitle": "{{name}} আনইনস্টল করবেন?",
       "whatHappens": "কী হবে:",

@@ -5,7 +5,9 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use crate::apps::classify::{app_safety, classify_kind};
-use crate::apps::model::{AppLockReason, AppRecord, AppSource, UninstallMethod};
+use crate::apps::model::{
+    AppLockReason, AppRecord, AppSource, InstallDateSource, UninstallMethod,
+};
 use crate::apps::uninstall::{msi_product_code_from, parse_command_line};
 use crate::platform::registry::{Hive, RegKey};
 use crate::rules::paths::{normalize_path, PathResolver};
@@ -83,9 +85,6 @@ fn record_from_key(
 
     let publisher = key.get_string("Publisher");
     let version = key.get_string("DisplayVersion");
-    let install_date_ms = key
-        .get_string("InstallDate")
-        .and_then(|d| parse_install_date(&d));
     let estimated_bytes = key
         .get_dword("EstimatedSize")
         .filter(|kb| *kb > 0)
@@ -114,6 +113,8 @@ fn record_from_key(
                 .and_then(|(exe, _)| exe.parent().map(Path::to_path_buf))
                 .filter(|p| is_reasonable_install_dir(p, resolver))
         });
+
+    let (install_date_ms, install_date_source) = resolve_install_date(key, install_dir.as_deref());
 
     let msi_product_code = if is_msi {
         msi_product_code_from(key_name)
@@ -166,6 +167,7 @@ fn record_from_key(
         publisher,
         version,
         install_date_ms,
+        install_date_source,
         install_dir,
         display_icon,
         estimated_bytes,
@@ -210,15 +212,60 @@ fn exe_from_icon(icon: &str) -> Option<PathBuf> {
     p.is_absolute().then_some(p)
 }
 
-/// "20240315" → milliseconds since 1970 (UTC midnight).
+/// Resolves an app's install date honestly from best source to fallback:
+/// 1. Registry `InstallDate` value, 2. install folder creation time, 3. registry key write time.
+fn resolve_install_date(key: &RegKey, install_dir: Option<&Path>) -> (Option<i64>, InstallDateSource) {
+    if let Some(ms) = key.get_string("InstallDate").and_then(|d| parse_install_date(&d)) {
+        return (Some(ms), InstallDateSource::Registry);
+    }
+    if let Some(ms) = install_dir.and_then(folder_created_ms) {
+        return (Some(ms), InstallDateSource::FolderCreated);
+    }
+    if let Some(ms) = key.last_write_time_ms() {
+        return (Some(ms), InstallDateSource::RegistryModified);
+    }
+    (None, InstallDateSource::Unknown)
+}
+
+/// Folder creation timestamp in Unix milliseconds, sanity-checked to `[2000-01-01, now + 1 day]`.
+pub fn folder_created_ms(dir: &Path) -> Option<i64> {
+    let created = std::fs::metadata(dir).ok()?.created().ok()?;
+    let ms = i64::try_from(created.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis()).ok()?;
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .and_then(|d| i64::try_from(d.as_millis()).ok())
+        .unwrap_or(ms);
+    (946_684_800_000..=now_ms.saturating_add(86_400_000))
+        .contains(&ms)
+        .then_some(ms)
+}
+
+/// `"20240315"`, `"2024-03-15"`, or `"2024/03/15"` → milliseconds since 1970 (UTC midnight).
 pub fn parse_install_date(s: &str) -> Option<i64> {
     let s = s.trim();
-    if s.len() != 8 || !s.chars().all(|c| c.is_ascii_digit()) {
+    let (y, m, d): (i64, i64, i64) = if s.len() == 8 && s.chars().all(|c| c.is_ascii_digit()) {
+        (s[0..4].parse().ok()?, s[4..6].parse().ok()?, s[6..8].parse().ok()?)
+    } else if s.len() == 10 {
+        let bytes = s.as_bytes();
+        let sep = bytes[4];
+        if (sep == b'-' || sep == b'/') && bytes[7] == sep {
+            let ys = &s[0..4];
+            let ms = &s[5..7];
+            let ds = &s[8..10];
+            if !ys.chars().all(|c| c.is_ascii_digit())
+                || !ms.chars().all(|c| c.is_ascii_digit())
+                || !ds.chars().all(|c| c.is_ascii_digit())
+            {
+                return None;
+            }
+            (ys.parse().ok()?, ms.parse().ok()?, ds.parse().ok()?)
+        } else {
+            return None;
+        }
+    } else {
         return None;
-    }
-    let y: i64 = s[0..4].parse().ok()?;
-    let m: i64 = s[4..6].parse().ok()?;
-    let d: i64 = s[6..8].parse().ok()?;
+    };
     if !(1990..=2200).contains(&y) || !(1..=12).contains(&m) || !(1..=31).contains(&d) {
         return None;
     }
@@ -292,8 +339,17 @@ mod tests {
     fn test_install_date() {
         assert_eq!(parse_install_date("19700101"), None); // before 1990: treated as bogus
         assert_eq!(parse_install_date("20240315"), Some(1_710_460_800_000));
-        assert_eq!(parse_install_date("2024-03-15"), None);
+        assert_eq!(parse_install_date("2024-03-15"), Some(1_710_460_800_000));
+        assert_eq!(parse_install_date("2024/03/15"), Some(1_710_460_800_000));
+        assert_eq!(parse_install_date("2024-03/15"), None);
         assert_eq!(parse_install_date("20241345"), None);
+    }
+
+    #[test]
+    fn test_folder_created_ms() {
+        let windir = std::env::var("WINDIR").unwrap_or_else(|_| r"C:\Windows".into());
+        assert!(folder_created_ms(Path::new(&windir)).is_some());
+        assert!(folder_created_ms(Path::new(r"C:\spacewise-does-not-exist-xyz")).is_none());
     }
 
     #[test]

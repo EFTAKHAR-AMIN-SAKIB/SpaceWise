@@ -280,3 +280,84 @@ fn print_real_icons() {
     fs::create_dir_all(&dir).expect("dir");
     fs::write(dir.join("icons.html"), html).expect("write");
 }
+
+/// Diagnostic (read-only): checks install date source, background activity, permissions, and
+/// offline digital signatures across real installed apps on this PC.
+/// `cargo test print_real_app_details -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn print_real_app_details() {
+    use crate::apps::inspect::{inspect_app, SystemInspectionSnapshot};
+    use crate::apps::inventory::read_installed_apps;
+    use crate::apps::usage::running_exes;
+    use crate::rules::paths::PathResolver;
+
+    let resolver = PathResolver::for_system();
+    let t0 = std::time::Instant::now();
+    let apps = read_installed_apps(&resolver);
+    let snap = SystemInspectionSnapshot::capture(&resolver);
+    let running = running_exes();
+    println!(
+        "Loaded {} apps + snapshot + running in {:?}",
+        apps.len(),
+        t0.elapsed()
+    );
+    let mut with_date = 0usize;
+    let mut verified = 0usize;
+    let mut with_startup = 0usize;
+    let mut with_svc = 0usize;
+    let mut with_priv = 0usize;
+    let mut with_fw = 0usize;
+    for a in &apps {
+        let d = inspect_app(a, &snap, &running);
+        if a.install_date_ms.is_some() {
+            with_date += 1;
+        }
+        if matches!(d.signature_status, crate::apps::model::SignatureStatus::Verified) {
+            verified += 1;
+        }
+        if !d.startup_items.is_empty() {
+            with_startup += 1;
+        }
+        if !d.services.is_empty() {
+            with_svc += 1;
+        }
+        if !d.privacy_access.is_empty() {
+            with_priv += 1;
+        }
+        if d.firewall.inbound_allow_count > 0 || d.firewall.outbound_allow_count > 0 {
+            with_fw += 1;
+        }
+        let lower = a.name.to_lowercase();
+        if lower.contains("tap-windows")
+            || lower.contains("chrome")
+            || lower.contains("discord")
+            || lower.contains("bluestacks")
+            || lower.contains("android studio")
+            || lower.contains("mozilla maintenance")
+        {
+            println!(
+                "  {} | date={:?} ({:?}) | sig={:?} ({:?}) | run={} | startup={} | svc={} | priv={:?} | fw=in:{}/out:{}",
+                a.name,
+                a.install_date_ms,
+                a.install_date_source,
+                d.signature_status,
+                d.signature_signer,
+                d.running_processes.len(),
+                d.startup_items.len(),
+                d.services.len(),
+                d.privacy_access
+                    .iter()
+                    .map(|p| p.capability)
+                    .collect::<Vec<_>>(),
+                d.firewall.inbound_allow_count,
+                d.firewall.outbound_allow_count
+            );
+        }
+    }
+    println!(
+        "Summary ({} apps): date={with_date}, verified_sig={verified}, startup={with_startup}, services={with_svc}, privacy={with_priv}, firewall={with_fw}, total_elapsed={:?}",
+        apps.len(),
+        t0.elapsed()
+    );
+}

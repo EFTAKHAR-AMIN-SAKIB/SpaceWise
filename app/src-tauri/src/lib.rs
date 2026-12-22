@@ -65,6 +65,7 @@ pub fn run() {
             commands::apps::list_installed_apps,
             commands::apps::measure_installed_apps,
             commands::apps::get_app_icons,
+            commands::apps::get_app_details,
             commands::apps::close_app_processes,
             commands::uninstall::start_uninstall,
             commands::uninstall::get_uninstall_status,
