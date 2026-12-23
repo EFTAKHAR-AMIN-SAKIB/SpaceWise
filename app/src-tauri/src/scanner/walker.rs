@@ -20,6 +20,7 @@ use crate::rules::loader::load_default_rules;
 use crate::rules::model::RuleTarget;
 use crate::rules::paths::{normalize_path, PathResolver};
 use crate::sandbox::{default_sandbox_root, is_inside_sandbox};
+use crate::scanner::contained::{holds_excluded_folder, mark_with_ancestors, raise_containers};
 use crate::scanner::categories::classify_category;
 use crate::scanner::tree::{compute_top_folders, tally_by_safety, ScanResult, TreeNode};
 
@@ -150,6 +151,9 @@ where
     let mut items_by_id: HashMap<u64, usize> = HashMap::new();
     let mut seen_hardlinks: HashSet<(u32, u64)> = HashSet::new();
     let mut category_totals: HashMap<Category, (u64, u64)> = HashMap::new();
+
+    // Folders that hold something Not recommended (or a folder the user excluded).
+    let mut sensitive_inside: HashSet<usize> = HashSet::new();
 
     let mut next_id: u64 = 1;
     let mut total_files: u64 = 0;
@@ -323,6 +327,14 @@ where
                     },
                 });
                 nodes[parent_idx].children.push(node_idx);
+                if clf.safety == Safety::NotRecommended && parent_claimed_by.is_none() {
+                    mark_with_ancestors(&nodes, &mut sensitive_inside, parent_idx);
+                }
+                if !excluded_norm.is_empty()
+                    && holds_excluded_folder(&normalize_path(&path), &excluded_norm)
+                {
+                    mark_with_ancestors(&nodes, &mut sensitive_inside, node_idx);
+                }
                 dir_index.insert(path, node_idx);
                 dir_ancestor_not_rec.insert(
                     node_idx,
@@ -395,6 +407,10 @@ where
                 let cat = clf
                     .category
                     .unwrap_or_else(|| classify_category(&path_lower, &name_lower, false));
+
+                if clf.safety == Safety::NotRecommended && parent_claimed_by.is_none() {
+                    mark_with_ancestors(&nodes, &mut sensitive_inside, parent_idx);
+                }
 
                 total_files += 1;
                 total_bytes += logical_size;
@@ -563,6 +579,19 @@ where
         items_by_id.insert(n.id, item_idx);
     }
 
+    let detected_projects = detect_projects(&nodes, &items);
+    if cancel.load(Ordering::Relaxed) {
+        return Ok(None);
+    }
+    // A folder is never safer than what it contains.
+    raise_containers(
+        &mut nodes,
+        &mut items,
+        &items_by_id,
+        &detected_projects,
+        &mut sensitive_inside,
+    );
+
     // Build RuleGroups from classified Items (one group per rule_id with matches).
     let rule_meta: HashMap<&str, &crate::rules::model::Rule> = classifier
         .rules()
@@ -650,11 +679,6 @@ where
     if cancel.load(Ordering::Relaxed) {
         return Ok(None);
     }
-    let detected_projects = detect_projects(&nodes, &items);
-    if cancel.load(Ordering::Relaxed) {
-        return Ok(None);
-    }
-
     Ok(Some(ScanResult {
         summary,
         nodes,

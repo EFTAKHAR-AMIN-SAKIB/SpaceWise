@@ -55,3 +55,5 @@ export type { SizeSource } from './SizeSource';
 export type { StartupLocation } from './StartupLocation';
 export type { TreeNodeDto } from './TreeNodeDto';
 export type { UninstallMethod } from './UninstallMethod';
+export type { GrowthEntry } from './GrowthEntry';
+export type { ScanGrowth } from './ScanGrowth';

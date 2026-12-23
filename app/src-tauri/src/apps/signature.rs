@@ -22,7 +22,7 @@ use windows::Win32::Security::WinTrust::{
     WTD_UI_NONE,
 };
 
-use crate::apps::icons::{exe_in_install_dir, parse_icon_location};
+use crate::apps::icons::{exe_in_install_dir, is_helper_exe, parse_icon_location};
 use crate::apps::model::{AppRecord, SignatureStatus};
 use crate::apps::uninstall::parse_command_line;
 use crate::apps::usage::is_inside;
@@ -32,26 +32,57 @@ use crate::rules::paths::normalize_path;
 const TRUST_E_SUBJECT_FORM_UNKNOWN: i32 = 0x800B_0003u32 as i32;
 const TRUST_E_PROVIDER_UNKNOWN: i32 = 0x800B_0001u32 as i32;
 
-/// Finds the best representative `.exe` file for an app (to verify its digital signature).
-pub fn main_exe_for_app(app: &AppRecord) -> Option<PathBuf> {
-    if let Some(icon) = app.display_icon.as_deref() {
-        if let Some((path, _)) = parse_icon_location(icon) {
-            if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) && path.is_file() {
-                return Some(path);
-            }
+// The only results that really mean "something is wrong with this file".
+const TRUST_E_BAD_DIGEST: i32 = 0x8009_6010u32 as i32;
+const CERT_E_REVOKED: i32 = 0x800B_010Cu32 as i32;
+const TRUST_E_EXPLICIT_DISTRUST: i32 = 0x800B_0111u32 as i32;
+
+/// Maps a `WinVerifyTrust` result. We check offline, so an incomplete certificate chain, an
+/// unknown root or an expired certificate only means "couldn't confirm", never "tampered".
+pub(crate) fn status_from_code(code: i32) -> SignatureStatus {
+    match code {
+        c if c == ERROR_SUCCESS.0 as i32 => SignatureStatus::Verified,
+        c if c == TRUST_E_NOSIGNATURE.0
+            || c == TRUST_E_SUBJECT_FORM_UNKNOWN
+            || c == TRUST_E_PROVIDER_UNKNOWN =>
+        {
+            SignatureStatus::Unsigned
         }
+        TRUST_E_BAD_DIGEST | CERT_E_REVOKED | TRUST_E_EXPLICIT_DISTRUST => SignatureStatus::Invalid,
+        _ => SignatureStatus::Unknown,
     }
-    if let Some(exe) = exe_in_install_dir(app) {
-        if exe.is_file() {
-            return Some(exe);
-        }
+}
+
+/// The program file that represents an app, and whether it is the app's MAIN program
+/// (`false` = only an updater / setup / uninstaller could be found).
+pub fn main_exe_for_app(app: &AppRecord, windir_norm: &str) -> Option<(PathBuf, bool)> {
+    let is_helper = |p: &Path| {
+        p.file_stem()
+            .is_none_or(|s| is_helper_exe(&s.to_string_lossy().to_lowercase()))
+    };
+    // Icon files in C:\Windows\Installer are icon stubs made by Windows, not the program.
+    let icon_exe = app
+        .display_icon
+        .as_deref()
+        .and_then(parse_icon_location)
+        .map(|(p, _)| p)
+        .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")))
+        .filter(|p| p.is_file() && !is_inside(&normalize_path(p), windir_norm));
+    if let Some(p) = icon_exe.as_ref().filter(|p| !is_helper(p)) {
+        return Some((p.clone(), true));
+    }
+    if let Some(exe) = exe_in_install_dir(app).filter(|e| e.is_file()) {
+        return Some((exe, true));
+    }
+    if let Some(p) = icon_exe {
+        return Some((p, false));
     }
     if let (Some(cmd), Some(install_dir)) =
         (app.uninstall_cmd.as_deref(), app.install_dir.as_deref())
     {
         if let Some((exe, _)) = parse_command_line(cmd) {
             if exe.is_file() && is_inside(&normalize_path(&exe), &normalize_path(install_dir)) {
-                return Some(exe);
+                return Some((exe, false));
             }
         }
     }
@@ -107,21 +138,11 @@ pub fn verify_exe_signature(path: &Path) -> (SignatureStatus, Option<String>) {
         )
     };
 
-    let status = if status_code == ERROR_SUCCESS.0 as i32 {
-        SignatureStatus::Verified
-    } else if status_code == TRUST_E_NOSIGNATURE.0
-        || status_code == TRUST_E_SUBJECT_FORM_UNKNOWN
-        || status_code == TRUST_E_PROVIDER_UNKNOWN
-    {
-        SignatureStatus::Unsigned
-    } else {
-        SignatureStatus::Invalid
-    };
-
-    let signer = if matches!(status, SignatureStatus::Verified | SignatureStatus::Invalid) {
-        read_signer_display_name(path)
-    } else {
+    let status = status_from_code(status_code);
+    let signer = if status == SignatureStatus::Unsigned {
         None
+    } else {
+        read_signer_display_name(path)
     };
 
     (status, signer)
@@ -270,6 +291,17 @@ fn extract_signer_from_msg_and_store(msg: *mut c_void, store: HCERTSTORE) -> Opt
 mod tests {
     use super::*;
     use crate::sandbox::default_sandbox_root;
+
+    #[test]
+    fn test_offline_doubts_are_not_reported_as_tampering() {
+        assert_eq!(status_from_code(0), SignatureStatus::Verified);
+        assert_eq!(status_from_code(TRUST_E_NOSIGNATURE.0), SignatureStatus::Unsigned);
+        assert_eq!(status_from_code(TRUST_E_BAD_DIGEST), SignatureStatus::Invalid);
+        // CERT_E_EXPIRED, CERT_E_UNTRUSTEDROOT, CERT_E_CHAINING
+        for code in [0x800B_0101u32, 0x800B_0109, 0x800B_010A] {
+            assert_eq!(status_from_code(code as i32), SignatureStatus::Unknown);
+        }
+    }
 
     #[test]
     fn test_missing_file_returns_unknown() {

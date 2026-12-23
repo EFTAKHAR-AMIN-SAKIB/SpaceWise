@@ -48,8 +48,10 @@ export function Apps() {
   const stats = useMemo(() => {
     const now = Date.now();
     const unused = apps.filter((a) => usageStatus(a, now) === 'unused' && a.safety !== 'locked');
+    // Apps that share one folder (OneDrive and its Photos app) count once in the total.
+    const folders = new Map(apps.map((a) => [a.install_dir?.toLowerCase() ?? a.id, a.size_bytes]));
     return {
-      total: apps.reduce((s, a) => s + a.size_bytes, 0),
+      total: [...folders.values()].reduce((s, bytes) => s + bytes, 0),
       running: apps.filter((a) => a.running).length,
       unused: unused.length,
       unusedSize: unused.reduce((s, a) => s + a.size_bytes, 0),

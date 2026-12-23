@@ -11,12 +11,12 @@ use crate::apps::demo::{self, build_demo_fixture, demo_is_installed, demo_record
 use crate::apps::icons::{icon_data_url, icon_source};
 use crate::apps::inspect::{inspect_app, SystemInspectionSnapshot};
 use crate::apps::inventory::read_installed_apps;
-use crate::apps::leftovers::record_tokens;
 use crate::apps::measure::measure_path;
 use crate::apps::model::{AppDetails, AppMeasurement, AppRecord, InstalledApp, SizeSource};
+use crate::apps::store::{logo_data_url, open_windows_apps_settings, read_store_apps};
 use crate::apps::usage::{
     last_used_from_prefetch, read_prefetch, read_userassist, running_exes, running_in_dir,
-    RunningExe, UsageIndex,
+    usage_tokens, RunningExe, UsageIndex,
 };
 use crate::apps::AppsState;
 use crate::commands::run_blocking;
@@ -45,6 +45,7 @@ fn to_dto(rec: &AppRecord, usage: &UsageIndex, running: &[RunningExe]) -> Instal
         version: rec.version.clone(),
         install_date_ms: rec.install_date_ms,
         install_date_source: rec.install_date_source,
+        updated_ms: rec.updated_ms,
         install_dir: rec
             .install_dir
             .as_ref()
@@ -55,7 +56,7 @@ fn to_dto(rec: &AppRecord, usage: &UsageIndex, running: &[RunningExe]) -> Instal
         } else {
             SizeSource::Unknown
         },
-        last_used_ms: usage.last_used(rec.install_dir.as_deref(), &record_tokens(rec)),
+        last_used_ms: usage.last_used(rec.install_dir.as_deref(), &usage_tokens(rec)),
         running: !running_processes.is_empty(),
         running_processes,
         kind: rec.kind,
@@ -74,7 +75,9 @@ pub async fn list_installed_apps(
 ) -> Result<Vec<InstalledApp>, AppError> {
     let sandbox = state.sandbox_mode;
     let records = run_blocking(move || {
-        let mut records = read_installed_apps(&PathResolver::for_system());
+        let resolver = PathResolver::for_system();
+        let mut records = read_installed_apps(&resolver);
+        records.extend(read_store_apps(&resolver));
         if sandbox {
             if !demo::demo_root().exists() {
                 build_demo_fixture()?;
@@ -137,6 +140,11 @@ pub async fn get_app_details(
         })
         .await?;
         details.running = !running_processes.is_empty();
+        if !details.running {
+            for p in &mut details.privacy_access {
+                p.in_use_now = false;
+            }
+        }
         details.running_processes = running_processes;
         return Ok(details);
     }
@@ -183,7 +191,7 @@ pub async fn measure_installed_apps(
                 } else {
                     SizeSource::Unknown
                 };
-                let ua = usage.last_used(rec.install_dir.as_deref(), &record_tokens(rec));
+                let ua = usage.last_used(rec.install_dir.as_deref(), &usage_tokens(rec));
                 match rec.install_dir.as_deref().filter(|d| d.is_dir()) {
                     Some(dir) => {
                         let stats = measure_path(dir);
@@ -310,6 +318,13 @@ pub fn open_app_location(
     open_path_in_explorer(&path)
 }
 
+/// Opens Windows Settings → Apps (Store apps are removed there, by Windows itself).
+#[tauri::command]
+pub fn open_store_app_settings() -> Result<(), AppError> {
+    open_windows_apps_settings()
+        .map_err(|e| AppError::Internal(format!("Could not open Windows Settings ({e}).")))
+}
+
 /// Sandbox only: puts the "Demo Notes" app (and its future leftovers) back.
 #[tauri::command]
 pub async fn reset_demo_app(state: State<'_, AppState>) -> Result<(), AppError> {
@@ -345,6 +360,17 @@ pub async fn get_app_icons(
         let mut cache = cache;
         let mut icons = HashMap::new();
         for rec in &records {
+            if rec.store_family().is_some() {
+                if let Some(url) = rec.display_icon.as_deref().and_then(|p| {
+                    cache
+                        .entry(p.to_string())
+                        .or_insert_with(|| logo_data_url(std::path::Path::new(p)))
+                        .clone()
+                }) {
+                    icons.insert(rec.id.clone(), url);
+                }
+                continue;
+            }
             let Some((path, index)) = icon_source(rec) else {
                 continue;
             };

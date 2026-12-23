@@ -57,6 +57,8 @@ pub enum UninstallMethod {
     Program,
     /// Sandbox demo app (simulated, test builds only).
     Demo,
+    /// Microsoft Store app: Windows Settings removes it.
+    Store,
     None,
 }
 
@@ -90,6 +92,8 @@ pub enum StartupLocation {
     CurrentUserRun,
     AllUsersRun,
     StartupFolder,
+    /// Startup task of a Microsoft Store app.
+    StoreTask,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -162,7 +166,11 @@ pub struct AppDetails {
     pub firewall: AppFirewallAccess,
     pub signature_status: SignatureStatus,
     pub signature_signer: Option<String>,
+    /// The program file whose signature was checked.
     pub main_exe: Option<String>,
+    /// False when Windows doesn't record where the app lives, so "nothing found" below would
+    /// only mean "we can't tell".
+    pub can_inspect: bool,
     pub has_system_scope: bool,
     pub has_admin_service: bool,
 }
@@ -178,6 +186,9 @@ pub struct InstalledApp {
     #[ts(type = "number | null")]
     pub install_date_ms: Option<i64>,
     pub install_date_source: InstallDateSource,
+    /// When the installed version arrived, if that is later than the first install.
+    #[ts(type = "number | null")]
+    pub updated_ms: Option<i64>,
     pub install_dir: Option<String>,
     #[ts(type = "number")]
     pub size_bytes: u64,
@@ -282,6 +293,8 @@ pub struct LeftoverCleanResult {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AppSource {
     Registry { hive: Hive, key_name: String },
+    /// Microsoft Store package, by package family name.
+    Store { family: String },
     Demo,
 }
 
@@ -295,6 +308,7 @@ pub struct AppRecord {
     pub version: Option<String>,
     pub install_date_ms: Option<i64>,
     pub install_date_source: InstallDateSource,
+    pub updated_ms: Option<i64>,
     /// Validated install folder (never a drive root, Windows folder or shared parent folder).
     pub install_dir: Option<PathBuf>,
     /// Raw registry `DisplayIcon` value (icon file + index), if any.
@@ -316,11 +330,19 @@ impl AppRecord {
     pub fn per_user(&self) -> bool {
         matches!(
             self.source,
-            AppSource::Registry {
-                hive: Hive::CurrentUser,
-                ..
-            }
+            AppSource::Store { .. }
+                | AppSource::Registry {
+                    hive: Hive::CurrentUser,
+                    ..
+                }
         )
+    }
+
+    pub fn store_family(&self) -> Option<&str> {
+        match &self.source {
+            AppSource::Store { family } => Some(family),
+            _ => None,
+        }
     }
 }
 

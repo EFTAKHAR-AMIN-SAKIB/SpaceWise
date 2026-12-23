@@ -281,6 +281,31 @@ fn print_real_icons() {
     fs::write(dir.join("icons.html"), html).expect("write");
 }
 
+#[test]
+fn test_install_date_vs_update_date() {
+    use crate::apps::inventory::{parse_install_date, pick_install_dates};
+    use crate::apps::model::InstallDateSource as S;
+    const DAY: i64 = 86_400_000;
+    let first = 20_254 * DAY; // 15 Jun 2025
+    let update = 20_805 * DAY; // 18 Dec 2026
+    // Chrome-style: the installer record was rewritten by an update.
+    let d = pick_install_dates(Some(update), Some(first + 3_600_000), Some(update));
+    assert_eq!((d.installed_ms, d.source), (Some(first + 3_600_000), S::FolderCreated));
+    assert_eq!(d.updated_ms, Some(update));
+    // Same day (time zone differences ignored): the installer record wins, no "updated".
+    let d = pick_install_dates(Some(first), Some(first - 20 * 3_600_000), None);
+    assert_eq!((d.installed_ms, d.source, d.updated_ms), (Some(first), S::Registry, None));
+    // Folder recreated later by an updater: keep the older installer record.
+    let d = pick_install_dates(Some(first), Some(update), None);
+    assert_eq!((d.installed_ms, d.source), (Some(first), S::Registry));
+    assert_eq!(pick_install_dates(None, None, Some(update)).source, S::RegistryModified);
+    assert_eq!(pick_install_dates(None, None, None).installed_ms, None);
+
+    assert_eq!(parse_install_date("20250615"), Some(first));
+    assert_eq!(parse_install_date("20255509"), None); // seen in the wild (Discord)
+    assert_eq!(parse_install_date("20250231"), None);
+}
+
 /// Diagnostic (read-only): checks install date source, background activity, permissions, and
 /// offline digital signatures across real installed apps on this PC.
 /// `cargo test print_real_app_details -- --ignored --nocapture`.
@@ -294,7 +319,8 @@ fn print_real_app_details() {
 
     let resolver = PathResolver::for_system();
     let t0 = std::time::Instant::now();
-    let apps = read_installed_apps(&resolver);
+    let mut apps = read_installed_apps(&resolver);
+    apps.extend(crate::apps::store::read_store_apps(&resolver));
     let snap = SystemInspectionSnapshot::capture(&resolver);
     let running = running_exes();
     println!(
@@ -328,19 +354,15 @@ fn print_real_app_details() {
         if d.firewall.inbound_allow_count > 0 || d.firewall.outbound_allow_count > 0 {
             with_fw += 1;
         }
-        let lower = a.name.to_lowercase();
-        if lower.contains("tap-windows")
-            || lower.contains("chrome")
-            || lower.contains("discord")
-            || lower.contains("bluestacks")
-            || lower.contains("android studio")
-            || lower.contains("mozilla maintenance")
         {
+            let day = |ms: Option<i64>| ms.map(|m| m / 86_400_000);
             println!(
-                "  {} | date={:?} ({:?}) | sig={:?} ({:?}) | run={} | startup={} | svc={} | priv={:?} | fw=in:{}/out:{}",
+                "  {} | day={:?} ({:?}) upd={:?} exe={:?} | sig={:?} ({:?}) | run={} | startup={} | svc={} | priv={:?} | fw=in:{}/out:{}",
                 a.name,
-                a.install_date_ms,
+                day(a.install_date_ms),
                 a.install_date_source,
+                day(a.updated_ms),
+                d.main_exe,
                 d.signature_status,
                 d.signature_signer,
                 d.running_processes.len(),

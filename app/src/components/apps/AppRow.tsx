@@ -1,9 +1,10 @@
-import { ChevronDown, Info, Trash2 } from 'lucide-react';
+import { ChevronDown, Info, Settings2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppDetailsPanel } from '@/components/apps/AppDetailsPanel';
 import { SafetyBadge } from '@/components/SafetyBadge';
 import { Button } from '@/components/ui/Button';
+import { openStoreAppSettings } from '@/lib/appsApi';
 import { usageStatus } from '@/lib/appUsage';
 import { formatBytes, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -114,6 +115,11 @@ export function AppRow({ app, onUninstall }: AppRowProps) {
                 {t('apps.demoTag')}
               </span>
             ) : null}
+            {app.method === 'store' ? (
+              <span className="shrink-0 px-1.5 rounded-full border border-border bg-surface-2/70 text-muted text-[10.5px] font-medium">
+                {t('apps.storeTag')}
+              </span>
+            ) : null}
             <ChevronDown
               className={cn('w-3.5 h-3.5 text-faint shrink-0 transition-transform', open && 'rotate-180')}
             />
@@ -146,11 +152,23 @@ export function AppRow({ app, onUninstall }: AppRowProps) {
           size="sm"
           variant={locked ? 'ghost' : 'secondary'}
           disabled={locked}
-          title={locked && app.lock_reason ? t(`apps.lock.${app.lock_reason}`) : undefined}
-          onClick={() => onUninstall(app)}
+          title={
+            locked && app.lock_reason
+              ? t(`apps.lock.${app.lock_reason}`)
+              : app.method === 'store'
+                ? t('apps.storeUninstallTip', { name: app.name })
+                : undefined
+          }
+          onClick={() =>
+            app.method === 'store' ? void openStoreAppSettings().catch(() => {}) : onUninstall(app)
+          }
         >
-          <Trash2 className="w-3.5 h-3.5" />
-          {t('apps.uninstall')}
+          {app.method === 'store' ? (
+            <Settings2 className="w-3.5 h-3.5" />
+          ) : (
+            <Trash2 className="w-3.5 h-3.5" />
+          )}
+          {t(app.method === 'store' ? 'apps.openWindowsSettings' : 'apps.uninstall')}
         </Button>
       </div>
 

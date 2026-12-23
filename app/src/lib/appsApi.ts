@@ -66,6 +66,7 @@ export async function getAppDetails(appId: string): Promise<AppDetails> {
       signature_status: 'unknown',
       signature_signer: null,
       main_exe: null,
+      can_inspect: Boolean(found?.install_dir),
       has_system_scope: !(found?.per_user ?? false),
       has_admin_service: false,
     };
@@ -123,6 +124,12 @@ export async function deleteAppLeftovers(
 export async function openAppLocation(appId: string, leftoverId: number | null): Promise<void> {
   if (!isTauriRuntime()) return;
   return invoke<void>('open_app_location', { appId, leftoverId });
+}
+
+/** Store apps are removed by Windows itself: Settings → Apps. */
+export async function openStoreAppSettings(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('open_store_app_settings');
 }
 
 export async function resetDemoApp(): Promise<void> {

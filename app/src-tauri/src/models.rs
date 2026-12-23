@@ -422,9 +422,36 @@ pub struct CleanResult {
     pub outcomes: Vec<CleanItemOutcome>,
 }
 
+/// One folder that got bigger since an earlier scan.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct GrowthEntry {
+    pub name: String,
+    pub path: String,
+    #[ts(type = "number")]
+    pub grew_bytes: u64,
+    #[ts(type = "number")]
+    pub size_on_disk: u64,
+}
+
+/// "What grew?": this scan compared with an earlier one of the same drives.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/types/generated/")]
+pub struct ScanGrowth {
+    #[ts(type = "number")]
+    pub since_ts: i64,
+    #[ts(type = "number")]
+    pub total_before: u64,
+    #[ts(type = "number")]
+    pub total_now: u64,
+    pub folders: Vec<GrowthEntry>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../src/types/generated/")]
 pub struct HistoryItemDto {
+    #[ts(type = "number")]
+    pub id: i64,
     pub path: String,
     #[ts(type = "number")]
     pub size_on_disk: u64,

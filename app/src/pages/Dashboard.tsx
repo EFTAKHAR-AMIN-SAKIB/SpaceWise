@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { DriveCard } from '@/components/DriveCard';
 import { ErrorState } from '@/components/ErrorState';
+import { GrowthCard } from '@/components/GrowthCard';
 import { Notice } from '@/components/Notice';
 import { SAFETY_COLOR_VAR, SAFETY_ICONS } from '@/components/SafetyBadge';
 import { SafetyBar } from '@/components/SafetyBar';
@@ -386,6 +387,8 @@ export function Dashboard() {
           </Card>
         </div>
       </section>
+
+      <GrowthCard scanId={summary.scan_id} />
 
       {/* Shortcuts */}
       <section>

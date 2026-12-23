@@ -51,6 +51,11 @@ pub async fn start_uninstall(
         apps.uninstalling.insert(app_id, rec);
         return Ok(UninstallMethod::Demo);
     }
+    if rec.store_family().is_some() {
+        return Err(AppError::InvalidInput(
+            "Microsoft Store apps are removed in Windows Settings → Apps.".into(),
+        ));
+    }
     if sandbox {
         return Err(AppError::InvalidInput(SANDBOX_BLOCK.into()));
     }
@@ -109,6 +114,7 @@ fn still_installed(rec: &AppRecord) -> bool {
     match &rec.source {
         AppSource::Demo => demo_is_installed(),
         AppSource::Registry { hive, key_name } => entry_exists(*hive, key_name),
+        AppSource::Store { .. } => true, // Never uninstalled by SpaceWise.
     }
 }
 

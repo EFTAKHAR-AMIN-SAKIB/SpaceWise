@@ -120,6 +120,7 @@ pub fn demo_record() -> AppRecord {
         version: Some("1.0.0".to_string()),
         install_date_ms,
         install_date_source,
+        updated_ms: None,
         install_dir: Some(install_dir),
         display_icon: None,
         estimated_bytes: Some(5 * 1024 * 1024),

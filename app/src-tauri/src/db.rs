@@ -2,10 +2,12 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::error::AppError;
 use crate::models::{CleanItemOutcome, HistoryItemDto, HistoryRunDto, Safety};
+
+const SNAPSHOT_GAP_MS: i64 = 20 * 3_600_000;
 
 pub struct Database {
     conn: Connection,
@@ -64,6 +66,12 @@ impl Database {
                 );
                 CREATE INDEX IF NOT EXISTS idx_history_run_id ON history(run_id);
                 CREATE INDEX IF NOT EXISTS idx_history_ts ON history(ts DESC);
+                CREATE TABLE IF NOT EXISTS scan_snapshots (
+                    key TEXT NOT NULL,
+                    ts INTEGER NOT NULL,
+                    data TEXT NOT NULL,
+                    PRIMARY KEY (key, ts)
+                );
                 ",
             )
             .map_err(|e| AppError::Internal(format!("SQLite schema init failed: {e}")))?;
@@ -93,6 +101,60 @@ impl Database {
                  ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 params![key, value],
             )
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+        Ok(())
+    }
+
+    /// The snapshot to compare a scan at `now` with: the newest one at least 20 hours old
+    /// (so scanning twice in a day still shows what changed since last time), else the newest.
+    pub fn baseline_snapshot(&self, key: &str, now: i64) -> Result<Option<(i64, String)>, AppError> {
+        self.conn
+            .query_row(
+                "SELECT ts, data FROM scan_snapshots WHERE key = ?1 AND ts < ?2
+                 ORDER BY (ts <= ?3) DESC, ts DESC LIMIT 1",
+                params![key, now, now - SNAPSHOT_GAP_MS],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(|e| AppError::Internal(e.to_string()))
+    }
+
+    /// Remembers a scan, at most one per 20 hours and 8 per kind of scan.
+    pub fn save_snapshot(&self, key: &str, now: i64, data: &str) -> Result<(), AppError> {
+        self.conn
+            .execute(
+                "INSERT OR REPLACE INTO scan_snapshots (key, ts, data)
+                 SELECT ?1, ?2, ?3 WHERE NOT EXISTS
+                 (SELECT 1 FROM scan_snapshots WHERE key = ?1 AND ts > ?4)",
+                params![key, now, data, now - SNAPSHOT_GAP_MS],
+            )
+            .and_then(|_| {
+                self.conn.execute(
+                    "DELETE FROM scan_snapshots WHERE key = ?1 AND ts NOT IN
+                     (SELECT ts FROM scan_snapshots WHERE key = ?1 ORDER BY ts DESC LIMIT 8)",
+                    params![key],
+                )
+            })
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+        Ok(())
+    }
+
+    /// Path and clean-up time of a history row that went to the Recycle Bin.
+    pub fn restorable_item(&self, id: i64) -> Result<Option<(String, i64)>, AppError> {
+        self.conn
+            .query_row(
+                "SELECT path, ts FROM history
+                 WHERE id = ?1 AND status = 'cleaned' AND method = 'recycle'",
+                params![id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(|e| AppError::Internal(e.to_string()))
+    }
+
+    pub fn mark_restored(&self, id: i64) -> Result<(), AppError> {
+        self.conn
+            .execute("UPDATE history SET status = 'restored' WHERE id = ?1", params![id])
             .map_err(|e| AppError::Internal(e.to_string()))?;
         Ok(())
     }
@@ -140,7 +202,7 @@ impl Database {
         let mut stmt = self
             .conn
             .prepare(
-                "SELECT run_id, ts, path, size_on_disk, rule_id, safety, method, status, reason
+                "SELECT run_id, ts, path, size_on_disk, rule_id, safety, method, status, reason, id
                  FROM history
                  WHERE run_id IN (
                      SELECT run_id FROM history
@@ -167,6 +229,7 @@ impl Database {
                     run_id,
                     ts,
                     HistoryItemDto {
+                        id: row.get(9)?,
                         path,
                         size_on_disk: size_i64.max(0) as u64,
                         rule_id,
@@ -193,7 +256,7 @@ impl Database {
                 method: "recycle".to_string(),
                 items: Vec::new(),
             });
-            if item.status == "cleaned" {
+            if item.status == "cleaned" || item.status == "restored" {
                 entry.item_count += 1;
                 entry.total_bytes = entry.total_bytes.saturating_add(item.size_on_disk);
             }
@@ -278,6 +341,39 @@ mod history_tests {
             reason: None,
             rule_id: None,
         }
+    }
+
+    #[test]
+    fn test_restorable_rows_and_restored_status() {
+        let db = Database::open_in_memory().expect("memory db");
+        let rows = [
+            outcome(r"C:\a", "recycle", "cleaned"),
+            outcome(r"C:\b", "permanent", "cleaned"),
+            outcome(r"C:\c", "recycle", "skipped"),
+        ];
+        db.record_history_run("r", 5, &rows).expect("record");
+        let ids: Vec<i64> = db.list_history_runs(1).expect("list")[0].items.iter().map(|i| i.id).collect();
+        assert_eq!(db.restorable_item(ids[0]).expect("q"), Some((r"C:\a".into(), 5)));
+        assert_eq!(db.restorable_item(ids[1]).expect("q"), None);
+        assert_eq!(db.restorable_item(ids[2]).expect("q"), None);
+        db.mark_restored(ids[0]).expect("mark");
+        assert_eq!(db.restorable_item(ids[0]).expect("q"), None);
+        assert_eq!(db.list_history_runs(1).expect("list")[0].items[0].status, "restored");
+    }
+
+    #[test]
+    fn test_snapshot_baseline_survives_repeated_scans() {
+        const H: i64 = 3_600_000;
+        let db = Database::open_in_memory().expect("memory db");
+        let base = |now| db.baseline_snapshot("k", now).expect("q").map(|(t, _)| t);
+        assert_eq!(base(100 * H), None);
+        db.save_snapshot("k", 100 * H, "{}").expect("save");
+        assert_eq!(base(101 * H), Some(100 * H));
+        db.save_snapshot("k", 101 * H, "{}").expect("save"); // too soon: not stored
+        assert_eq!(base(200 * H), Some(100 * H));
+        db.save_snapshot("k", 200 * H, "{}").expect("save");
+        assert_eq!(base(201 * H), Some(100 * H)); // same day: still vs. last time
+        assert_eq!(db.baseline_snapshot("other", 999 * H).expect("q"), None);
     }
 
     #[test]

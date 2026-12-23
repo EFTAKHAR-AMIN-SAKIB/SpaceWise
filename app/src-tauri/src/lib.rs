@@ -41,6 +41,7 @@ pub fn run() {
             commands::scan::start_scan,
             commands::scan::cancel_scan,
             commands::scan::scan_sandbox,
+            commands::scan::get_scan_growth,
             commands::results::get_summary,
             commands::results::get_tree_children,
             commands::results::get_items,
@@ -52,6 +53,7 @@ pub fn run() {
             commands::clean::backup_items,
             commands::clean::run_official_command,
             commands::history::get_history,
+            commands::history::restore_history_item,
             commands::history::get_recycle_bin_info,
             commands::history::empty_recycle_bin,
             commands::history::open_recycle_bin,
@@ -59,6 +61,7 @@ pub fn run() {
             commands::duplicates::cancel_duplicates,
             commands::settings::get_settings,
             commands::settings::save_settings,
+            commands::settings::pick_folder,
             commands::system::is_admin,
             commands::system::relaunch_as_admin,
             commands::system::close_app,
@@ -72,6 +75,7 @@ pub fn run() {
             commands::uninstall::find_app_leftovers,
             commands::uninstall::delete_app_leftovers,
             commands::apps::open_app_location,
+            commands::apps::open_store_app_settings,
             commands::apps::reset_demo_app,
         ])
         .run(tauri::generate_context!())

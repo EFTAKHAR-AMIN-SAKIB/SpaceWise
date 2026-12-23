@@ -20,6 +20,7 @@ Most PC cleaners auto-check gigabytes of files, throw scary warnings at you, or 
 - **Nothing is pre-selected.** You choose every file or folder you want to clean.
 - **Recycle Bin by default.** Deleted items go to the Windows Recycle Bin first, never silently wiped.
 - **Built-in Hard Guard.** Windows and system-critical paths are locked at the Rust layer and can never be deleted.
+- **A folder is never "safer" than its contents.** If something inside is important (keys, project code, app data), the whole folder is marked Not Recommended or Locked.
 - **100% offline.** Zero telemetry, zero accounts, zero network calls, and no registry cleaning.
 
 ## Five Clear Safety Levels
@@ -39,6 +40,9 @@ Every scanned item is grouped by how safe it is to remove, alongside plain-langu
 - **Smart Clean:** Organized by safety level with virtualized lists, impact explanations, and running-app checks (e.g., prompts you to close Chrome before clearing its cache).
 - **Dev Projects:** Detects local Node, Rust, Python, and .NET projects, estimates rebuildable build/cache sizes, and checks live Git status (`Synced`, `Uncommitted`, `Not pushed`) so you never lose unsaved work.
 - **AI Tools:** Breaks down disk usage for tools like Cursor, Claude Code, VS Code, Antigravity, and Hugging Face — separating safe-to-clean caches from local chat history and configs.
+- **Apps & Uninstaller:** Lists desktop and Microsoft Store apps with size, last use, install and update dates, startup entries, services, permissions and digital signature. Runs each app's own official uninstaller, then helps you find what it left behind.
+- **What grew?** Compares each scan with an earlier one and points at the folders that got bigger.
+- **History & Restore:** Every clean-up is recorded; put an item back from the Recycle Bin with one click.
 - **Treemap Explorer:** Interactive squarified treemap to drill down into the biggest folders on any drive.
 - **Duplicate Finder:** Fast 3-stage `BLAKE3` content hashing with *Keep newest* and *Keep oldest* helpers.
 - **Graphite & Mint / Paper & Mint Themes + Bilingual UI:** Switch cleanly between dark and light themes, and between **English** and **বাংলা (Bangla)** anytime.
@@ -75,4 +79,8 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 ## Privacy
 
-SpaceWise runs entirely on your computer and makes **zero** network requests. Settings and local cleanup history are stored only in `%LOCALAPPDATA%\SpaceWise\spacewise.db`. Read the full [Privacy Policy](docs/privacy-policy.html).
+SpaceWise runs entirely on your computer and makes **zero** network requests. Settings, cleanup history, and folder sizes from earlier scans (for "What grew?") are stored only in `%LOCALAPPDATA%\SpaceWise\spacewise.db`. Read the full [Privacy Policy](docs/privacy-policy.html).
+
+## License
+
+Released under the [MIT License](LICENSE).

@@ -132,7 +132,43 @@ impl HardGuard {
             }
         }
 
+        // 8. Any folder that CONTAINS a protected folder: deleting it would delete that too
+        // (e.g. AppData\Roaming\Microsoft holds the credential stores; D:\Data may hold a moved
+        // Documents folder).
+        if self.contains_protected_root(norm) {
+            return Some("Contains a protected Windows, user, or SpaceWise folder.");
+        }
+
         None
+    }
+
+    fn contains_protected_root(&self, norm: &str) -> bool {
+        let r = &self.resolver;
+        let roots = [
+            r.windir.as_str(),
+            &r.program_files,
+            &r.program_files_x86,
+            &r.program_data,
+            &r.users_dir,
+            &r.user_profile,
+            &r.desktop,
+            &r.documents,
+            &r.downloads,
+            &r.pictures,
+            &r.videos,
+            &r.music,
+            &r.appdata,
+            &r.local_appdata,
+            &r.self_app_data,
+        ];
+        let optional = [r.onedrive.as_deref(), r.self_install_dir.as_deref()];
+        roots
+            .into_iter()
+            .chain(optional.into_iter().flatten())
+            .any(|root| is_strictly_inside(root, norm))
+            // Credential stores live in Microsoft\Credentials and Microsoft\Protect.
+            || norm == format!(r"{}\microsoft", r.appdata)
+            || norm == format!(r"{}\microsoft", r.local_appdata)
     }
 
     fn is_windir_allowlisted(&self, norm: &str) -> bool {
@@ -180,7 +216,10 @@ fn is_same_or_inside(path: &str, root: &str) -> bool {
 }
 
 fn is_strictly_inside(path: &str, root: &str) -> bool {
-    !root.is_empty() && path.starts_with(&format!(r"{root}\"))
+    !root.is_empty()
+        && path
+            .strip_prefix(root)
+            .is_some_and(|rest| rest.starts_with('\\'))
 }
 
 #[cfg(test)]
@@ -278,6 +317,29 @@ mod tests {
                 guard.is_locked(Path::new(p), false).is_none(),
                 "Expected ALLOWED for {p}"
             );
+        }
+    }
+
+    #[test]
+    fn test_folder_containing_a_protected_folder_is_locked() {
+        let mut resolver = test_resolver();
+        resolver.documents = r"d:\data\my documents".into();
+        resolver.self_install_dir = Some(r"e:\tools\spacewise".into());
+        let guard = HardGuard::new(resolver);
+        for p in [
+            r"C:\Users\Rahim\AppData\Roaming\Microsoft",
+            r"C:\Users\Rahim\AppData\Local\Microsoft",
+            r"D:\Data",
+            r"E:\Tools",
+        ] {
+            assert!(guard.is_locked(Path::new(p), false).is_some(), "Expected LOCKED for {p}");
+        }
+        for p in [
+            r"D:\Data\my documents\old",
+            r"D:\Data2",
+            r"C:\Users\Rahim\AppData\Local\Microsoft\Windows\WER",
+        ] {
+            assert!(guard.is_locked(Path::new(p), false).is_none(), "Expected ALLOWED for {p}");
         }
     }
 

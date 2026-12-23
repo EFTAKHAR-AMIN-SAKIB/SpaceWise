@@ -1,5 +1,6 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -7,8 +8,10 @@ use uuid::Uuid;
 
 use crate::commands::settings::read_settings_from_state;
 use crate::error::AppError;
-use crate::models::ScanMode;
+use crate::models::{ScanGrowth, ScanMode};
 use crate::sandbox::{build_sandbox_fixture, default_sandbox_root};
+use crate::scanner::growth::{compare, snapshot_key, take_snapshot, Snapshot};
+use crate::scanner::tree::ScanResult;
 use crate::scanner::walker::run_scan_sync_with_exclusions;
 use crate::state::AppState;
 
@@ -55,6 +58,11 @@ pub fn start_scan(
         match res {
             Ok(Some(scan_result)) => {
                 let summary = scan_result.summary.clone();
+                let growth = compare_with_last_scan(&app_state, &scan_result, mode, &excluded)
+                    .map(|g| (id_clone.clone(), g));
+                if let Ok(mut slot) = app_state.growth.lock() {
+                    *slot = growth;
+                }
                 if let Ok(mut scans) = app_state.scans.lock() {
                     scans.clear(); // Keep only latest scan in memory to bound RAM
                     scans.insert(id_clone.clone(), Arc::new(scan_result));
@@ -77,6 +85,35 @@ pub fn start_scan(
     });
 
     Ok(scan_id)
+}
+
+/// Compares with an earlier scan of the same places and remembers this one. Best effort: a
+/// database problem only means there is no comparison.
+fn compare_with_last_scan(
+    state: &AppState,
+    scan: &ScanResult,
+    mode: ScanMode,
+    excluded: &[String],
+) -> Option<ScanGrowth> {
+    let now = i64::try_from(SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_millis()).ok()?;
+    let key = snapshot_key(mode, &scan.summary.roots, excluded);
+    let data = serde_json::to_string(&take_snapshot(scan)).ok()?;
+    let baseline = {
+        let db = state.db.lock().ok()?;
+        let baseline = db.baseline_snapshot(&key, now).ok().flatten();
+        let _ = db.save_snapshot(&key, now, &data);
+        baseline
+    };
+    let (since, raw) = baseline?;
+    let before: Snapshot = serde_json::from_str(&raw).ok()?;
+    Some(compare(&before, since, scan))
+}
+
+/// "What grew?" for a scan; `None` when there is no earlier scan to compare with.
+#[tauri::command]
+pub fn get_scan_growth(state: State<'_, AppState>, scan_id: String) -> Option<ScanGrowth> {
+    let slot = state.growth.lock().ok()?;
+    slot.as_ref().filter(|(id, _)| *id == scan_id).map(|(_, g)| g.clone())
 }
 
 #[tauri::command]

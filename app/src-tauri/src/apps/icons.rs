@@ -47,7 +47,7 @@ pub fn parse_icon_location(value: &str) -> Option<(PathBuf, i32)> {
     ok.then(|| (PathBuf::from(path), index))
 }
 
-fn is_helper_exe(stem: &str) -> bool {
+pub(crate) fn is_helper_exe(stem: &str) -> bool {
     const HELPERS: &[&str] = &[
         "unins", "uninst", "update", "crash", "helper", "setup", "install", "elevat", "notif",
         "report", "service", "updater",

@@ -130,7 +130,7 @@ pub fn build_uninstall_command(
             }
             Ok((exe, args))
         }
-        UninstallMethod::Demo | UninstallMethod::None => Err(AppError::InvalidInput(
+        UninstallMethod::Demo | UninstallMethod::Store | UninstallMethod::None => Err(AppError::InvalidInput(
             "This app cannot be uninstalled from SpaceWise.".into(),
         )),
     }

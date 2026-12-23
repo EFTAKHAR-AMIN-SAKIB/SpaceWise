@@ -11,6 +11,7 @@ use crate::rules::classify::Classifier;
 use crate::rules::loader::load_default_rules;
 use crate::rules::paths::PathResolver;
 use crate::sandbox::{default_sandbox_root, is_inside_sandbox};
+use crate::scanner::contained::find_sensitive_inside;
 use crate::scanner::tree::ScanResult;
 
 #[derive(Debug, Clone)]
@@ -263,7 +264,14 @@ pub fn run_preflight(
         let clf = classifier.classify_path(&path, is_dir, modified_ms, is_reparse, false);
         // The fresh classification has no ancestor context (e.g. a file inside a Not-recommended
         // folder). Never let preflight be more permissive than the scan: take the stricter one.
-        let safety = stricter_safety(scan_safety, clf.safety);
+        let mut safety = stricter_safety(scan_safety, clf.safety);
+        // Deleting a folder deletes everything in it: look inside once more, live.
+        let sensitive = (is_dir && safety == Safety::Review)
+            .then(|| find_sensitive_inside(&path, &classifier))
+            .flatten();
+        if sensitive.is_some() {
+            safety = Safety::NotRecommended;
+        }
 
         if safety == Safety::Locked {
             blocked.push(BlockedItem {
@@ -282,8 +290,14 @@ pub fn run_preflight(
                 name,
                 path: path_str,
                 safety: Safety::NotRecommended,
-                reason: "Not recommended — requires your explicit DELETE override confirmation."
-                    .to_string(),
+                reason: match &sensitive {
+                    Some(p) => format!(
+                        "Not recommended — this folder contains {}. Run a new scan, then confirm with DELETE if you still want to remove it.",
+                        p.display()
+                    ),
+                    None => "Not recommended — requires your explicit DELETE override confirmation."
+                        .to_string(),
+                },
             });
             continue;
         }
@@ -316,8 +330,8 @@ pub fn run_preflight(
         let is_override = safety == Safety::NotRecommended;
         let impact = matched_rule.map(|r| r.impact.clone()).or_else(|| {
             is_override.then(|| {
-                "This is inside a folder SpaceWise marks as not recommended to delete. \
-                 Removing it may break the app or project that owns it."
+                "This is, contains, or belongs to something SpaceWise doesn't recommend deleting \
+                 (project code, keys, or app data). Removing it may break the app or project."
                     .to_string()
             })
         });

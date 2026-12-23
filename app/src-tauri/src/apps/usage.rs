@@ -207,6 +207,12 @@ pub fn read_userassist() -> UsageIndex {
                 if let Some(p) = resolve_userassist_path(&decoded, &mut cache) {
                     entries.push((normalize_path(&p), ms));
                 }
+            } else if let Some((family, _)) = decoded
+                .split_once('!')
+                .filter(|(f, _)| f.contains('_') && !f.contains('\\'))
+            {
+                let slot = names.entry(crate::apps::store::usage_token(family)).or_insert(ms);
+                *slot = (*slot).max(ms);
             } else {
                 for token in launch_name_tokens(&decoded) {
                     let slot = names.entry(token).or_insert(ms);
@@ -221,7 +227,7 @@ pub fn read_userassist() -> UsageIndex {
 /// Name tokens from a shortcut or app-id launch record:
 /// `…\TaskBar\Firefox.lnk` → ["firefox"], `Telegram.TelegramDesktop` → ["telegram",
 /// "telegramdesktop", "telegramtelegramdesktop"]. Store-app ids (`Family!App`) are ignored
-/// because Store apps are not in the installed-app list.
+/// here: `read_userassist` records them by package family.
 pub fn launch_name_tokens(decoded: &str) -> Vec<String> {
     let lower = decoded.to_lowercase();
     let mut out: Vec<String> = Vec::new();
@@ -245,6 +251,14 @@ pub fn launch_name_tokens(decoded: &str) -> Vec<String> {
         }
     }
     out
+}
+
+/// The names under which Windows may have recorded launches of this app.
+pub fn usage_tokens(rec: &crate::apps::model::AppRecord) -> Vec<String> {
+    match rec.store_family() {
+        Some(family) => vec![crate::apps::store::usage_token(family)],
+        None => crate::apps::leftovers::record_tokens(rec),
+    }
 }
 
 /// Program names that are too generic to tell apps apart in Prefetch.

@@ -114,7 +114,11 @@ fn record_from_key(
                 .filter(|p| is_reasonable_install_dir(p, resolver))
         });
 
-    let (install_date_ms, install_date_source) = resolve_install_date(key, install_dir.as_deref());
+    let dates = pick_install_dates(
+        key.get_string("InstallDate").and_then(|d| parse_install_date(&d)),
+        install_dir.as_deref().and_then(folder_created_ms),
+        key.last_write_time_ms(),
+    );
 
     let msi_product_code = if is_msi {
         msi_product_code_from(key_name)
@@ -166,8 +170,9 @@ fn record_from_key(
         name,
         publisher,
         version,
-        install_date_ms,
-        install_date_source,
+        install_date_ms: dates.installed_ms,
+        install_date_source: dates.source,
+        updated_ms: dates.updated_ms,
         install_dir,
         display_icon,
         estimated_bytes,
@@ -212,19 +217,40 @@ fn exe_from_icon(icon: &str) -> Option<PathBuf> {
     p.is_absolute().then_some(p)
 }
 
-/// Resolves an app's install date honestly from best source to fallback:
-/// 1. Registry `InstallDate` value, 2. install folder creation time, 3. registry key write time.
-fn resolve_install_date(key: &RegKey, install_dir: Option<&Path>) -> (Option<i64>, InstallDateSource) {
-    if let Some(ms) = key.get_string("InstallDate").and_then(|d| parse_install_date(&d)) {
-        return (Some(ms), InstallDateSource::Registry);
+/// When an app was first installed, how we know, and when it was last updated (if later).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InstallDates {
+    pub installed_ms: Option<i64>,
+    pub source: InstallDateSource,
+    pub updated_ms: Option<i64>,
+}
+
+/// The installer's own date is rewritten by every update (Chrome, Edge, Telegram… report their
+/// last update there). When the app's folder is clearly older, the folder shows the first
+/// install and the installer's date is the last update.
+pub fn pick_install_dates(
+    reported: Option<i64>,
+    folder_created: Option<i64>,
+    key_written: Option<i64>,
+) -> InstallDates {
+    // `InstallDate` is a calendar day without a time zone: ignore differences up to two days.
+    const SAME_INSTALL_MS: i64 = 2 * 86_400_000;
+    let (installed_ms, source, updated_ms) = match (reported, folder_created) {
+        (Some(r), Some(f)) if r - f > SAME_INSTALL_MS => {
+            (Some(f), InstallDateSource::FolderCreated, Some(r))
+        }
+        (Some(r), _) => (Some(r), InstallDateSource::Registry, None),
+        (None, Some(f)) => (Some(f), InstallDateSource::FolderCreated, None),
+        (None, None) => match key_written {
+            Some(k) => (Some(k), InstallDateSource::RegistryModified, None),
+            None => (None, InstallDateSource::Unknown, None),
+        },
+    };
+    InstallDates {
+        installed_ms,
+        source,
+        updated_ms,
     }
-    if let Some(ms) = install_dir.and_then(folder_created_ms) {
-        return (Some(ms), InstallDateSource::FolderCreated);
-    }
-    if let Some(ms) = key.last_write_time_ms() {
-        return (Some(ms), InstallDateSource::RegistryModified);
-    }
-    (None, InstallDateSource::Unknown)
 }
 
 /// Folder creation timestamp in Unix milliseconds, sanity-checked to `[2000-01-01, now + 1 day]`.
@@ -266,8 +292,12 @@ pub fn parse_install_date(s: &str) -> Option<i64> {
     } else {
         return None;
     };
-    if !(1990..=2200).contains(&y) || !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+    if !(1990..=2200).contains(&y) || !(1..=12).contains(&m) || d < 1 {
         return None;
+    }
+    let (ny, nm) = if m == 12 { (y + 1, 1) } else { (y, m + 1) };
+    if d > days_from_civil(ny, nm, 1) - days_from_civil(y, m, 1) {
+        return None; // e.g. 31 February
     }
     Some(days_from_civil(y, m, d) * 86_400_000)
 }

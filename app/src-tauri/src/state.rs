@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use crate::apps::AppsState;
 use crate::cleaner::preflight::CleanPlan;
 use crate::db::Database;
+use crate::models::ScanGrowth;
 use crate::scanner::tree::ScanResult;
 
 /// Global application state shared across Tauri commands.
@@ -15,6 +16,8 @@ pub struct AppState {
     pub plans: Mutex<HashMap<String, CleanPlan>>,
     pub db: Mutex<Database>,
     pub apps: Mutex<AppsState>,
+    /// "What grew?" for the latest scan: (scan id, comparison).
+    pub growth: Mutex<Option<(String, ScanGrowth)>>,
 }
 
 impl Default for AppState {
@@ -30,6 +33,7 @@ impl Default for AppState {
             plans: Mutex::new(HashMap::new()),
             db: Mutex::new(db),
             apps: Mutex::new(AppsState::default()),
+            growth: Mutex::new(None),
         }
     }
 }

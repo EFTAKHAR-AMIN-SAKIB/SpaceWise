@@ -9,7 +9,11 @@ import type { UninstallMethod } from "./UninstallMethod";
 /**
  * One installed app, as shown in the Apps list.
  */
-export type InstalledApp = { id: string, name: string, publisher: string | null, version: string | null, install_date_ms: number | null, install_date_source: InstallDateSource, install_dir: string | null, size_bytes: number, size_source: SizeSource, 
+export type InstalledApp = { id: string, name: string, publisher: string | null, version: string | null, install_date_ms: number | null, install_date_source: InstallDateSource, 
+/**
+ * When the installed version arrived, if that is later than the first install.
+ */
+updated_ms: number | null, install_dir: string | null, size_bytes: number, size_source: SizeSource, 
 /**
  * Last time Windows recorded the app being started (ms since epoch), if known.
  */

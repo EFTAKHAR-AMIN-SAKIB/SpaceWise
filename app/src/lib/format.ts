@@ -48,6 +48,30 @@ export function formatRelativeTime(timestampMs: number, lang: 'en' | 'bn' = 'en'
   return `${years} years ago`;
 }
 
+/** Install dates from Windows are often a calendar day without a time (stored as UTC midnight). */
+function isCalendarDay(ms: number): boolean {
+  return ms % 86_400_000 === 0;
+}
+
+/** Shows a calendar day as that same day in every time zone. */
+export function formatDay(ms: number, lang: 'en' | 'bn' = 'en'): string {
+  if (!Number.isFinite(ms) || ms <= 0) return '—';
+  return new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', {
+    dateStyle: 'medium',
+    ...(isCalendarDay(ms) ? { timeZone: 'UTC' } : {}),
+  }).format(new Date(ms));
+}
+
+/** Like formatRelativeTime but in whole days: never "8 hours ago" for a date without a time. */
+export function formatRelativeDay(ms: number, lang: 'en' | 'bn' = 'en'): string {
+  if (!Number.isFinite(ms) || ms <= 0) return '—';
+  const localDay = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+  const today = localDay(new Date());
+  const days = today - (isCalendarDay(ms) ? ms / 86_400_000 : localDay(new Date(ms)));
+  if (days <= 0) return lang === 'bn' ? 'আজ' : 'today';
+  return formatRelativeTime(Date.now() - days * 86_400_000, lang);
+}
+
 export function truncateMiddle(input: string, maxLength = 52): string {
   if (input.length <= maxLength) {
     return input;

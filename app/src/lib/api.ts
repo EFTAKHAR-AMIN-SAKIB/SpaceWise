@@ -17,6 +17,7 @@ import type {
   RecycleBinInfo,
   RuleGroup,
   Safety,
+  ScanGrowth,
   ScanMode,
   ScanSummary,
   TreeNodeDto,
@@ -39,7 +40,7 @@ export function isTauriRuntime(): boolean {
 
 export async function getAppInfo(): Promise<AppInfo> {
   if (!isTauriRuntime()) {
-    return { version: '1.1.0', sandbox_mode: true };
+    return { version: '1.2.0', sandbox_mode: true };
   }
   return invoke<AppInfo>('get_app_info');
 }
@@ -166,6 +167,24 @@ export async function backupItems(
 
 export async function runOfficialCommand(command: string): Promise<CommandRunResult> {
   return invoke<CommandRunResult>('run_official_command', { command });
+}
+
+/** Null when there is no earlier scan of the same drives to compare with. */
+export async function getScanGrowth(scanId: string): Promise<ScanGrowth | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<ScanGrowth | null>('get_scan_growth', { scanId });
+}
+
+/** Opens the Windows folder window. Null when the user cancels. */
+export async function pickFolder(): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<string | null>('pick_folder');
+}
+
+/** Puts one cleaned item back from the Recycle Bin (by history row id). */
+export async function restoreHistoryItem(itemId: number): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('restore_history_item', { itemId });
 }
 
 export async function getHistory(): Promise<HistoryRunDto[]> {

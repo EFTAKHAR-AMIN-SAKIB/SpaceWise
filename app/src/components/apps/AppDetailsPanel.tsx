@@ -23,7 +23,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { openAppLocation } from '@/lib/appsApi';
-import { formatBytes, formatDate, formatRelativeTime } from '@/lib/format';
+import { formatBytes, formatDay, formatRelativeDay, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useAppsStore } from '@/stores/appsStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -78,7 +78,7 @@ function SignatureBadge({ status, signer }: { status: SignatureStatus; signer: s
   }
   if (status === 'invalid') {
     return (
-      <div className="inline-flex items-center gap-1.5 rounded-full border border-danger/35 bg-danger/10 px-2.5 py-0.5 text-[11.5px] font-medium text-danger">
+      <div className="inline-flex items-center gap-1.5 rounded-full border border-notrec/35 bg-notrec/10 px-2.5 py-0.5 text-[11.5px] font-medium text-notrec">
         <ShieldX className="w-3.5 h-3.5 shrink-0" />
         <span>
           {signer
@@ -108,10 +108,13 @@ export function AppDetailsPanel({ app, locked, usageNode }: AppDetailsPanelProps
     void loadDetails(app.id);
   }, [app.id, loadDetails]);
 
+  const isStore = app.method === 'store';
   const installSourceLabel =
     app.install_date_ms && app.install_date_source !== 'unknown'
-      ? t(`apps.installSource.${app.install_date_source}`)
+      ? t(`apps.installSource.${isStore ? 'store' : app.install_date_source}`)
       : null;
+  // Without a known program folder, "nothing found" would only mean "we can't tell".
+  const blind = details !== undefined && !details.can_inspect;
 
   return (
     <div className="mt-3 ml-[48px] rounded-[12px] border border-border bg-bg/50 p-3.5 text-[13px] space-y-3.5 animate-fade">
@@ -127,22 +130,36 @@ export function AppDetailsPanel({ app, locked, usageNode }: AppDetailsPanelProps
         <dt className="text-faint">{t('apps.installed')}</dt>
         <dd className="flex flex-wrap items-center gap-1.5">
           <span className="font-medium text-fg">
-            {app.install_date_ms ? formatDate(app.install_date_ms, language) : t('apps.unknownValue')}
+            {app.install_date_ms ? formatDay(app.install_date_ms, language) : t('apps.unknownValue')}
           </span>
           {app.install_date_ms ? (
-            <span className="text-faint">({formatRelativeTime(app.install_date_ms, language)})</span>
+            <span className="text-faint">({formatRelativeDay(app.install_date_ms, language)})</span>
           ) : null}
           {installSourceLabel ? (
-            <span className="px-1.5 py-0.5 rounded-full border border-border bg-surface-2/60 text-[10.5px] text-muted">
+            <span
+              title={t('apps.installSourceTip')}
+              className="px-1.5 py-0.5 rounded-full border border-border bg-surface-2/60 text-[10.5px] text-muted"
+            >
               {installSourceLabel}
             </span>
           ) : null}
           {app.per_user ? <span className="text-faint">· {t('apps.perUser')}</span> : null}
         </dd>
+        {app.updated_ms ? (
+          <>
+            <dt className="text-faint">{t('apps.updated')}</dt>
+            <dd>
+              {formatDay(app.updated_ms, language)}{' '}
+              <span className="text-faint">({formatRelativeDay(app.updated_ms, language)})</span>
+            </dd>
+          </>
+        ) : null}
         <dt className="text-faint">{t('apps.sizeLabel')}</dt>
         <dd>
           {app.size_source === 'unknown' ? t('apps.size.unknown') : formatBytes(app.size_bytes)}
-          <span className="text-faint"> · {t(`apps.size.${app.size_source}`)}</span>
+          {app.size_source === 'unknown' ? null : (
+            <span className="text-faint"> · {t(`apps.size.${app.size_source}`)}</span>
+          )}
         </dd>
         <dt className="text-faint">{t('apps.lastUsedLabel')}</dt>
         <dd>{usageNode}</dd>
@@ -159,9 +176,14 @@ export function AppDetailsPanel({ app, locked, usageNode }: AppDetailsPanelProps
             <span>{t('apps.details.loading')}</span>
           </div>
         ) : error && !details ? (
-          <div className="text-xs text-danger">{error}</div>
+          <div className="text-xs text-notrec">{error}</div>
         ) : details ? (
           <>
+            {blind ? (
+              <p className="text-xs text-muted rounded-[10px] border border-border bg-surface-2/50 px-3 py-2">
+                {t('apps.details.cannotInspect')}
+              </p>
+            ) : null}
             {/* Trust & Scope */}
             <section className="space-y-1.5">
               <h4 className="text-[11px] font-semibold uppercase tracking-wide text-faint">
@@ -187,7 +209,14 @@ export function AppDetailsPanel({ app, locked, usageNode }: AppDetailsPanelProps
               {details.signature_status === 'unsigned' ? (
                 <p className="text-[11.5px] text-muted">{t('apps.details.signatureUnsignedHint')}</p>
               ) : details.signature_status === 'invalid' ? (
-                <p className="text-[11.5px] text-danger">{t('apps.details.signatureInvalidHint')}</p>
+                <p className="text-[11.5px] text-notrec">{t('apps.details.signatureInvalidHint')}</p>
+              ) : details.signature_status === 'unknown' ? (
+                <p className="text-[11.5px] text-muted">{t('apps.details.signatureUnknownHint')}</p>
+              ) : null}
+              {details.main_exe && !isStore && details.signature_status !== 'unknown' ? (
+                <p className="text-[11px] text-faint break-all">
+                  {t('apps.details.checkedFile', { file: details.main_exe })}
+                </p>
               ) : null}
             </section>
 
@@ -202,7 +231,7 @@ export function AppDetailsPanel({ app, locked, usageNode }: AppDetailsPanelProps
                     className={cn('w-3.5 h-3.5 shrink-0', details.running ? 'text-safe' : 'text-faint')}
                   />
                   <span className={details.running ? 'text-safe font-medium' : 'text-muted'}>
-                    {details.running ? t('apps.details.runningNow') : t('apps.details.notRunning')}
+                    {t(`apps.details.${details.running ? 'runningNow' : blind ? 'cantTellRunning' : 'notRunning'}`)}
                   </span>
                   {details.running_processes.map((proc) => (
                     <span
@@ -217,7 +246,7 @@ export function AppDetailsPanel({ app, locked, usageNode }: AppDetailsPanelProps
                 <div className="flex flex-wrap items-start gap-1.5">
                   <Power className="w-3.5 h-3.5 shrink-0 mt-0.5 text-faint" />
                   {details.startup_items.length === 0 ? (
-                    <span className="text-muted">{t('apps.details.noStartup')}</span>
+                    <span className="text-muted">{t(blind ? 'apps.details.cantTellStartup' : 'apps.details.noStartup')}</span>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {details.startup_items.map((item) => (
@@ -244,7 +273,7 @@ export function AppDetailsPanel({ app, locked, usageNode }: AppDetailsPanelProps
                 <div className="flex flex-wrap items-start gap-1.5">
                   <Cog className="w-3.5 h-3.5 shrink-0 mt-0.5 text-faint" />
                   {details.services.length === 0 ? (
-                    <span className="text-muted">{t('apps.details.noServices')}</span>
+                    <span className="text-muted">{t(blind ? 'apps.details.cantTellServices' : 'apps.details.noServices')}</span>
                   ) : (
                     <div className="space-y-1 flex-1 min-w-0">
                       {details.services.map((svc) => (
@@ -277,7 +306,7 @@ export function AppDetailsPanel({ app, locked, usageNode }: AppDetailsPanelProps
               </h4>
               <div className="space-y-1.5 text-xs">
                 {details.privacy_access.length === 0 ? (
-                  <p className="text-muted">{t('apps.details.noPrivacyAccess')}</p>
+                  <p className="text-muted">{t(blind ? 'apps.details.cantTellPrivacy' : 'apps.details.noPrivacyAccess')}</p>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     {details.privacy_access.map((entry) => {
@@ -288,13 +317,13 @@ export function AppDetailsPanel({ app, locked, usageNode }: AppDetailsPanelProps
                           className={cn(
                             'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11.5px]',
                             entry.in_use_now
-                              ? 'border-danger/40 bg-danger/10 text-danger font-medium'
+                              ? 'border-notrec/40 bg-notrec/10 text-notrec font-medium'
                               : 'border-border bg-surface-2/60 text-fg'
                           )}
                         >
                           <Icon className="w-3.5 h-3.5 shrink-0" />
                           <span>{t(`apps.details.cap.${entry.capability}`)}</span>
-                          <span className={entry.in_use_now ? 'text-danger' : 'text-faint'}>
+                          <span className={entry.in_use_now ? 'text-notrec' : 'text-faint'}>
                             ·{' '}
                             {entry.in_use_now
                               ? t('apps.details.inUseNow')
@@ -312,7 +341,7 @@ export function AppDetailsPanel({ app, locked, usageNode }: AppDetailsPanelProps
                   <Globe className="w-3.5 h-3.5 shrink-0 text-faint" />
                   {details.firewall.inbound_allow_count === 0 &&
                   details.firewall.outbound_allow_count === 0 ? (
-                    <span className="text-muted">{t('apps.details.noFirewallRules')}</span>
+                    <span className="text-muted">{t(blind ? 'apps.details.cantTellFirewall' : 'apps.details.noFirewallRules')}</span>
                   ) : (
                     <>
                       {details.firewall.inbound_allow_count > 0 ? (

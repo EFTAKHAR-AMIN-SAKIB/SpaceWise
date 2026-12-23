@@ -8,4 +8,13 @@ import type { SignatureStatus } from "./SignatureStatus";
 /**
  * Deep, read-only background activity, permissions, and trust details for one installed app.
  */
-export type AppDetails = { id: string, running: boolean, running_processes: Array<string>, startup_items: Array<AppStartupItem>, services: Array<AppServiceItem>, privacy_access: Array<AppPrivacyAccess>, firewall: AppFirewallAccess, signature_status: SignatureStatus, signature_signer: string | null, main_exe: string | null, has_system_scope: boolean, has_admin_service: boolean, };
+export type AppDetails = { id: string, running: boolean, running_processes: Array<string>, startup_items: Array<AppStartupItem>, services: Array<AppServiceItem>, privacy_access: Array<AppPrivacyAccess>, firewall: AppFirewallAccess, signature_status: SignatureStatus, signature_signer: string | null, 
+/**
+ * The program file whose signature was checked.
+ */
+main_exe: string | null, 
+/**
+ * False when Windows doesn't record where the app lives, so "nothing found" below would
+ * only mean "we can't tell".
+ */
+can_inspect: boolean, has_system_scope: boolean, has_admin_service: boolean, };

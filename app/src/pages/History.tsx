@@ -1,4 +1,4 @@
-import { ChevronRight, Clock, Trash2 } from 'lucide-react';
+import { ChevronRight, Clock, Loader2, Trash2, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/EmptyState';
@@ -11,11 +11,18 @@ import {
   getHistory,
   getRecycleBinInfo,
   openRecycleBin,
+  restoreHistoryItem,
 } from '@/lib/api';
 import { formatBytes, formatCount, formatDateTime, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { HistoryRunDto, RecycleBinInfo } from '@/types/generated';
+
+/** Backend messages that have a translated version. */
+const RESTORE_ERRORS: [string, string][] = [
+  ['no longer in the Recycle Bin', 'notInBin'],
+  ['already exists', 'exists'],
+];
 
 export function History() {
   const { t } = useTranslation();
@@ -41,6 +48,8 @@ export function History() {
     void loadData();
   }, []);
 
+  const [restoring, setRestoring] = useState<number | null>(null);
+  const [restoreErrors, setRestoreErrors] = useState<Record<number, string>>({});
   const [binError, setBinError] = useState<string | null>(null);
 
   const handleEmptyBin = async () => {
@@ -50,6 +59,23 @@ export function History() {
     );
     setConfirmEmpty(false);
     await loadData();
+  };
+
+  const handleRestore = async (id: number) => {
+    setRestoring(id);
+    setRestoreErrors((prev) => ({ ...prev, [id]: '' }));
+    try {
+      await restoreHistoryItem(id);
+      const [h, rb] = await Promise.all([getHistory(), getRecycleBinInfo().catch(() => null)]);
+      setRuns(h);
+      setBinInfo(rb);
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : String(err);
+      const known = RESTORE_ERRORS.find(([text]) => raw.includes(text));
+      setRestoreErrors((prev) => ({ ...prev, [id]: known ? t(`history.restoreError.${known[1]}`) : raw }));
+    } finally {
+      setRestoring(null);
+    }
   };
 
   return (
@@ -130,13 +156,37 @@ export function History() {
 
               {isOpen ? (
                 <div className="border-t border-border bg-bg/50 divide-y divide-border/60 max-h-[420px] overflow-y-auto">
-                  {run.items.map((item, idx) => (
-                    <div key={`${item.path}-${idx}`} className="flex items-center gap-3 px-4 py-2.5 pl-10 text-xs">
-                      <span className="flex-1 text-muted truncate" title={item.path}>{item.path}</span>
+                  {run.items.map((item) => (
+                    <div key={item.id} className="flex items-center gap-3 px-4 py-2.5 pl-10 text-xs">
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-muted truncate" title={item.path}>{item.path}</span>
+                        {restoreErrors[item.id] ? (
+                          <span className="block text-notrec mt-0.5">{restoreErrors[item.id]}</span>
+                        ) : null}
+                      </span>
+                      {item.status === 'cleaned' && item.method === 'recycle' ? (
+                        <Button
+                          size="sm"
+                          variant="quiet"
+                          disabled={restoring !== null}
+                          onClick={() => void handleRestore(item.id)}
+                        >
+                          {restoring === item.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Undo2 className="w-3.5 h-3.5" />
+                          )}
+                          {t('history.restore')}
+                        </Button>
+                      ) : null}
                       <span
                         className={cn(
                           'text-[11px] font-medium',
-                          item.status === 'cleaned' ? 'text-safe' : 'text-review'
+                          item.status === 'cleaned'
+                            ? 'text-safe'
+                            : item.status === 'restored'
+                              ? 'text-brand'
+                              : 'text-review'
                         )}
                       >
                         {t(`history.status.${item.status}`, { defaultValue: item.status })}

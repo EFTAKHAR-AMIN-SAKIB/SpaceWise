@@ -1,10 +1,10 @@
-import { FolderX, Lock, Moon, Plus, Shield, Sun, Trash2 } from 'lucide-react';
+import { FolderOpen, FolderX, Lock, Moon, Plus, Shield, Sun, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { NumberField } from '@/components/ui/NumberField';
-import { relaunchAsAdmin } from '@/lib/api';
+import { pickFolder, relaunchAsAdmin } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useSettingsStore } from '@/stores/settingsStore';
 
@@ -108,6 +108,17 @@ export function Settings() {
     setNewFolder('');
   };
 
+  const browse = async () => {
+    try {
+      const folder = await pickFolder();
+      if (!folder) return;
+      setFolderError(null);
+      addExcludedFolder(folder);
+    } catch (err) {
+      setFolderError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   return (
     <div className="max-w-[760px] space-y-5">
       <Card className="py-1.5">
@@ -180,6 +191,10 @@ export function Settings() {
             placeholder="D:\MyImportantFolder"
             className="field flex-1 font-mono text-[13px]"
           />
+          <Button onClick={() => void browse()}>
+            <FolderOpen className="w-3.5 h-3.5" />
+            {t('settings.browse')}
+          </Button>
           <Button onClick={addFolder} disabled={!newFolder.trim()}>
             <Plus className="w-3.5 h-3.5" />
             {t('settings.addExclusion')}

@@ -13,6 +13,7 @@ pub mod model;
 pub mod png;
 pub mod shared_location;
 pub mod signature;
+pub mod store;
 pub mod uninstall;
 pub mod usage;
 

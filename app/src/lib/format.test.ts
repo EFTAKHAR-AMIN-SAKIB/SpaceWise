@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, formatRelativeTime, truncateMiddle } from '@/lib/format';
+import { formatBytes, formatDay, formatRelativeDay, formatRelativeTime, truncateMiddle } from '@/lib/format';
 
 describe('format helpers', () => {
   it('formats byte sizes cleanly', () => {
@@ -22,5 +22,20 @@ describe('format helpers', () => {
     const threeDaysAgo = Date.now() - 3 * 86_400_000;
     expect(formatRelativeTime(threeDaysAgo, 'en')).toBe('3 days ago');
     expect(formatRelativeTime(threeDaysAgo, 'bn')).toBe('3 দিন আগে');
+  });
+});
+
+describe('install dates', () => {
+  it('shows a calendar day unchanged in every time zone', () => {
+    expect(formatDay(Date.UTC(2025, 5, 15))).toBe('15 Jun 2025');
+  });
+
+  it('counts whole days, never hours', () => {
+    const now = new Date();
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    expect(formatRelativeDay(today)).toBe('today');
+    expect(formatRelativeDay(today - 86_400_000)).toBe('yesterday');
+    expect(formatRelativeDay(today - 5 * 86_400_000)).toBe('5 days ago');
+    expect(formatRelativeDay(Date.now())).toBe('today');
   });
 });

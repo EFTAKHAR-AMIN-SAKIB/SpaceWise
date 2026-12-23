@@ -189,7 +189,7 @@
     "genericImpact": "Deleting this may break an app or remove data that only exists on this PC.",
     "genericUndo": "You can restore it from the Recycle Bin, unless it is too large to fit there.",
     "itemsSize": "{{count}} item(s) · {{size}}",
-    "backupHint": "We save a zip copy in your Documents folder before anything is deleted.",
+    "backupHint": "We save a zip copy in the SpaceWise-Backups folder on your Desktop before anything is deleted.",
     "backupLargeHint": "This is large, so a backup may take a while and needs free space.",
     "backupFailed": "Backup failed, so nothing was selected: {{error}}",
     "backingUp": "Making a backup…"
@@ -318,7 +318,7 @@
     "addToCart": "Add to selection cart",
     "copyPath": "Copy path",
     "copied": "Path copied",
-    "overrideImpact": "Deleting this folder or file may break an app or remove important data.",
+    "overrideImpact": "This is important, or it contains something important: project code, app data, keys, or a folder you excluded. Deleting it may break an app or lose data that only exists on this PC.",
     "mapHint": "Click a block to open it · right-click for actions",
     "hoverHint": "Hover a block to see details",
     "emptyFolder": "This folder is empty."
@@ -370,7 +370,13 @@
     "status": {
       "cleaned": "Cleaned",
       "skipped": "Skipped",
-      "blocked": "Blocked"
+      "blocked": "Blocked",
+      "restored": "Restored"
+    },
+    "restore": "Restore",
+    "restoreError": {
+      "notInBin": "It is no longer in the Recycle Bin, so it can’t be restored.",
+      "exists": "Something with the same name is already there, so nothing was changed."
     }
   },
   "settings": {
@@ -395,10 +401,11 @@
     "privacyDesc": "SpaceWise runs 100% locally on your Windows PC. Zero network calls, zero telemetry, zero accounts.",
     "largeThresholdHint": "Files bigger than this appear in Large & Old.",
     "oldThresholdHint": "Files not changed for this long appear in Old files.",
-    "exclusionsHint": "SpaceWise will never scan or suggest anything inside these folders.",
+    "exclusionsHint": "SpaceWise will never scan or suggest anything inside these folders. Folders that contain them are marked Not recommended.",
     "exclusionInvalid": "Please enter a full folder path, like D:\\Photos.",
     "noExclusions": "No excluded folders.",
-    "removeExclusion": "Remove {{folder}}"
+    "removeExclusion": "Remove {{folder}}",
+    "browse": "Browse…"
   },
   "navSection": {
     "cleanUp": "Clean up",
@@ -437,7 +444,7 @@
   },
   "apps": {
     "intro": "SpaceWise runs each app's own official uninstaller, then helps you find the files it leaves behind. Nothing is selected for you.",
-    "storeAppsNote": "Microsoft Store apps aren't listed here yet. Remove those from Windows Settings → Apps.",
+    "storeAppsNote": "Microsoft Store apps are removed by Windows itself: the button opens Windows Settings → Apps. Built-in Windows parts and add-ons such as codecs are not listed.",
     "sandboxNotice": "Sandbox mode: real apps can't be uninstalled in this test build. Try the whole flow with the \"Demo Notes\" app.",
     "resetDemo": "Reset demo app",
     "statInstalled": "Installed apps",
@@ -503,22 +510,6 @@
     "demoTag": "Demo",
     "perUser": "Only for you",
     "uninstall": "Uninstall",
-    "details": "Details",
-    "hideDetails": "Hide details",
-    "openFolder": "Open folder",
-    "publisher": "Publisher",
-    "version": "Version",
-    "installed": "Installed",
-    "location": "Location",
-    "sizeLabel": "Size",
-    "lastUsedLabel": "Last used",
-    "unknownValue": "Unknown",
-    "installSource": {
-      "registry": "Installer record",
-      "folder_created": "Folder created",
-      "registry_modified": "Registry record",
-      "unknown": "Unknown"
-    },
     "details": {
       "loading": "Checking background activity, permissions & signature…",
       "trustHeading": "Trust & scope",
@@ -528,19 +519,20 @@
       "signatureUnsignedHint": "No digital signature was found on the main program file. Some older or open-source tools are unsigned, but be extra cautious if you don't recognize it.",
       "signatureInvalid": "Signature invalid",
       "signatureInvalidSigner": "Signature invalid ({{signer}})",
-      "signatureInvalidHint": "The digital signature did not pass offline verification (it may be expired, untrusted, or modified).",
-      "signatureUnknown": "Signature not checked",
+      "signatureInvalidHint": "The file was changed after it was signed, or its certificate was revoked. Be careful: reinstall it from the official website.",
+      "signatureUnknown": "Signature not confirmed",
       "scopeAllUsers": "All users (system-wide)",
       "scopePerUser": "Your account only",
       "hasAdminService": "Runs system-level service or driver",
       "backgroundHeading": "Background activity",
       "runningNow": "Running right now",
       "notRunning": "Not running right now",
-      "noStartup": "Does not start automatically with Windows",
+      "noStartup": "No startup entry found (Task Scheduler is not checked)",
       "startupLoc": {
         "current_user_run": "Your sign-in",
         "all_users_run": "All users",
-        "startup_folder": "Startup folder"
+        "startup_folder": "Startup folder",
+        "store_task": "Store app startup"
       },
       "enabled": "Enabled",
       "disabled": "Disabled",
@@ -568,7 +560,31 @@
       "noFirewallRules": "No custom Windows Firewall allow rules",
       "firewallInbound": "Incoming connections allowed ({{count}})",
       "firewallOutbound": "Outgoing rules ({{count}})",
-      "windowsNote": "Note: Classic Windows desktop apps inherit your account's normal access to files and the internet — Windows only logs privacy permissions like camera, microphone, and location."
+      "windowsNote": "Note: Classic Windows desktop apps inherit your account's normal access to files and the internet — Windows only logs privacy permissions like camera, microphone, and location.",
+      "cannotInspect": "Windows doesn’t record where this app is installed, so SpaceWise can’t check its running state, startup, services, permissions or signature.",
+      "cantTellRunning": "Can’t tell if it is running",
+      "cantTellStartup": "Can’t tell if it starts with Windows",
+      "cantTellServices": "Can’t tell if it has background services",
+      "cantTellPrivacy": "Can’t tell which permissions it used",
+      "cantTellFirewall": "Can’t tell its firewall rules",
+      "checkedFile": "Checked file: {{file}}",
+      "signatureUnknownHint": "SpaceWise couldn’t check or confirm a signature offline. This does not mean something is wrong."
+    },
+    "hideDetails": "Hide details",
+    "openFolder": "Open folder",
+    "publisher": "Publisher",
+    "version": "Version",
+    "installed": "Installed",
+    "location": "Location",
+    "sizeLabel": "Size",
+    "lastUsedLabel": "Last used",
+    "unknownValue": "Unknown",
+    "installSource": {
+      "registry": "Date saved by the installer",
+      "folder_created": "Date its folder was created",
+      "registry_modified": "Estimate: last change to its Windows record",
+      "unknown": "Unknown",
+      "store": "Windows app record"
     },
     "wizard": {
       "confirmTitle": "Uninstall {{name}}?",
@@ -639,6 +655,18 @@
       "profile_folder": "Hidden folder in your user folder"
     },
     "adminNotice": "Tip: start SpaceWise as administrator before uninstalling, so it can also remove leftovers in Program Files and ProgramData (and show more \"last used\" dates).",
-    "adminRestart": "Restart as administrator"
+    "adminRestart": "Restart as administrator",
+    "storeTag": "Store",
+    "openWindowsSettings": "Remove in Settings",
+    "storeUninstallTip": "Opens Windows Settings → Apps. Find {{name}} there and choose Uninstall.",
+    "updated": "Last updated",
+    "installSourceTip": "Where this date comes from. Windows does not keep an exact install time for every app."
+  },
+  "growth": {
+    "title": "What grew since last time?",
+    "more": "{{size}} more in use than at your earlier scan ({{time}}).",
+    "less": "{{size}} less in use than at your earlier scan ({{time}}).",
+    "none": "No folder grew by more than 100 MB.",
+    "now": "now {{size}}"
   }
 }

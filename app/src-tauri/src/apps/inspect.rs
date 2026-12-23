@@ -102,7 +102,8 @@ pub fn inspect_app(
         .map(|d| running_in_dir(d, running))
         .unwrap_or_default();
 
-    let main_exe_path = main_exe_for_app(app);
+    let main_exe = main_exe_for_app(app, &snapshot.windir_norm);
+    let main_exe_path = main_exe.as_ref().map(|(p, _)| p.clone());
     let mut known_exes: Vec<String> = Vec::new();
     if let Some(p) = &main_exe_path {
         let norm = normalize_path(p);
@@ -121,6 +122,8 @@ pub fn inspect_app(
         }
     }
 
+    let store_key = app.store_family().map(crate::apps::store::usage_token);
+    let can_inspect = app.install_dir.is_some() || !known_exes.is_empty();
     let install_dir_norm = app.install_dir.as_deref().map(normalize_path);
     let tokens = record_tokens(app);
 
@@ -161,6 +164,18 @@ pub fn inspect_app(
         }
     }
 
+    if let Some(family) = app.store_family() {
+        for (name, enabled) in crate::apps::store::startup_tasks(family) {
+            // Some apps register their task under a bare GUID: show the app's name instead.
+            let is_guid = name.len() == 36 && name.matches('-').count() == 4;
+            startup_items.push(AppStartupItem {
+                name: if is_guid { app.name.clone() } else { name },
+                location: StartupLocation::StoreTask,
+                enabled,
+            });
+        }
+    }
+
     // 2. Background Windows services & kernel drivers
     let mut services: Vec<AppServiceItem> = snapshot
         .services
@@ -179,7 +194,7 @@ pub fn inspect_app(
     // 3. Privacy capabilities (merged per capability)
     let mut privacy_map: HashMap<PrivacyCapability, (Option<i64>, bool)> = HashMap::new();
     for entry in &snapshot.privacy_entries {
-        if !matches_exe(&entry.exe_norm) {
+        if !matches_exe(&entry.exe_norm) && store_key.as_deref() != Some(&entry.exe_norm) {
             continue;
         }
         let slot = privacy_map.entry(entry.capability).or_insert((None, false));
@@ -187,7 +202,9 @@ pub fn inspect_app(
             (Some(a), Some(b)) => Some(a.max(b)),
             (a, b) => a.or(b),
         };
-        slot.1 |= entry.in_use_now;
+        // Windows leaves "still in use" behind when an app crashes: only believe it while the
+        // app is really running.
+        slot.1 |= entry.in_use_now && !running_processes.is_empty();
     }
     let mut privacy_access: Vec<AppPrivacyAccess> = privacy_map
         .into_iter()
@@ -213,12 +230,22 @@ pub fn inspect_app(
     }
 
     // 5. Offline Authenticode signature verification
-    let (signature_status, signature_signer) = match main_exe_path.as_deref() {
-        Some(path) if path.is_file() => verify_exe_signature(path),
-        _ => (SignatureStatus::Unknown, None),
+    let (signature_status, signature_signer) = match &main_exe {
+        // Windows only installs Store packages whose Store signature is intact.
+        _ if app.store_family().is_some() => {
+            (SignatureStatus::Verified, Some("Microsoft Store".to_string()))
+        }
+        Some((path, is_main)) => match verify_exe_signature(path) {
+            // An unsigned uninstaller says nothing about the app itself.
+            (SignatureStatus::Unsigned, _) if !is_main => (SignatureStatus::Unknown, None),
+            result => result,
+        },
+        None => (SignatureStatus::Unknown, None),
     };
 
-    let has_admin_service = services.iter().any(|s| s.runs_as_system || s.is_driver);
+    let has_admin_service = services.iter().any(|s| {
+        s.start_type != ServiceStartType::Disabled && (s.runs_as_system || s.is_driver)
+    });
 
     AppDetails {
         id: app.id.clone(),
@@ -231,6 +258,7 @@ pub fn inspect_app(
         signature_status,
         signature_signer,
         main_exe: main_exe_path.map(|p| p.to_string_lossy().to_string()),
+        can_inspect,
         has_system_scope: !app.per_user(),
         has_admin_service,
     }
@@ -267,6 +295,7 @@ fn demo_details(app: &AppRecord, running: &[RunningExe]) -> AppDetails {
             .install_dir
             .as_ref()
             .map(|d| d.join("DemoNotes.exe").to_string_lossy().to_string()),
+        can_inspect: true,
         has_system_scope: false,
         has_admin_service: false,
     }
@@ -319,7 +348,12 @@ fn read_startup_entries(resolver: &PathResolver) -> Vec<StartupEntryRaw> {
         let Some(key) = RegKey::open(hive, run_key) else {
             continue;
         };
-        let approved = read_approved_map(hive, approved_key);
+        // Windows keeps the on/off switches of 32-bit entries (`Run32`) in the 64-bit view.
+        let approved_hive = match hive {
+            Hive::LocalMachine32 => Hive::LocalMachine64,
+            other => other,
+        };
+        let approved = read_approved_map(approved_hive, approved_key);
         for (name, cmd) in key.string_values() {
             let expanded = expand_env_vars(&cmd);
             let exe_norm = parse_command_line(&expanded).map(|(p, _)| normalize_path(&p));
@@ -502,13 +536,23 @@ fn read_privacy_access() -> Vec<PrivacyAccessRaw> {
             let Some(capability) = map_privacy_capability(cap_name) else {
                 continue;
             };
-            let Some(np) = RegKey::open(hive, &format!(r"{ROOT}\{cap_name}\NonPackaged")) else {
-                continue;
-            };
-            for sub in np.subkey_names() {
-                let Some(entry_key) = np.open_sub(&sub) else {
-                    continue;
-                };
+            // Desktop programs are listed by path under `NonPackaged`, Store apps by family name.
+            let mut entries: Vec<(String, RegKey)> = Vec::new();
+            if let Some(cap) = RegKey::open(hive, &format!(r"{ROOT}\{cap_name}")) {
+                for sub in cap.subkey_names() {
+                    if let Some(k) = cap.open_sub(&sub) {
+                        entries.push((crate::apps::store::usage_token(&sub), k));
+                    }
+                }
+                if let Some(np) = cap.open_sub("NonPackaged") {
+                    for sub in np.subkey_names() {
+                        if let Some(k) = np.open_sub(&sub) {
+                            entries.push((decode_nonpackaged_key(&sub), k));
+                        }
+                    }
+                }
+            }
+            for (exe_norm, entry_key) in entries {
                 let start = entry_key.get_qword("LastUsedTimeStart").unwrap_or(0);
                 let stop = entry_key.get_qword("LastUsedTimeStop").unwrap_or(0);
                 let start_ms = filetime_to_unix_ms(start);
@@ -521,7 +565,7 @@ fn read_privacy_access() -> Vec<PrivacyAccessRaw> {
                 if last_used_ms.is_some() || in_use_now {
                     out.push(PrivacyAccessRaw {
                         capability,
-                        exe_norm: decode_nonpackaged_key(&sub),
+                        exe_norm,
                         last_used_ms,
                         in_use_now,
                     });
@@ -601,6 +645,7 @@ mod tests {
             version: Some("1.0".into()),
             install_date_ms: Some(1_700_000_000_000),
             install_date_source: InstallDateSource::Registry,
+            updated_ms: None,
             install_dir: Some(PathBuf::from(dir)),
             display_icon: None,
             estimated_bytes: None,
@@ -679,7 +724,16 @@ mod tests {
             inbound: true,
         });
 
-        let details = inspect_app(&fake_app(r"C:\Program Files\MyApp"), &snap, &[]);
+        let app = fake_app(r"C:\Program Files\MyApp");
+        // A stale "in use" record of an app that isn't running is not shown as live.
+        let stopped = inspect_app(&app, &snap, &[]);
+        assert!(!stopped.privacy_access[0].in_use_now);
+        let running = [RunningExe {
+            path_norm: r"c:\program files\myapp\bin\cam.exe".into(),
+            file_name: "cam.exe".into(),
+            pid: 1,
+        }];
+        let details = inspect_app(&app, &snap, &running);
         assert_eq!(details.startup_items.len(), 1);
         assert_eq!(details.startup_items[0].name, "MyApp");
         assert_eq!(details.privacy_access.len(), 1);
